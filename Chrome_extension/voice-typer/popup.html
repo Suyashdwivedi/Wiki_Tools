@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <title>Voice Typer</title>
+  <style>
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      width: 240px;
+      margin: 0;
+      padding: 12px;
+      color: #202122;
+      background: #ffffff;
+    }
+    h3 { margin: 0 0 10px; font-size: 13px; }
+    .row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 10px;
+    }
+    label { font-size: 12px; font-weight: 500; }
+    select {
+      width: 100%;
+      padding: 5px 7px;
+      border-radius: 6px;
+      border: 1px solid #a2a9b1;
+      font-size: 12px;
+      margin: 4px 0 8px;
+    }
+    .hint { font-size: 11px; color: #54595d; line-height: 1.35; }
+  </style>
+</head>
+<body>
+  <h3>Voice Typer</h3>
+
+  <div class="row">
+    <label for="toggleMode">Voice on Focus</label>
+    <input type="checkbox" id="toggleMode" />
+  </div>
+
+  <label for="langSelect">Dictation Language</label>
+  <select id="langSelect">
+    <option value="en-US">EN (US)</option>
+    <option value="en-GB">EN (UK)</option>
+    <option value="en-IN">EN (IN)</option>
+    <option value="hi-IN">HI (हिन्दी)</option>
+    <option value="mr-IN">MR (मराठी)</option>
+    <option value="bn-IN">BN (বাংলা)</option>
+    <option value="ta-IN">TA (தமிழ்)</option>
+    <option value="te-IN">TE (తెలుగు)</option>
+    <option value="gu-IN">GU (ગુજરાતી)</option>
+    <option value="kn-IN">KN (ಕನ್ನಡ)</option>
+    <option value="ml-IN">ML (മലയാളം)</option>
+    <option value="pa-IN">PA (ਪੰਜਾਬੀ)</option>
+    <option value="ur-PK">UR (اردو)</option>
+    <option value="es-ES">ES</option>
+    <option value="fr-FR">FR</option>
+    <option value="de-DE">DE</option>
+    <option value="it-IT">IT</option>
+    <option value="pt-BR">PT (BR)</option>
+    <option value="ru-RU">RU</option>
+    <option value="ar-SA">AR</option>
+    <option value="ja-JP">JA</option>
+    <option value="ko-KR">KO</option>
+    <option value="zh-CN">ZH</option>
+  </select>
+
+  <div class="hint">
+    Settings are saved automatically. Click any text box on any website to dictate.
+  </div>
+
+  <script src="popup.js"></script>
+</body>
+</html>

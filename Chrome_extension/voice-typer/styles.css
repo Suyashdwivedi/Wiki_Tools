@@ -1,0 +1,6 @@
+/* Page-level style only. The floating widget lives in a Shadow DOM
+   (styled inside content.js) so Commons/Codex CSS cannot stretch it. */
+.cw-target-highlight {
+  outline: 2px solid #3366cc !important;
+  outline-offset: 1px;
+}
