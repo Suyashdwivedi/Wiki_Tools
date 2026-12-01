@@ -293,6 +293,7 @@
         .action-cell .btn-info { background: var(--info); color: white; }
         .action-cell .btn-flag { background: var(--flag); color: #333; }
 
+
         .status-ok { color: var(--success); font-weight: bold; }
         .status-error { color: var(--danger); font-weight: bold; }
         .status-info-text { color: var(--primary-color); font-weight: bold; }
@@ -352,16 +353,16 @@
             
             <div class="input-group">
                 <div class="input-field" style="flex-basis: 30%;">
-                    <label for="applicantName">Reference Name (Username, ID, or Name)</label>
+                    <label for="applicantName">Reference Name (ID, or Name)</label>
                     <input type="text" id="applicantName" placeholder="e.g., Rara Kamiliya" value="Applicant Reference">
-                </div>
-                <div class="input-field" style="flex-basis: 25%;">
-                    <label for="searchTerm">Keyword / Term to search</label>
-                    <input type="text" id="searchTerm" placeholder="e.g., Madura, meetup, admin">
                 </div>
                 <div class="input-field" style="flex-basis: 25%;">
                     <label for="wikiUser">Applicant's Wikimedia username(s)</label>
                     <input type="text" id="wikiUser" placeholder="e.g., Example user (comma separated)">
+                </div>
+                <div class="input-field" style="flex-basis: 25%;">
+                    <label for="searchTerm">Keyword / Term to search</label>
+                    <input type="text" id="searchTerm" placeholder="e.g., Madura, meetup, admin">
                 </div>
                 <button onclick="analyzeStatement()" id="analyzeBtn" class="btn-analyze" style="height: 42px;">Analyze Statement</button>
                 <button onclick="clearStatement()" id="clearBtn" class="btn-clear" style="height: 42px;" title="Clear Applicant's Statement text">🗑️ Clear Statement</button>
@@ -531,7 +532,7 @@
             const totalLinks = analysis.links.length;
             html += '<div class="section">';
             html += `<h4>🔗 Extracted Web Links (${totalLinks} Unique Links)</h4>`;
-            html += `<p class="status-error" style="font-weight: bold; margin-bottom: 15px;">Wikimedia links are checked automatically through the public MediaWiki API (checks username(s) and Applicant Name/ID). Other websites cannot be read by a browser (CORS), so use the buttons and comment box to log your manual verification.</p>`;
+            html += `<p class="status-error" style="font-weight: bold; margin-bottom: 15px;">Wikimedia links are checked automatically through the public MediaWiki API (checks username(s) and Applicant Name/ID across page content and transclusions). Other websites cannot be read by a browser (CORS), so use the buttons and comment box to log your manual verification.</p>`;
             
             if (totalLinks > 0) {
                 html += '<table>';
@@ -636,6 +637,45 @@
             return { host: `${sub}.${m[2]}.org`, t, rev: sd ? sd[1] : (num(p.get('diff')) || num(p.get('oldid'))), user: sc && (sc[1] || p.get('target') || p.get('user')) };
         }
 
+        async function findMatchesInTransclusions(host, pageTitle, candidates) {
+            if (!candidates.length) return [];
+            const tmplRes = await wapi(host, {
+                prop: 'templates',
+                titles: pageTitle,
+                redirects: 1,
+                tllimit: '50'
+            });
+            const page = tmplRes.query && tmplRes.query.pages && tmplRes.query.pages[0];
+            const templates = (page && page.templates) || [];
+            const candidateTitles = templates
+                .map(t => t.title)
+                .filter(title => title && !/^Template:(Babel|Languages|Translate|WAM)/i.test(title))
+                .slice(0, 12);
+
+            const found = new Set();
+            for (const subTitle of candidateTitles) {
+                try {
+                    const cRes = await wapi(host, {
+                        prop: 'revisions',
+                        titles: subTitle,
+                        redirects: 1,
+                        rvprop: 'content',
+                        rvslots: 'main'
+                    });
+                    const subPage = cRes.query && cRes.query.pages && cRes.query.pages[0];
+                    const subTxt = (((subPage && subPage.revisions && subPage.revisions[0]) || {}).slots || {}).main?.content || '';
+                    candidates.forEach(term => {
+                        if (textMatchesTerm(subTxt, term)) {
+                            found.add(term);
+                        }
+                    });
+                } catch {
+                    // Ignore inaccessible or missing sub-template
+                }
+            }
+            return [...found];
+        }
+
         // Returns [level, plainText, htmlText]; level: ok | warn | bad | na
         async function autoCheck(url, users, rawUsers = [], refTerms = []) {
             const w = wikiTarget(url);
@@ -691,23 +731,30 @@
                 const htmlParts = [];
 
                 if (matchedUsers.length) {
-                    const uPlain = `username "${matchedUsers.join(', ')}" appears in page content`;
-                    const uHtml = `<span class="content-match-true">username "${esc(matchedUsers.join(', '))}" appears in page content</span>`;
-                    plainParts.push(uPlain);
-                    htmlParts.push(uHtml);
+                    plainParts.push(`username "${matchedUsers.join(', ')}" appears in page content`);
+                    htmlParts.push(`<span class="content-match-true">username "${esc(matchedUsers.join(', '))}" appears in page content</span>`);
                 }
 
                 if (matchedRefs.length) {
-                    const rPlain = `name/ID "${matchedRefs.join(', ')}" appears in page content`;
-                    const rHtml = `<span class="content-match-true">name/ID "${esc(matchedRefs.join(', '))}" appears in page content</span>`;
-                    plainParts.push(rPlain);
-                    htmlParts.push(rHtml);
+                    plainParts.push(`name/ID "${matchedRefs.join(', ')}" appears in page content`);
+                    htmlParts.push(`<span class="content-match-true">name/ID "${esc(matchedRefs.join(', '))}" appears in page content</span>`);
                 }
 
-                const plainMsg = `No direct edits by username on page, but ${plainParts.join(' and ')}.`;
-                const htmlMsg = `No direct edits by username on page, but ${htmlParts.join(' and ')}.`;
+                return [
+                    'warn',
+                    `No direct edits by username on page, but ${plainParts.join(' and ')}.`,
+                    `No direct edits by username on page, but ${htmlParts.join(' and ')}.`
+                ];
+            }
 
-                return ['warn', plainMsg, htmlMsg];
+            const allTerms = [...new Set([...allUserCandidates, ...refTerms])];
+            const transcludedHits = await findMatchesInTransclusions(w.host, pg.title, allTerms);
+            if (transcludedHits.length) {
+                return [
+                    'warn',
+                    `No direct edits on page, but "${transcludedHits.join(', ')}" appears in transcluded content.`,
+                    `No direct edits on page, but <span class="content-match-true">"${esc(transcludedHits.join(', '))}" appears in transcluded content</span>.`
+                ];
             }
 
             if (!allUserCandidates.length && !refTerms.length) {
