@@ -1,18 +1,18 @@
-<a href="#top" style="position: fixed; bottom: 20px; right: 20px; padding: 10px; background: #333; color: white; border-radius: 50%; text-decoration: none; z-index: 1000; opacity: 0.7;" title="Go to top">↑</a>
-
+<!DOCTYPE html>
+<html lang="en">
 <head id="top">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Manual Link & Keyword Validator from text</title>
     
     <!-- Favicon -->
-    <link rel="icon" type="image/png" href="https://upload.wikimedia.org/wikipedia/commons/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png">
+    <link rel="icon" type="image/png" href="https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Wiki%27s_Lazy_Coders.png/250px-Wiki%27s_Lazy_Coders.png">
     
     <meta name="description" content="Manual validation tool for checking links and keywords in ESEAP 2026 scholarship applications and generating a final report.">
     <meta name="keywords" content="link checker, keyword validation, manual report, Wikimedia">
     <meta name="author" content="Suyash Dwivedi">
-	<meta name="twitter:image" content="https://upload.wikimedia.org/wikipedia/commons/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png">
-	<meta property="og:image" content="https://upload.wikimedia.org/wikipedia/commons/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png">
+    <meta name="twitter:image" content="https://upload.wikimedia.org/wikipedia/commons/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png">
+    <meta property="og:image" content="https://upload.wikimedia.org/wikipedia/commons/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png">
     <meta property="og:url" content="https://suyashdwivedi.github.io/Wiki_Tools/Links_finder.html">
     <link rel="canonical" href="https://suyashdwivedi.github.io/Wiki_Tools/Links_finder.html">
     
@@ -23,7 +23,7 @@
         gtag('js', new Date());
         gtag('config', 'G-GC8PGC89NB');
     </script>
-	<script src="https://cdn.counter.dev/script.js"
+    <script src="https://cdn.counter.dev/script.js"
         data-id="cc7a036d-a904-4d76-bcac-37ea4196c014"
         data-utcoffset="6">
     </script>
@@ -129,6 +129,7 @@
             border-radius: 10px;
             box-shadow: var(--card-shadow);
             margin-bottom: 20px;
+            overflow: hidden;
         }
 
         .controls h3 {
@@ -138,6 +139,7 @@
 
         .input-group {
             display: flex;
+            flex-wrap: wrap;
             gap: 15px;
             margin-bottom: 20px;
             align-items: flex-end;
@@ -146,7 +148,6 @@
         .input-field {
             flex-grow: 1;
             min-width: 0;
-            /* Make this container full width for the textarea */
             width: 100%; 
         }
         
@@ -158,8 +159,8 @@
         }
 
         .input-group input[type="text"],
-        /* Ensure that the textarea inside the input-field is full width */
-        .input-field textarea { 
+        .input-field textarea,
+        .comment-input { 
             width: 100%;
             padding: 10px;
             border: 2px solid var(--input-border);
@@ -168,6 +169,12 @@
             color: var(--detail-text);
             box-sizing: border-box;
             resize: vertical;
+        }
+
+        .comment-input {
+            padding: 6px 8px;
+            font-size: 12px;
+            resize: none;
         }
         
         .btn-analyze {
@@ -179,6 +186,21 @@
             cursor: pointer;
             font-weight: bold;
             white-space: nowrap;
+        }
+
+        .btn-clear {
+            background: var(--secondary-text);
+            color: white;
+            border: none;
+            padding: 10px 16px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .btn-clear:hover {
+            opacity: 0.85;
         }
 
         .btn-report {
@@ -211,15 +233,19 @@
 
         table {
             width: 100%;
+            table-layout: fixed;
             border-collapse: collapse;
             margin-bottom: 20px;
-            font-size: 14px;
+            font-size: 13px;
         }
 
         th, td {
             border: 1px solid var(--table-border);
-            padding: 10px;
+            padding: 8px;
             text-align: left;
+            vertical-align: top;
+            overflow-wrap: anywhere;
+            word-break: break-word;
         }
 
         th {
@@ -228,13 +254,21 @@
             color: var(--detail-text);
         }
 
+        .col-num { width: 42px; }
+        .col-link { width: 22%; }
+        .col-auto { width: 24%; }
+        .col-status { width: 9%; }
+        .col-actions { width: 17%; }
+        .col-comment { width: 18%; }
+
         .action-cell button {
-            padding: 5px 10px;
-            margin-right: 5px;
+            padding: 4px 7px;
+            margin-right: 3px;
+            margin-bottom: 3px;
             border: 1px solid transparent;
             border-radius: 4px;
             cursor: pointer;
-            font-size: 14px;
+            font-size: 12px;
             transition: background-color 0.2s;
         }
         
@@ -259,10 +293,10 @@
         .action-cell .btn-info { background: var(--info); color: white; }
         .action-cell .btn-flag { background: var(--flag); color: #333; }
 
-
         .status-ok { color: var(--success); font-weight: bold; }
         .status-error { color: var(--danger); font-weight: bold; }
         .status-info-text { color: var(--primary-color); font-weight: bold; }
+        .content-match-true { color: var(--success); font-weight: bold; }
         
         .line-item {
             background: var(--tertiary-bg);
@@ -301,13 +335,15 @@
     </style>
 </head>
 <body>
+    <a href="#top" style="position: fixed; bottom: 20px; right: 20px; padding: 10px; background: #333; color: white; border-radius: 50%; text-decoration: none; z-index: 1000; opacity: 0.7;" title="Go to top">↑</a>
     <button id="nightModeToggle" onclick="toggleNightMode()">🌙</button>
+
     <div class="container">
         <div class="header">
             <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Wiki%27s_Lazy_Coders.png/250px-Wiki%27s_Lazy_Coders.png" alt="Logo">
             <div class="header-content">
                 <h1>🔗 Links finder validator & Reporting Tool</h1>
-                <p>Paste statements, check links, count keywords, and export a validation report. | Updated on: 10 December 2025</p>
+                <p>Paste statements, check links, count keywords, and export a validation report. | Updated on: 01 December 2026</p>
             </div>
         </div>
         
@@ -315,15 +351,20 @@
             <h3>📝 Applicant Data Input</h3>
             
             <div class="input-group">
-                <div class="input-field" style="flex-basis: 35%;">
+                <div class="input-field" style="flex-basis: 30%;">
                     <label for="applicantName">Reference Name (Username, ID, or Name)</label>
                     <input type="text" id="applicantName" placeholder="e.g., Rara Kamiliya" value="Applicant Reference">
                 </div>
-                <div class="input-field" style="flex-basis: 35%;">
+                <div class="input-field" style="flex-basis: 25%;">
                     <label for="searchTerm">Keyword / Term to search</label>
                     <input type="text" id="searchTerm" placeholder="e.g., Madura, meetup, admin">
                 </div>
-                <button onclick="analyzeStatement()" id="analyzeBtn" class="btn-analyze" style="flex-basis: 20%; height: 42px;">Analyze Statement</button>
+                <div class="input-field" style="flex-basis: 25%;">
+                    <label for="wikiUser">Applicant's Wikimedia username(s)</label>
+                    <input type="text" id="wikiUser" placeholder="e.g., Example user (comma separated)">
+                </div>
+                <button onclick="analyzeStatement()" id="analyzeBtn" class="btn-analyze" style="height: 42px;">Analyze Statement</button>
+                <button onclick="clearStatement()" id="clearBtn" class="btn-clear" style="height: 42px;" title="Clear Applicant's Statement text">🗑️ Clear Statement</button>
             </div>
 
             <div class="input-field" style="width: 100%;">
@@ -333,24 +374,22 @@
         </div>
         
         <div class="results" id="results" style="display: none;">
-             <button onclick="exportReport()" id="reportBtn" class="btn-report">⬇️ Download Link Report</button>
-
-            </div>
+            <button onclick="exportReport()" id="reportBtn" class="btn-report">⬇️ Download Link Report</button>
+        </div>
 
         <div class="footer">
-            <p>Created by <a href="https://meta.wikimedia.org/wiki/User:Suyash.dwivedi" target="_blank" style="color: var(--secondary-text);">Suyash Dwivedi</a> | Updated on: 08 May 2026</p>
-			    👁 Views: <span id="tc-views"></span>
-👤 Unique: <span id="tc-sessions"></span>
-<script src="https://toolcounter.toolforge.org/embed.js.php?tool=YOUR_TOOL&page=index"></script>
+            <p>Created by <a href="https://meta.wikimedia.org/wiki/User:Suyash.dwivedi" target="_blank" style="color: var(--secondary-text);">Suyash Dwivedi</a> | Updated on: 01 December 2026</p>
+            👁 Views: <span id="tc-views"></span>
+            👤 Unique: <span id="tc-sessions"></span>
+            <script src="https://toolcounter.toolforge.org/embed.js.php?tool=YOUR_TOOL&page=index"></script>
         </div>
     </div>
 
     <script>
         // Store status of each unique link (URL + Reference)
-        // Key format: 'Reference Name|URL' -> { status: 'checked', url: '...' }
+        // Key format: 'Reference Name|URL' -> { status: 'checked', url: '...', comment: '', auto: '', autoHtml: '' }
         let linkStatuses = {};
 
-        // --- Custom Functions for User Requirements ---
         function toggleNightMode() {
             const body = document.body;
             body.classList.toggle('dark-mode');
@@ -359,36 +398,40 @@
             document.getElementById('nightModeToggle').textContent = isDarkMode ? '☀️' : '🌙';
         }
 
-        // Apply dark mode on load if preferred
         if (localStorage.getItem('darkMode') === 'true') {
             document.body.classList.add('dark-mode');
             document.getElementById('nightModeToggle').textContent = '☀️';
         }
 
-        // --- Core Application Functions ---
+        function clearStatement() {
+            const ta = document.getElementById('statementText');
+            ta.value = '';
+            ta.focus();
+        }
 
-        /**
-         * Extracts links (ignoring parentheses) and finds keyword matches.
-         */
+        function stripTags(htmlStr) {
+            return String(htmlStr || '').replace(/<[^>]+>/g, '');
+        }
+
+        function escapeRegex(str) {
+            return str.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
+        }
+
         function extractAndAnalyzeText(text, keyword) {
             const lines = text.split('\n');
             const links = [];
             const keywordMatches = [];
             
-            // 1. Link Extraction (Filtered: ignores links containing ( or ) )
-            // Regex captures http/https, followed by characters that are NOT: 
-            // whitespace, (), [], {}, <, >, comma, semicolon, colon, quote, apostrophe.
-            const linkRegex = /(https?:\/\/[^\s()\[\]{}<>,;:"']+)/g; 
+            const linkRegex = /https?:\/\/[^\s<>"'\[\]{}|\\^`]+/g; 
             let linkMatch;
             while ((linkMatch = linkRegex.exec(text)) !== null) {
-                // Ensure no trailing non-URL characters get included (though regex is strict)
-                let url = linkMatch[0].trim().replace(/[.,]$/, ''); 
+                let url = linkMatch[0].replace(/[.,;:!?]+$/, '');
+                while (url.endsWith(')') && (url.match(/\(/g)||[]).length < (url.match(/\)/g)||[]).length) url = url.slice(0, -1); 
                 links.push(url);
             }
 
-            // 2. Keyword Search
             if (keyword) {
-                const caseInsensitiveKeyword = new RegExp(keyword.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), 'gi');
+                const caseInsensitiveKeyword = new RegExp(escapeRegex(keyword), 'gi');
                 lines.forEach((line, index) => {
                     if (line.match(caseInsensitiveKeyword)) {
                         keywordMatches.push({
@@ -399,12 +442,30 @@
                 });
             }
 
-            return { links: [...new Set(links)], keywordMatches: keywordMatches }; // Return unique links
+            return { links: [...new Set(links)], keywordMatches: keywordMatches };
         }
 
-        /**
-         * Runs the analysis based on direct user input.
-         */
+        function getApplicantRefTerms(rawName) {
+            const cleaned = (rawName || '').trim();
+            if (!cleaned || cleaned === 'Applicant Reference' || cleaned === 'Single Statement Applicant') {
+                return [];
+            }
+            return [cleaned];
+        }
+
+        function textMatchesTerm(text, term) {
+            if (!text || !term) return false;
+            const variants = new Set([
+                term,
+                term.replace(/_/g, ' '),
+                term.replace(/ /g, '_'),
+                encodeURIComponent(term),
+                encodeURIComponent(term.replace(/ /g, '_'))
+            ]);
+            const lower = text.toLowerCase();
+            return [...variants].some(v => v && lower.includes(v.toLowerCase()));
+        }
+
         function analyzeStatement() {
             const name = document.getElementById('applicantName').value.trim() || 'Single Statement Applicant';
             const searchTerm = document.getElementById('searchTerm').value.trim();
@@ -413,156 +474,287 @@
             resultsEl.style.display = 'none';
 
             if (!statement) {
-                alert('Please paste the applicant\'s statement into the text area to begin analysis.');
+                alert("Please paste the applicant's statement into the text area to begin analysis.");
                 return;
             }
 
             const analysis = extractAndAnalyzeText(statement, searchTerm);
+            const rawUsers = document.getElementById('wikiUser').value.split(',').map(s => s.trim()).filter(Boolean);
+            const users = rawUsers.map(normUser);
+            const refTerms = getApplicantRefTerms(name);
+            window.__users = users;
             renderResults(name, searchTerm, analysis);
+            runAutoChecks(analysis.links, users, name, rawUsers, refTerms);
         }
         
-        /**
-         * Updates the visual status of a link and stores it globally.
-         */
         window.setLinkStatus = function(url, status, reference) {
             const key = `${reference}|${url}`;
-            
-            // Update global store
-            linkStatuses[key] = {
-                url: url,
-                reference: reference,
-                status: status
-            };
+            if (!linkStatuses[key]) {
+                linkStatuses[key] = { url: url, reference: reference, status: 'pending', comment: '', auto: '', autoHtml: '' };
+            }
+            linkStatuses[key].status = status;
 
-            // Update UI (remove all status classes, then add the new one)
-            const rowId = `link-row-${btoa(key)}`;
+            const rowId = `link-row-${bid(key)}`;
             const row = document.getElementById(rowId);
             if (row) {
-                // Update the status text display
                 const statusCell = row.querySelector('.status-cell span');
                 if (statusCell) {
                     statusCell.textContent = status.toUpperCase();
-                    statusCell.className = `status-ok`; // Use status-ok class for all positive statuses
+                    statusCell.className = 'status-ok';
                 }
 
-                // Update button styles
                 const buttons = row.querySelectorAll('.action-cell button');
                 buttons.forEach(btn => {
                     btn.classList.remove('checked', 'wrong', 'info', 'flag');
                 });
-                // Find the button that matches the new status and apply the class
                 const targetButton = row.querySelector(`.btn-${status}`);
                 if (targetButton) {
                     targetButton.classList.add(status);
                 }
             }
-        }
+        };
+
+        window.setLinkComment = function(url, reference, comment) {
+            const key = `${reference}|${url}`;
+            if (!linkStatuses[key]) {
+                linkStatuses[key] = { url: url, reference: reference, status: 'pending', comment: '', auto: '', autoHtml: '' };
+            }
+            linkStatuses[key].comment = comment;
+        };
         
-        /**
-         * Renders the analysis results (Links and Keywords).
-         */
         function renderResults(name, searchTerm, analysis) {
             const resultsEl = document.getElementById('results');
             let html = '';
 
-            // --- Section 1: Applicant Display ---
-            html += `<h2>✅ Analysis for Applicant: "${name}"</h2>`;
+            html += `<h2>✅ Analysis for Applicant: "${esc(name)}"</h2>`;
             
-            // --- Section 2: Link Analysis ---
             const totalLinks = analysis.links.length;
             html += '<div class="section">';
             html += `<h4>🔗 Extracted Web Links (${totalLinks} Unique Links)</h4>`;
-            html += `<p class="status-error" style="font-weight: bold; margin-bottom: 15px;">⚠️ IMPORTANT: Due to browser security restrictions (CORS), live link checking cannot be performed by this client-side tool. Please use the buttons to log your manual verification status.</p>`;
+            html += `<p class="status-error" style="font-weight: bold; margin-bottom: 15px;">Wikimedia links are checked automatically through the public MediaWiki API (checks username(s) and Applicant Name/ID). Other websites cannot be read by a browser (CORS), so use the buttons and comment box to log your manual verification.</p>`;
             
             if (totalLinks > 0) {
                 html += '<table>';
-                html += '<thead><tr><th>#</th><th>Web Link (Click to verify manually)</th><th>Status</th><th>Actions</th></tr></thead>';
+                html += '<thead><tr>';
+                html += '<th class="col-num">#</th>';
+                html += '<th class="col-link">Web Link</th>';
+                html += '<th class="col-auto">Auto-check (Wikimedia)</th>';
+                html += '<th class="col-status">Status</th>';
+                html += '<th class="col-actions">Actions</th>';
+                html += '<th class="col-comment">Comment</th>';
+                html += '</tr></thead>';
                 html += '<tbody>';
                 
                 analysis.links.forEach((url, index) => {
                     const key = `${name}|${url}`;
-                    const rowId = `link-row-${btoa(key)}`;
+                    const rowId = `link-row-${bid(key)}`;
                     
-                    // Retrieve status from global store or set default
                     if (!linkStatuses[key]) {
-                        linkStatuses[key] = { url: url, reference: name, status: 'pending' };
+                        linkStatuses[key] = { url: url, reference: name, status: 'pending', comment: '', auto: '', autoHtml: '' };
                     }
                     const currentStatus = linkStatuses[key].status;
+                    const currentComment = linkStatuses[key].comment || '';
                     const statusText = currentStatus.toUpperCase();
                     const statusClass = currentStatus !== 'pending' ? 'status-ok' : 'status-info-text';
+                    const escapedUrl = url.replace(/'/g, "\\'");
+                    const escapedName = name.replace(/'/g, "\\'");
 
                     html += `<tr id="${rowId}">`;
                     html += `<td>${index + 1}</td>`;
-                    html += `<td><a href="${url}" target="_blank">${url}</a></td>`;
+                    html += `<td><a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(url)}</a></td>`;
+                    html += `<td class="auto-cell" id="auto-${index}">${linkStatuses[key].autoHtml || '<small>Checking...</small>'}</td>`;
                     html += `<td class="status-cell"><span class="${statusClass}">${statusText}</span></td>`;
                     html += `<td class="action-cell">`;
-                    
-                    // Buttons: Use currentStatus to determine initial highlighted state
-                    html += `<button class="btn-checked ${currentStatus === 'checked' ? 'checked' : ''}" onclick="setLinkStatus('${url.replace(/'/g, "\\'")}', 'checked', '${name.replace(/'/g, "\\'")}')" title="Mark as Verified & Valid">✅ Check</button>`;
-                    html += `<button class="btn-wrong ${currentStatus === 'wrong' ? 'wrong' : ''}" onclick="setLinkStatus('${url.replace(/'/g, "\\'")}', 'wrong', '${name.replace(/'/g, "\\'")}')" title="Mark as Invalid or Broken">❌ Wrong</button>`;
-                    html += `<button class="btn-info ${currentStatus === 'info' ? 'info' : ''}" onclick="setLinkStatus('${url.replace(/'/g, "\\'")}', 'info', '${name.replace(/'/g, "\\'")}')" title="Additional Information Needed (e.g., login)">ℹ️ Info</button>`;
-                    html += `<button class="btn-flag ${currentStatus === 'flag' ? 'flag' : ''}" onclick="setLinkStatus('${url.replace(/'/g, "\\'")}', 'flag', '${name.replace(/'/g, "\\'")}')" title="Flag for Review/Escalation">🚩 Flag</button>`;
+                    html += `<button class="btn-checked ${currentStatus === 'checked' ? 'checked' : ''}" onclick="setLinkStatus('${escapedUrl}', 'checked', '${escapedName}')" title="Mark as Verified & Valid">✅ Check</button>`;
+                    html += `<button class="btn-wrong ${currentStatus === 'wrong' ? 'wrong' : ''}" onclick="setLinkStatus('${escapedUrl}', 'wrong', '${escapedName}')" title="Mark as Invalid or Broken">❌ Wrong</button>`;
+                    html += `<button class="btn-info ${currentStatus === 'info' ? 'info' : ''}" onclick="setLinkStatus('${escapedUrl}', 'info', '${escapedName}')" title="Additional Information Needed (e.g., login)">ℹ️ Info</button>`;
+                    html += `<button class="btn-flag ${currentStatus === 'flag' ? 'flag' : ''}" onclick="setLinkStatus('${escapedUrl}', 'flag', '${escapedName}')" title="Flag for Review/Escalation">🚩 Flag</button>`;
                     html += `</td>`;
+                    html += `<td><input type="text" class="comment-input" value="${esc(currentComment)}" placeholder="Write comment..." oninput="setLinkComment('${escapedUrl}', '${escapedName}', this.value)"></td>`;
                     html += `</tr>`;
                 });
                 html += '</tbody></table>';
             } else {
-                 html += '<p class="status-info-text">No web links (http/https) were found in the statement.</p>';
+                html += '<p class="status-info-text">No web links (http/https) were found in the statement.</p>';
             }
             html += '</div>';
 
-
-            // --- Section 3: Keyword Analysis ---
             if (searchTerm) {
                 html += '<div class="section">';
-                html += `<h4>📝 Keyword Occurrence Analysis: "${searchTerm}"</h4>`;
+                html += `<h4>📝 Keyword Occurrence Analysis: "${esc(searchTerm)}"</h4>`;
                 
                 const keywordTotalCount = analysis.keywordMatches.length;
                 html += `<p><strong>Total occurrences: <span class="status-ok">${keywordTotalCount}</span></strong></p>`;
                 
                 if (keywordTotalCount > 0) {
                     analysis.keywordMatches.forEach(match => {
-                        // Highlight the keyword in the line
-                        const highlightedText = match.text.replace(new RegExp(searchTerm.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&'), 'gi'), function(match) {
-                            return `<mark>${match}</mark>`;
+                        const highlightedText = match.text.replace(new RegExp(escapeRegex(searchTerm), 'gi'), function(m) {
+                            return `<mark>${m}</mark>`;
                         });
                         
                         html += `<div class="line-item">Line ${match.line}: ${highlightedText}</div>`;
                     });
                 } else {
-                     html += `<p class="status-info-text">The keyword "${searchTerm}" did not appear in the statement.</p>`;
+                    html += `<p class="status-info-text">The keyword "${esc(searchTerm)}" did not appear in the statement.</p>`;
                 }
                 
                 html += '</div>';
             }
             
-            // Inject all generated HTML *after* the Download button
             resultsEl.innerHTML = document.getElementById('reportBtn').outerHTML + html;
             resultsEl.style.display = 'block';
             resultsEl.scrollIntoView({ behavior: 'smooth' });
         }
-        
-        /**
-         * Generates and downloads the link status report as a CSV.
-         */
+
+        // --- Wikimedia auto-check (public MediaWiki API, CORS via origin=*) ---
+        const WIKI_RE = /^(?:([a-z0-9-]+)\.)?(?:m\.)?(wikipedia|wikidata|wikisource|wikibooks|wikiquote|wikinews|wikiversity|wikivoyage|wiktionary|mediawiki|wikimedia)\.org$/;
+        const esc = s => String(s).replace(/[&<>"']/g, c => '&#' + c.charCodeAt(0) + ';');
+        const bid = k => btoa(unescape(encodeURIComponent(k)));
+        const normUser = n => { n = n.replace(/_/g, ' ').replace(/^\s*user:/i, '').trim(); return n.charAt(0).toUpperCase() + n.slice(1); };
+
+        async function wapi(host, params) {
+            const q = new URLSearchParams({ format: 'json', formatversion: '2', origin: '*', action: 'query', ...params });
+            const r = await fetch(`https://${host}/w/api.php?${q}`);
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            const d = await r.json();
+            if (d.error) throw new Error(d.error.info);
+            return d;
+        }
+
+        function wikiTarget(url) {
+            const u = new URL(url), m = u.hostname.toLowerCase().match(WIKI_RE);
+            if (!m) return null;
+            let sub = m[1];
+            if (!sub || sub === 'www') { if (!/^(wikidata|mediawiki)$/.test(m[2])) return null; sub = 'www'; }
+            if (m[2] === 'wikimedia' && /^(upload|phabricator|dumps|stats|diff|lists|gerrit|doc|analytics)$/.test(sub)) return null;
+            const p = u.searchParams;
+            let t = u.pathname.startsWith('/wiki/') ? decodeURIComponent(u.pathname.slice(6)) : p.get('title');
+            t = t && t.replace(/_/g, ' ');
+            const num = v => /^\d+$/.test(v || '') ? v : null;
+            const sd = t && t.match(/^Special:(?:Diff|PermanentLink|Permalink)\/(?:\d+\/)?(\d+)/i);
+            const sc = t && t.match(/^Special:(?:Contributions|Contribs|CentralAuth|ListFiles|GlobalContributions)(?:\/(.+))?$/i);
+            return { host: `${sub}.${m[2]}.org`, t, rev: sd ? sd[1] : (num(p.get('diff')) || num(p.get('oldid'))), user: sc && (sc[1] || p.get('target') || p.get('user')) };
+        }
+
+        // Returns [level, plainText, htmlText]; level: ok | warn | bad | na
+        async function autoCheck(url, users, rawUsers = [], refTerms = []) {
+            const w = wikiTarget(url);
+            if (!w) return ['na', 'Not a Wikimedia link: a browser cannot read other sites (CORS). Check manually.'];
+            const allUserCandidates = [...new Set([...users, ...rawUsers])].filter(Boolean);
+            const verdict = (name, okText, badText) => !allUserCandidates.length ? ['warn', okText + '. Enter the applicant username to verify.']
+                : allUserCandidates.some(u => normUser(u) === normUser(name) || u === name) ? ['ok', okText] : ['bad', badText];
+            if (w.rev) {
+                const d = await wapi(w.host, { prop: 'revisions', revids: w.rev, rvprop: 'user|timestamp' });
+                const pg = d.query.pages && d.query.pages[0], r = pg && pg.revisions && pg.revisions[0];
+                if (!r) return ['bad', 'Revision not found (wrong ID, deleted or hidden).'];
+                return verdict(r.user, `Edit on "${pg.title}" by ${r.user} (${r.timestamp.slice(0, 10)})`, `Edit was made by a different user: ${r.user}`);
+            }
+            if (w.user) {
+                const d = await wapi(w.host, { list: 'users', ususers: w.user, usprop: 'editcount|registration' });
+                const x = d.query.users[0];
+                if (x.missing || x.invalid) return ['bad', `Account "${w.user}" not found on ${w.host} (renamed, or no local account).`];
+                return verdict(x.name, `${x.name}: ${x.editcount} edits on ${w.host}, registered ${(x.registration || '').slice(0, 10)}`, `Link points to a different user: ${x.name}`);
+            }
+            if (!w.t) return ['na', 'Wikimedia home/portal page, nothing to verify.'];
+            const d = await wapi(w.host, { prop: 'info', titles: w.t, redirects: 1 });
+            const pg = d.query.pages[0];
+            if (pg.invalid) return ['warn', 'Invalid page title in the link.'];
+            if (pg.missing) return ['bad', `Page "${pg.title}" does not exist (deleted, moved or typo).`];
+            if (pg.ns === 2 || pg.ns === 3) {
+                const name = pg.title.replace(/^[^:]+:/, '').split('/')[0];
+                return autoCheck(`https://${w.host}/wiki/Special:Contributions/${encodeURIComponent(name)}`, users, rawUsers, refTerms);
+            }
+            if (pg.ns === 6) {
+                const f = await wapi(w.host, { prop: 'imageinfo', titles: pg.title, iiprop: 'user|timestamp', iilimit: 'max' });
+                const ii = f.query.pages[0].imageinfo || [];
+                if (ii.length) { const o = ii[ii.length - 1]; return verdict(o.user, `File uploaded by ${o.user} (${o.timestamp.slice(0, 10)})`, `File was uploaded by ${o.user}, not the applicant (author credit may still differ).`); }
+            }
+
+            let n = 0, last = '';
+            if (allUserCandidates.length) {
+                for (const u of allUserCandidates) {
+                    const r = await wapi(w.host, { prop: 'revisions', titles: pg.title, rvuser: u, rvlimit: 500, rvprop: 'timestamp' });
+                    const rv = r.query.pages[0].revisions || [];
+                    n += rv.length; if (rv[0]) last = rv[0].timestamp.slice(0, 10);
+                }
+            }
+            if (n) return ['ok', `Applicant made ${n}${n >= 500 ? '+' : ''} edit(s) to this page, latest ${last}.`];
+
+            const c = await wapi(w.host, { prop: 'revisions', titles: pg.title, rvprop: 'content', rvslots: 'main' });
+            const txt = (((c.query.pages[0].revisions || [{}])[0].slots || {}).main || {}).content || '';
+
+            const matchedUsers = allUserCandidates.filter(u => textMatchesTerm(txt, u));
+            const matchedRefs = refTerms.filter(r => textMatchesTerm(txt, r));
+
+            if (matchedUsers.length || matchedRefs.length) {
+                const plainParts = [];
+                const htmlParts = [];
+
+                if (matchedUsers.length) {
+                    const uPlain = `username "${matchedUsers.join(', ')}" appears in page content`;
+                    const uHtml = `<span class="content-match-true">username "${esc(matchedUsers.join(', '))}" appears in page content</span>`;
+                    plainParts.push(uPlain);
+                    htmlParts.push(uHtml);
+                }
+
+                if (matchedRefs.length) {
+                    const rPlain = `name/ID "${matchedRefs.join(', ')}" appears in page content`;
+                    const rHtml = `<span class="content-match-true">name/ID "${esc(matchedRefs.join(', '))}" appears in page content</span>`;
+                    plainParts.push(rPlain);
+                    htmlParts.push(rHtml);
+                }
+
+                const plainMsg = `No direct edits by username on page, but ${plainParts.join(' and ')}.`;
+                const htmlMsg = `No direct edits by username on page, but ${htmlParts.join(' and ')}.`;
+
+                return ['warn', plainMsg, htmlMsg];
+            }
+
+            if (!allUserCandidates.length && !refTerms.length) {
+                return ['warn', 'Page exists. Enter a Wikimedia username or Applicant Name/ID to check edits and page content.'];
+            }
+
+            return ['bad', 'No direct edits and neither username nor Applicant Name/ID was found in page content.'];
+        }
+
+        async function runAutoChecks(links, users, name, rawUsers = [], refTerms = []) {
+            const icons = { ok: '✅ Verified', warn: '⚠️ Check', bad: '❌ Not verified', na: 'ℹ️ Manual', err: '⛔ Error' };
+            let i = 0;
+            await Promise.all(Array.from({ length: Math.min(4, links.length) }, async () => {
+                while (i < links.length) {
+                    const idx = i++; let r;
+                    try { r = await autoCheck(links[idx], users, rawUsers, refTerms); } catch (e) { r = ['err', 'Check failed: ' + e.message]; }
+                    const detailHtml = r[2] || esc(r[1]);
+                    const renderedHtml = `<strong>${icons[r[0]]}</strong><br><small>${detailHtml}</small>`;
+                    const el = document.getElementById('auto-' + idx);
+                    if (el) el.innerHTML = renderedHtml;
+                    const k = `${name}|${links[idx]}`;
+                    if (linkStatuses[k]) {
+                        linkStatuses[k].auto = r[0] + ': ' + stripTags(r[1]);
+                        linkStatuses[k].autoHtml = renderedHtml;
+                    }
+                }
+            }));
+        }
+
         window.exportReport = function() {
             if (Object.keys(linkStatuses).length === 0) {
                 alert("No links have been analyzed to generate a report.");
                 return;
             }
 
-            const headers = ['Applicant_Reference', 'Web_Link', 'Verification_Status'];
+            const headers = ['Applicant_Reference', 'Web_Link', 'Verification_Status', 'Auto_Check', 'Comment'];
             let csv = headers.join(',') + '\n';
             
-            // Sort by status for better reporting overview
             const sortedLinks = Object.values(linkStatuses).sort((a, b) => a.status.localeCompare(b.status));
 
             sortedLinks.forEach(item => {
-                // Ensure text is enclosed in quotes and quotes within the text are escaped
                 const row = [
                     item.reference,
                     item.url,
-                    item.status
+                    item.status,
+                    item.auto || '',
+                    item.comment || ''
                 ].map(cell => {
                     const safeCell = (cell === null || cell === undefined) ? '' : String(cell).replace(/"/g, '""');
                     return '"' + safeCell + '"';
@@ -577,13 +769,12 @@
             a.href = url;
             a.download = 'eseap_link_validation_report_' + new Date().toISOString().slice(0, 10) + '.csv';
             
-            // Append to body, trigger download, then remove
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
-        }
+        };
     </script>
+    <a href="#bottom" style="position: fixed; bottom: 20px; left: 20px; padding: 10px; background: #333; color: white; border-radius: 50%; text-decoration: none; z-index: 1000; opacity: 0.7;" title="Go to bottom">↓</a>
+    <div id="bottom"></div>
 </body>
-<a href="#bottom" style="position: fixed; bottom: 20px; left: 20px; padding: 10px; background: #333; color: white; border-radius: 50%; text-decoration: none; z-index: 1000; opacity: 0.7;" title="Go to bottom">↓</a>
-<div id="bottom"></div>
 </html>
