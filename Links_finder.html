@@ -6,13 +6,13 @@
     <title>Manual Link & Keyword Validator from text</title>
     
     <!-- Favicon -->
-    <link rel="icon" type="image/png" href="https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Wiki%27s_Lazy_Coders.png/250px-Wiki%27s_Lazy_Coders.png">
+    <link rel="icon" type="image/png" href="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/250px-Wiki_s_Lazy_Coders_logo_small_transparent.png?utm_source=meta.wikimedia.org&utm_campaign=index&utm_content=thumbnail">
     
     <meta name="description" content="Manual validation tool for checking links and keywords in ESEAP 2026 scholarship applications and generating a final report.">
     <meta name="keywords" content="link checker, keyword validation, manual report, Wikimedia">
     <meta name="author" content="Suyash Dwivedi">
-    <meta name="twitter:image" content="https://upload.wikimedia.org/wikipedia/commons/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png">
-    <meta property="og:image" content="https://upload.wikimedia.org/wikipedia/commons/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png">
+    <meta name="twitter:image" content="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/250px-Wiki_s_Lazy_Coders_logo_small_transparent.png?utm_source=meta.wikimedia.org&utm_campaign=index&utm_content=thumbnail">
+    <meta property="og:image" content="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/250px-Wiki_s_Lazy_Coders_logo_small_transparent.png?utm_source=meta.wikimedia.org&utm_campaign=index&utm_content=thumbnail">
     <meta property="og:url" content="https://suyashdwivedi.github.io/Wiki_Tools/Links_finder.html">
     <link rel="canonical" href="https://suyashdwivedi.github.io/Wiki_Tools/Links_finder.html">
     
@@ -27,6 +27,8 @@
         data-id="cc7a036d-a904-4d76-bcac-37ea4196c014"
         data-utcoffset="6">
     </script>
+    <!-- SheetJS for Google Sheets-compatible .xlsx export -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
     
     <style>
         /* General Styles */
@@ -34,6 +36,10 @@
             margin: 0;
             padding: 0;
             box-sizing: border-box;
+        }
+
+        html {
+            scroll-behavior: smooth;
         }
         
         :root {
@@ -47,6 +53,7 @@
             --primary-color: #667eea;
             --primary-hover: #5568d3;
             --secondary-text: #666;
+            --footer-text: #4a5568;
             --tertiary-bg: #f8f9fa;
             --danger: #dc3545;
             --success: #28a745;
@@ -55,6 +62,9 @@
             --input-border: #ddd;
             --table-border: #eee;
             --table-header: #f1f1f1;
+            --scroll-btn-bg: #ffffff;
+            --scroll-btn-color: #3b6fd8;
+            --scroll-btn-shadow: 0 4px 12px rgba(15, 23, 42, 0.16);
         }
 
         /* Night Mode Styles */
@@ -68,6 +78,7 @@
             --primary-color: #9b59b6;
             --primary-hover: #8e44ad;
             --secondary-text: #bdc3c7;
+            --footer-text: #f1f5f9;
             --tertiary-bg: #4a647a;
             --danger: #e74c3c;
             --success: #27ae60;
@@ -76,6 +87,9 @@
             --input-border: #555;
             --table-border: #555;
             --table-header: #4a647a;
+            --scroll-btn-bg: #ffffff;
+            --scroll-btn-color: #3b6fd8;
+            --scroll-btn-shadow: 0 4px 14px rgba(0, 0, 0, 0.35);
             color: var(--detail-text);
         }
 
@@ -105,6 +119,8 @@
         
         .header img {
             height: 75px;
+            width: 75px;
+            object-fit: contain;
             margin-right: 15px;
         }
 
@@ -203,16 +219,41 @@
             opacity: 0.85;
         }
 
+        .export-bar {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+
         .btn-report {
             background: var(--success);
             color: white;
             border: none;
-            padding: 10px 20px;
+            padding: 10px 18px;
             border-radius: 5px;
             cursor: pointer;
             font-weight: bold;
             white-space: nowrap;
-            margin-top: 15px;
+        }
+
+        .btn-report:hover {
+            opacity: 0.9;
+        }
+
+        .btn-csv {
+            background: var(--info);
+            color: white;
+            border: none;
+            padding: 10px 18px;
+            border-radius: 5px;
+            cursor: pointer;
+            font-weight: bold;
+            white-space: nowrap;
+        }
+
+        .btn-csv:hover {
+            opacity: 0.9;
         }
 
         .results h2 {
@@ -326,22 +367,61 @@
             z-index: 1001;
         }
 
+        /* Bottom-Right Stacked Scroll Buttons */
+        .scroll-nav {
+            position: fixed;
+            bottom: 22px;
+            right: 22px;
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            z-index: 1000;
+        }
+
+        .scroll-btn {
+            width: 48px;
+            height: 48px;
+            border-radius: 50%;
+            background: var(--scroll-btn-bg);
+            color: var(--scroll-btn-color);
+            border: none;
+            box-shadow: var(--scroll-btn-shadow);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 22px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+
+        .scroll-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 16px rgba(15, 23, 42, 0.24);
+        }
+
         /* Footer */
         .footer {
             text-align: center;
-            padding: 20px 0;
-            color: var(--secondary-text);
+            padding: 20px 0 36px;
+            color: var(--footer-text);
             font-size: 14px;
+            font-weight: 500;
+        }
+
+        .footer a {
+            color: var(--footer-text);
+            font-weight: 600;
         }
     </style>
 </head>
 <body>
-    <a href="#top" style="position: fixed; bottom: 20px; right: 20px; padding: 10px; background: #333; color: white; border-radius: 50%; text-decoration: none; z-index: 1000; opacity: 0.7;" title="Go to top">↑</a>
-    <button id="nightModeToggle" onclick="toggleNightMode()">🌙</button>
+    <button id="nightModeToggle" onclick="toggleNightMode()">🌓</button>
 
     <div class="container">
         <div class="header">
-            <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/55/Wiki%27s_Lazy_Coders.png/250px-Wiki%27s_Lazy_Coders.png" alt="Logo">
+            <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/250px-Wiki_s_Lazy_Coders_logo_small_transparent.png?utm_source=meta.wikimedia.org&utm_campaign=index&utm_content=thumbnail" alt="Logo">
             <div class="header-content">
                 <h1>🔗 Links finder validator & Reporting Tool</h1>
                 <p>Paste statements, check links, count keywords, and export a validation report. | Updated on: 01 December 2026</p>
@@ -375,15 +455,23 @@
         </div>
         
         <div class="results" id="results" style="display: none;">
-            <button onclick="exportReport()" id="reportBtn" class="btn-report">⬇️ Download Link Report</button>
+            <div class="export-bar" id="exportBar">
+                <button onclick="exportXlsxReport()" id="reportBtn" class="btn-report">📊 Download Excel (.xlsx)</button>
+                <button onclick="exportReport()" id="csvBtn" class="btn-csv">⬇️ Download CSV (.csv)</button>
+            </div>
         </div>
 
         <div class="footer">
-            <p>Created by <a href="https://meta.wikimedia.org/wiki/User:Suyash.dwivedi" target="_blank" style="color: var(--secondary-text);">Suyash Dwivedi</a> | Updated on: 01 December 2026</p>
+            <p>Created by <a href="https://meta.wikimedia.org/wiki/User:Suyash.dwivedi" target="_blank">Suyash Dwivedi</a> | Updated on: 01 December 2026</p>
             👁 Views: <span id="tc-views"></span>
             👤 Unique: <span id="tc-sessions"></span>
             <script src="https://toolcounter.toolforge.org/embed.js.php?tool=YOUR_TOOL&page=index"></script>
         </div>
+    </div>
+
+    <div class="scroll-nav" aria-label="Scroll navigation">
+        <button type="button" class="scroll-btn" onclick="smoothScrollTo('top')" title="Go to top">↑</button>
+        <button type="button" class="scroll-btn" onclick="smoothScrollTo('bottom')" title="Go to bottom">↓</button>
     </div>
 
     <script>
@@ -391,17 +479,30 @@
         // Key format: 'Reference Name|URL' -> { status: 'checked', url: '...', comment: '', auto: '', autoHtml: '' }
         let linkStatuses = {};
 
+        function smoothScrollTo(targetId) {
+            if (targetId === 'top') {
+                window.scrollTo({ top: 0, behavior: 'smooth' });
+                return;
+            }
+            const el = document.getElementById(targetId);
+            if (el) {
+                el.scrollIntoView({ behavior: 'smooth', block: 'end' });
+            } else {
+                window.scrollTo({ top: document.documentElement.scrollHeight, behavior: 'smooth' });
+            }
+        }
+
         function toggleNightMode() {
             const body = document.body;
             body.classList.toggle('dark-mode');
             const isDarkMode = body.classList.contains('dark-mode');
             localStorage.setItem('darkMode', isDarkMode);
-            document.getElementById('nightModeToggle').textContent = isDarkMode ? '☀️' : '🌙';
+            document.getElementById('nightModeToggle').textContent = '🌓';
         }
 
         if (localStorage.getItem('darkMode') === 'true') {
             document.body.classList.add('dark-mode');
-            document.getElementById('nightModeToggle').textContent = '☀️';
+            document.getElementById('nightModeToggle').textContent = '🌓';
         }
 
         function clearStatement() {
@@ -602,7 +703,7 @@
                 html += '</div>';
             }
             
-            resultsEl.innerHTML = document.getElementById('reportBtn').outerHTML + html;
+            resultsEl.innerHTML = document.getElementById('exportBar').outerHTML + html;
             resultsEl.style.display = 'block';
             resultsEl.scrollIntoView({ behavior: 'smooth' });
         }
@@ -784,16 +885,79 @@
             }));
         }
 
+        function getSortedReportItems() {
+            return Object.values(linkStatuses).sort((a, b) => a.status.localeCompare(b.status));
+        }
+
+        window.exportXlsxReport = function() {
+            const items = getSortedReportItems();
+            if (items.length === 0) {
+                alert("No links have been analyzed to generate a report.");
+                return;
+            }
+
+            if (typeof XLSX === 'undefined') {
+                alert("Excel library failed to load. Please use the CSV export button instead.");
+                return;
+            }
+
+            const dateStr = new Date().toISOString().slice(0, 10);
+            const reportRows = items.map(item => ({
+                Applicant_Reference: item.reference || '',
+                Web_Link: item.url || '',
+                Verification_Status: (item.status || 'pending').toUpperCase(),
+                Auto_Check: item.auto || '',
+                Comment: item.comment || ''
+            }));
+
+            const statusCounts = items.reduce((acc, item) => {
+                const st = (item.status || 'pending').toUpperCase();
+                acc[st] = (acc[st] || 0) + 1;
+                return acc;
+            }, {});
+
+            const summaryRows = [
+                { Metric: 'Generated Date', Value: dateStr },
+                { Metric: 'Total Unique Links', Value: items.length },
+                ...Object.entries(statusCounts).map(([status, count]) => ({
+                    Metric: `Status: ${status}`,
+                    Value: count
+                }))
+            ];
+
+            const wb = XLSX.utils.book_new();
+            const wsReport = XLSX.utils.json_to_sheet(reportRows, {
+                header: ['Applicant_Reference', 'Web_Link', 'Verification_Status', 'Auto_Check', 'Comment']
+            });
+            wsReport['!cols'] = [
+                { wch: 24 },
+                { wch: 48 },
+                { wch: 20 },
+                { wch: 52 },
+                { wch: 36 }
+            ];
+
+            const wsSummary = XLSX.utils.json_to_sheet(summaryRows, { header: ['Metric', 'Value'] });
+            wsSummary['!cols'] = [
+                { wch: 28 },
+                { wch: 20 }
+            ];
+
+            XLSX.utils.book_append_sheet(wb, wsReport, 'Validation Report');
+            XLSX.utils.book_append_sheet(wb, wsSummary, 'Summary');
+
+            XLSX.writeFile(wb, `eseap_link_validation_report_${dateStr}.xlsx`, { compression: true });
+        };
+
         window.exportReport = function() {
-            if (Object.keys(linkStatuses).length === 0) {
+            const sortedLinks = getSortedReportItems();
+            if (sortedLinks.length === 0) {
                 alert("No links have been analyzed to generate a report.");
                 return;
             }
 
             const headers = ['Applicant_Reference', 'Web_Link', 'Verification_Status', 'Auto_Check', 'Comment'];
             let csv = headers.join(',') + '\n';
-            
-            const sortedLinks = Object.values(linkStatuses).sort((a, b) => a.status.localeCompare(b.status));
 
             sortedLinks.forEach(item => {
                 const row = [
@@ -810,7 +974,7 @@
                 csv += row + '\n';
             });
             
-            const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+            const blob = new Blob(['\uFEFF' + csv], { type: 'text/csv;charset=utf-8;' });
             const url = window.URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
@@ -819,9 +983,9 @@
             document.body.appendChild(a);
             a.click();
             document.body.removeChild(a);
+            window.URL.revokeObjectURL(url);
         };
     </script>
-    <a href="#bottom" style="position: fixed; bottom: 20px; left: 20px; padding: 10px; background: #333; color: white; border-radius: 50%; text-decoration: none; z-index: 1000; opacity: 0.7;" title="Go to bottom">↓</a>
     <div id="bottom"></div>
 </body>
 </html>
