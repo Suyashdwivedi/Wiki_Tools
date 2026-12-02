@@ -1,0 +1,1460 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DocSheet Viewer — Spreadsheet & Document Viewer</title>
+
+  <!-- Favicon -->
+  <link rel="icon" type="image/png" href="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/250px-Wiki_s_Lazy_Coders_logo_small_transparent.png?utm_source=meta.wikimedia.org&utm_campaign=index&utm_content=thumbnail" />
+
+  <!-- Google Analytics -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-GC8PGC89NB"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-GC8PGC89NB');
+  </script>
+
+  <!-- Counter.dev Analytics -->
+  <script src="https://cdn.counter.dev/script.js"
+    data-id="cc7a036d-a904-4d76-bcac-37ea4196c014"
+    data-utcoffset="6">
+  </script>
+
+
+  <!-- Load Inter font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet" />
+
+  <!-- Load Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'Roboto', 'sans-serif'],
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- SheetJS (XLSX) for parsing .xlsx, .xls, .csv -->
+  <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+
+  <!-- Mammoth.js for converting .docx to HTML -->
+  <script src="https://cdn.jsdelivr.net/npm/mammoth@1.8.0/mammoth.browser.min.js"></script>
+
+  <!-- JSZip for generating realistic downloadable/viewable sample .xlsx & .docx files on the fly -->
+  <script src="https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js"></script>
+
+  <style>
+    /* Custom styling for rendered Word document content */
+    .doc-prose h1 {
+      font-size: 1.875rem;
+      font-weight: 700;
+      line-height: 1.25;
+      color: #0f172a;
+      margin-top: 1.5rem;
+      margin-bottom: 0.75rem;
+    }
+    .doc-prose h1:first-child {
+      margin-top: 0;
+    }
+    .doc-prose h2 {
+      font-size: 1.45rem;
+      font-weight: 600;
+      line-height: 1.3;
+      color: #1e293b;
+      margin-top: 1.35rem;
+      margin-bottom: 0.6rem;
+      border-bottom: 1px solid #e2e8f0;
+      padding-bottom: 0.35rem;
+    }
+    .doc-prose h3 {
+      font-size: 1.15rem;
+      font-weight: 600;
+      line-height: 1.4;
+      color: #1e293b;
+      margin-top: 1.1rem;
+      margin-bottom: 0.45rem;
+    }
+    .doc-prose p {
+      margin-top: 0.65rem;
+      margin-bottom: 0.65rem;
+      line-height: 1.7;
+      color: #334155;
+    }
+    .doc-prose ul {
+      list-style-type: disc;
+      padding-left: 1.5rem;
+      margin-top: 0.5rem;
+      margin-bottom: 0.75rem;
+      color: #334155;
+    }
+    .doc-prose ol {
+      list-style-type: decimal;
+      padding-left: 1.5rem;
+      margin-top: 0.5rem;
+      margin-bottom: 0.75rem;
+      color: #334155;
+    }
+    .doc-prose li {
+      margin-top: 0.25rem;
+      margin-bottom: 0.25rem;
+      line-height: 1.65;
+    }
+    .doc-prose blockquote {
+      border-left: 4px solid #3b82f6;
+      background-color: #f8fafc;
+      padding: 0.75rem 1rem;
+      margin: 1rem 0;
+      border-radius: 0 0.5rem 0.5rem 0;
+      color: #475569;
+      font-style: italic;
+    }
+    .doc-prose table {
+      width: 100%;
+      border-collapse: collapse;
+      margin: 1rem 0;
+      font-size: 0.925rem;
+    }
+    .doc-prose th,
+    .doc-prose td {
+      border: 1px solid #cbd5e1;
+      padding: 0.5rem 0.75rem;
+      text-align: left;
+    }
+    .doc-prose th {
+      background-color: #f1f5f9;
+      font-weight: 600;
+      color: #0f172a;
+    }
+    .doc-prose tr:nth-child(even) td {
+      background-color: #f8fafc;
+    }
+
+    /* Search highlight inside document preview */
+    mark.doc-highlight {
+      background-color: #fef08a;
+      color: #854d0e;
+      padding: 0.05em 0.2em;
+      border-radius: 0.2rem;
+      font-weight: 500;
+    }
+
+    /* Custom subtle scrollbar for spreadsheet grid */
+    .grid-scroll::-webkit-scrollbar {
+      width: 10px;
+      height: 10px;
+    }
+    .grid-scroll::-webkit-scrollbar-track {
+      background: #f1f5f9;
+      border-radius: 9999px;
+    }
+    .grid-scroll::-webkit-scrollbar-thumb {
+      background: #cbd5e1;
+      border-radius: 9999px;
+      border: 2px solid #f1f5f9;
+    }
+    .grid-scroll::-webkit-scrollbar-thumb:hover {
+      background: #94a3b8;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 font-sans antialiased min-h-screen flex flex-col selection:bg-blue-100 selection:text-blue-900">
+
+  <!-- Top Navigation Header -->
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4 sm:py-5 flex items-center justify-between gap-4">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-4 min-w-0">
+        <img
+          src="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/250px-Wiki_s_Lazy_Coders_logo_small_transparent.png?utm_source=meta.wikimedia.org&utm_campaign=index&utm_content=thumbnail"
+          alt="Wiki's Lazy Coders Logo"
+          class="w-16 h-16 sm:w-20 sm:h-20 rounded-2xl object-contain bg-white border border-slate-200 p-1.5 shadow-sm shrink-0"
+        />
+        <div class="min-w-0">
+          <h1 class="text-lg sm:text-2xl font-bold text-slate-900 tracking-tight leading-snug">
+            Wiki's Lazy Coders — DocSheet Viewer
+          </h1>
+          <p class="text-xs sm:text-sm text-slate-500 mt-0.5 truncate">
+            Spreadsheet &amp; Document Viewer • Local .xlsx, .xls, .csv, .docx &amp; .doc reader
+          </p>
+        </div>
+      </div>
+
+      <!-- Primary Actions -->
+      <div class="flex items-center gap-2 sm:gap-3 shrink-0">
+        <input
+          type="file"
+          id="fileInput"
+          class="hidden"
+          accept=".xlsx,.xls,.csv,.docx,.doc,.txt,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet,application/vnd.ms-excel,text/csv,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/msword,text/plain"
+        />
+        <button
+          type="button"
+          id="openFileBtn"
+          class="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl text-sm font-semibold bg-blue-600 hover:bg-blue-700 active:bg-blue-800 text-white shadow-sm transition cursor-pointer"
+        >
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span>Open File</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Toast / Status Banner Area -->
+  <div id="statusBannerContainer" class="max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 pt-4 hidden">
+    <div id="statusBanner" class="rounded-xl px-4 py-3 text-sm font-medium flex items-start justify-between gap-3 border" role="alert">
+      <div class="flex items-start gap-2.5 min-w-0">
+        <span id="statusIcon" class="mt-0.5 shrink-0"></span>
+        <span id="statusMessage" class="break-words"></span>
+      </div>
+      <button
+        type="button"
+        id="dismissBannerBtn"
+        class="text-current opacity-60 hover:opacity-100 rounded-lg p-1 transition cursor-pointer shrink-0"
+        aria-label="Dismiss message"
+      >
+        <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+        </svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- Main Content Area -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 flex flex-col">
+
+    <!-- Empty / Dropzone State -->
+    <section id="dropzoneView" class="flex-1 flex flex-col justify-center">
+      <div
+        id="dropzone"
+        tabindex="0"
+        role="button"
+        aria-label="Drag and drop spreadsheet or document file here, or click to select a file"
+        class="group relative bg-white border-2 border-dashed border-slate-300 hover:border-blue-500 rounded-2xl p-8 sm:p-14 text-center transition-all duration-200 shadow-sm hover:shadow-md cursor-pointer focus:outline-none focus:ring-4 focus:ring-blue-500/20"
+      >
+        <div class="max-w-xl mx-auto flex flex-col items-center">
+          <!-- Upload Icon Badge -->
+          <div class="w-16 h-16 rounded-2xl bg-blue-50 group-hover:bg-blue-100 group-hover:scale-105 text-blue-600 flex items-center justify-center mb-5 transition-all duration-200">
+            <svg class="w-8 h-8" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24" aria-hidden="true">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M7 16a4 4 0 01-.88-7.903A5 5 0 1115.9 6L16 6a5 5 0 011 9.9M15 13l-3-3m0 0l-3 3m3-3v12" />
+            </svg>
+          </div>
+
+          <h2 class="text-xl sm:text-2xl font-bold text-slate-900 mb-2">
+            Drag &amp; drop your file here
+          </h2>
+          <p class="text-sm sm:text-base text-slate-500 mb-6">
+            Or click <span class="text-blue-600 font-semibold underline decoration-blue-200 underline-offset-4">Open File</span> to browse your device. Everything is processed locally in your browser—no files are uploaded to a server.
+          </p>
+
+          <!-- Supported Format Badges -->
+          <div class="flex flex-wrap items-center justify-center gap-2 mb-8">
+            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">.XLSX</span>
+            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">.XLS</span>
+            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-teal-50 text-teal-700 border border-teal-200">.CSV</span>
+            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-blue-50 text-blue-700 border border-blue-200">.DOCX</span>
+            <span class="px-3 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 border border-indigo-200">.DOC</span>
+          </div>
+
+          <!-- Quick Demo Samples -->
+          <div class="w-full pt-6 border-t border-slate-100">
+            <p class="text-xs font-semibold uppercase tracking-wider text-slate-400 mb-3">
+              Don’t have a file handy? Try a sample
+            </p>
+            <div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+              <button
+                type="button"
+                id="demoXlsxBtn"
+                class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition cursor-pointer"
+              >
+                <svg class="w-4 h-4 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M3 10h18M3 14h18m-9-4v8m-7 0h14a2 2 0 002-2V8a2 2 0 00-2-2H5a2 2 0 00-2 2v8a2 2 0 002 2z" />
+                </svg>
+                <span>Load Sample .XLSX Workbook</span>
+              </button>
+
+              <button
+                type="button"
+                id="demoDocxBtn"
+                class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-blue-50 hover:bg-blue-100 text-blue-800 border border-blue-200 transition cursor-pointer"
+              >
+                <svg class="w-4 h-4 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z" />
+                </svg>
+                <span>Load Sample .DOCX Report</span>
+              </button>
+
+              <button
+                type="button"
+                id="demoLegacyDocBtn"
+                class="w-full sm:w-auto inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl text-sm font-medium bg-slate-100 hover:bg-slate-200 text-slate-700 border border-slate-200 transition cursor-pointer"
+              >
+                <svg class="w-4 h-4 text-slate-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M7 21h10a2 2 0 002-2V9.414a1 1 0 00-.293-.707l-5.414-5.414A1 1 0 0012.586 3H7a2 2 0 00-2 2v14a2 2 0 002 2z" />
+                </svg>
+                <span>Load Sample .DOC Text</span>
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Active File Viewer Workspace -->
+    <section id="viewerWorkspace" class="hidden flex-1 flex flex-col bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+
+      <!-- File Info & Global Toolbar -->
+      <div class="bg-slate-50 border-b border-slate-200 px-4 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+        <!-- File Metadata -->
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="fileTypeBadge" class="w-10 h-10 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 bg-blue-100 text-blue-700">
+            DOC
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h2 id="fileNameDisplay" class="text-sm sm:text-base font-bold text-slate-900 truncate">filename.xlsx</h2>
+              <span id="fileExtPill" class="px-2 py-0.5 rounded-md text-[11px] font-semibold uppercase bg-slate-200/80 text-slate-700 shrink-0">.XLSX</span>
+            </div>
+            <p id="fileMetaDisplay" class="text-xs text-slate-500 truncate">0 KB • Ready</p>
+          </div>
+        </div>
+
+        <!-- Toolbar Controls -->
+        <div class="flex flex-wrap items-center gap-2">
+          <!-- Search / Filter Input -->
+          <div class="relative flex-1 sm:flex-initial sm:w-56">
+            <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z" />
+            </svg>
+            <input
+              type="search"
+              id="searchInput"
+              placeholder="Search in file..."
+              class="w-full pl-9 pr-7 py-1.5 text-sm bg-white border border-slate-300 rounded-xl focus:outline-none focus:ring-2 focus:ring-blue-500 focus:border-blue-500 transition"
+            />
+            <button
+              type="button"
+              id="clearSearchBtn"
+              title="Clear search"
+              class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 p-0.5 rounded cursor-pointer"
+            >
+              <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+              </svg>
+            </button>
+          </div>
+
+          <!-- Preview vs Raw / Extracted Text Toggle -->
+          <div class="inline-flex rounded-xl bg-slate-200/80 p-0.5 border border-slate-200" role="group" aria-label="View mode">
+            <button
+              type="button"
+              id="modePreviewBtn"
+              class="px-3 py-1 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition cursor-pointer"
+            >
+              Preview
+            </button>
+            <button
+              type="button"
+              id="modeRawBtn"
+              class="px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer"
+            >
+              Raw / Text
+            </button>
+          </div>
+
+          <!-- Zoom / Font Size Controls (for Document view or scaling) -->
+          <div id="zoomControls" class="inline-flex items-center rounded-xl bg-white border border-slate-300 overflow-hidden">
+            <button
+              type="button"
+              id="zoomOutBtn"
+              title="Decrease text size"
+              class="px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+            >
+              A-
+            </button>
+            <span id="zoomLabel" class="px-2 py-1.5 text-xs font-medium text-slate-500 border-x border-slate-200 select-none">100%</span>
+            <button
+              type="button"
+              id="zoomInBtn"
+              title="Increase text size"
+              class="px-2.5 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-100 transition cursor-pointer"
+            >
+              A+
+            </button>
+          </div>
+
+          <!-- Close / Clear File Button -->
+          <button
+            type="button"
+            id="closeFileBtn"
+            class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-white hover:bg-red-50 text-slate-700 hover:text-red-700 border border-slate-300 hover:border-red-200 transition cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M6 18L18 6M6 6l12 12" />
+            </svg>
+            <span>Close</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- SPREADSHEET VIEW CONTAINER -->
+      <div id="spreadsheetContainer" class="hidden flex-1 flex flex-col min-h-[460px]">
+        <!-- Sheet Tabs & Dimension Summary Bar -->
+        <div class="bg-slate-100/80 border-b border-slate-200 px-3 pt-2 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
+          <!-- Sheet Tab Strip -->
+          <div id="sheetTabsList" class="flex items-center gap-1 overflow-x-auto pb-1 sm:pb-0" role="tablist" aria-label="Worksheet tabs">
+            <!-- Populated dynamically -->
+          </div>
+
+          <!-- Dimension & Filter Stats -->
+          <div id="sheetStats" class="flex items-center gap-3 text-xs text-slate-600 pb-2 sm:pb-1.5 px-1 shrink-0">
+            <!-- Populated dynamically -->
+          </div>
+        </div>
+
+        <!-- Spreadsheet Grid Wrapper -->
+        <div id="gridScrollArea" class="grid-scroll flex-1 overflow-auto max-h-[68vh] bg-white relative">
+          <table id="spreadsheetTable" class="border-collapse w-max min-w-full text-left">
+            <!-- Populated dynamically -->
+          </table>
+
+          <!-- Empty Filter State -->
+          <div id="emptyFilterState" class="hidden py-16 px-6 text-center">
+            <p class="text-sm font-semibold text-slate-700 mb-1">No matching rows found</p>
+            <p class="text-xs text-slate-500">Try clearing or adjusting your search query.</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- DOCUMENT VIEW CONTAINER -->
+      <div id="documentContainer" class="hidden flex-1 flex flex-col min-h-[460px] bg-slate-100/70">
+        <!-- Search Match Counter Bar (shown when searching) -->
+        <div id="docSearchBar" class="hidden bg-amber-50/90 border-b border-amber-200 px-4 py-2 text-xs text-amber-900 flex items-center justify-between">
+          <span id="docMatchSummary">0 matches found</span>
+          <span class="text-amber-700 hidden sm:inline">Highlights reflect current search query</span>
+        </div>
+
+        <!-- Crisp Reading Canvas -->
+        <div class="flex-1 overflow-y-auto p-4 sm:p-8 lg:p-10">
+          <article
+            id="docReadingCanvas"
+            class="doc-prose max-w-4xl mx-auto bg-white rounded-2xl border border-slate-200/90 shadow-sm p-6 sm:p-10 lg:p-12 transition-all"
+            style="font-size: 16px;"
+          >
+            <!-- Rendered Word HTML goes here -->
+          </article>
+        </div>
+      </div>
+
+      <!-- RAW / EXTRACTED TEXT VIEW CONTAINER -->
+      <div id="rawTextContainer" class="hidden flex-1 flex flex-col min-h-[460px] bg-slate-900 text-slate-100">
+        <div class="flex items-center justify-between px-4 py-2.5 bg-slate-800/90 border-b border-slate-700 text-xs">
+          <span id="rawModeTitle" class="font-semibold text-slate-300">Extracted Plain Text</span>
+          <button
+            type="button"
+            id="copyRawBtn"
+            class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-100 font-medium transition cursor-pointer"
+          >
+            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 16H6a2 2 0 01-2-2V6a2 2 0 012-2h8a2 2 0 012 2v2m-6 12h8a2 2 0 002-2v-8a2 2 0 00-2-2h-8a2 2 0 00-2 2v8a2 2 0 002 2z" />
+            </svg>
+            <span id="copyRawLabel">Copy Text</span>
+          </button>
+        </div>
+        <pre id="rawTextOutput" class="flex-1 p-4 sm:p-6 text-xs sm:text-sm font-mono leading-relaxed overflow-auto whitespace-pre-wrap break-words text-slate-200"></pre>
+      </div>
+
+    </section>
+  </main>
+
+  <!-- Footer -->
+  <footer class="bg-white border-t border-slate-200 py-4 mt-auto">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-slate-500">
+      <div class="text-center sm:text-left">
+        <span>Created by <a href="https://meta.wikimedia.org/wiki/User:Suyash.dwivedi" target="_blank" rel="noopener noreferrer" class="font-medium text-slate-700 hover:underline">Suyash Dwivedi</a> • Wiki's Lazy Coders • Updated on: 02 December 2026</span>
+        <span class="hidden sm:inline"> • </span>
+        <span class="block sm:inline mt-1 sm:mt-0">100% Client-Side Processing — Your files never leave this browser tab.</span>
+      </div>
+      <div class="flex items-center gap-3 shrink-0">
+        <span>Powered by SheetJS &amp; Mammoth.js</span>
+        <script src="https://toolcounter.toolforge.org/embed.js.php?tool=YOUR_TOOL&page=index"></script>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    /**
+     * DocSheet Viewer Application State & Logic
+     * Supports: .xlsx, .xls, .csv, .docx, .doc (plus fallback text extraction)
+     */
+    (function () {
+      'use strict';
+
+      // Application state container
+      const state = {
+        file: null,
+        fileName: '',
+        fileSize: 0,
+        extension: '',
+        category: null, // 'spreadsheet' | 'document'
+        viewMode: 'preview', // 'preview' | 'raw'
+        searchQuery: '',
+        zoomPercent: 100,
+
+        // Spreadsheet state
+        workbook: null,
+        sheetNames: [],
+        activeSheetName: '',
+        sheetRows: [], // 2D array of cell values for active sheet
+        rawSpreadsheetText: '',
+
+        // Document state
+        docHtml: '',
+        docPlainText: '',
+        rawTextContent: '',
+        isLegacyOrFallbackDoc: false,
+      };
+
+      // DOM References
+      const els = {
+        fileInput: document.getElementById('fileInput'),
+        openFileBtn: document.getElementById('openFileBtn'),
+        dropzoneView: document.getElementById('dropzoneView'),
+        dropzone: document.getElementById('dropzone'),
+        viewerWorkspace: document.getElementById('viewerWorkspace'),
+
+        statusBannerContainer: document.getElementById('statusBannerContainer'),
+        statusBanner: document.getElementById('statusBanner'),
+        statusIcon: document.getElementById('statusIcon'),
+        statusMessage: document.getElementById('statusMessage'),
+        dismissBannerBtn: document.getElementById('dismissBannerBtn'),
+
+        fileTypeBadge: document.getElementById('fileTypeBadge'),
+        fileNameDisplay: document.getElementById('fileNameDisplay'),
+        fileExtPill: document.getElementById('fileExtPill'),
+        fileMetaDisplay: document.getElementById('fileMetaDisplay'),
+
+        searchInput: document.getElementById('searchInput'),
+        clearSearchBtn: document.getElementById('clearSearchBtn'),
+        modePreviewBtn: document.getElementById('modePreviewBtn'),
+        modeRawBtn: document.getElementById('modeRawBtn'),
+        zoomControls: document.getElementById('zoomControls'),
+        zoomOutBtn: document.getElementById('zoomOutBtn'),
+        zoomInBtn: document.getElementById('zoomInBtn'),
+        zoomLabel: document.getElementById('zoomLabel'),
+        closeFileBtn: document.getElementById('closeFileBtn'),
+
+        spreadsheetContainer: document.getElementById('spreadsheetContainer'),
+        sheetTabsList: document.getElementById('sheetTabsList'),
+        sheetStats: document.getElementById('sheetStats'),
+        spreadsheetTable: document.getElementById('spreadsheetTable'),
+        emptyFilterState: document.getElementById('emptyFilterState'),
+
+        documentContainer: document.getElementById('documentContainer'),
+        docSearchBar: document.getElementById('docSearchBar'),
+        docMatchSummary: document.getElementById('docMatchSummary'),
+        docReadingCanvas: document.getElementById('docReadingCanvas'),
+
+        rawTextContainer: document.getElementById('rawTextContainer'),
+        rawModeTitle: document.getElementById('rawModeTitle'),
+        rawTextOutput: document.getElementById('rawTextOutput'),
+        copyRawBtn: document.getElementById('copyRawBtn'),
+        copyRawLabel: document.getElementById('copyRawLabel'),
+
+        demoXlsxBtn: document.getElementById('demoXlsxBtn'),
+        demoDocxBtn: document.getElementById('demoDocxBtn'),
+        demoLegacyDocBtn: document.getElementById('demoLegacyDocBtn'),
+      };
+
+      const SPREADSHEET_EXTS = ['xlsx', 'xls', 'csv'];
+      const DOCUMENT_EXTS = ['docx', 'doc', 'txt'];
+
+      // ---------------------------------------------------------------------------
+      // Utility & Formatting Helpers
+      // ---------------------------------------------------------------------------
+
+      function formatFileSize(bytes) {
+        if (!bytes || bytes === 0) return '0 B';
+        const units = ['B', 'KB', 'MB', 'GB'];
+        const i = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1);
+        const value = bytes / Math.pow(1024, i);
+        return `${value < 10 && i > 0 ? value.toFixed(1) : Math.round(value)} ${units[i]}`;
+      }
+
+      function getExtension(filename) {
+        const parts = (filename || '').toLowerCase().split('.');
+        return parts.length > 1 ? parts.pop() : '';
+      }
+
+      /**
+       * Converts a 0-based column index to Excel-style column letter (0 -> A, 25 -> Z, 26 -> AA).
+       */
+      function indexToColumnLetter(index) {
+        let num = index + 1;
+        let letters = '';
+        while (num > 0) {
+          const remainder = (num - 1) % 26;
+          letters = String.fromCharCode(65 + remainder) + letters;
+          num = Math.floor((num - 1) / 26);
+        }
+        return letters;
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function escapeRegExp(str) {
+        return str.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      }
+
+      function showStatus(type, message) {
+        const styles = {
+          info: {
+            box: 'bg-blue-50 text-blue-900 border-blue-200',
+            icon: '<svg class="w-5 h-5 text-blue-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
+          },
+          success: {
+            box: 'bg-emerald-50 text-emerald-900 border-emerald-200',
+            icon: '<svg class="w-5 h-5 text-emerald-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
+          },
+          warning: {
+            box: 'bg-amber-50 text-amber-900 border-amber-200',
+            icon: '<svg class="w-5 h-5 text-amber-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>',
+          },
+          error: {
+            box: 'bg-red-50 text-red-900 border-red-200',
+            icon: '<svg class="w-5 h-5 text-red-600" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2m7-2a9 9 0 11-18 0 9 9 0 0118 0z"/></svg>',
+          },
+        };
+
+        const preset = styles[type] || styles.info;
+        els.statusBanner.className = `rounded-xl px-4 py-3 text-sm font-medium flex items-start justify-between gap-3 border ${preset.box}`;
+        els.statusIcon.innerHTML = preset.icon;
+        els.statusMessage.textContent = message;
+        els.statusBannerContainer.classList.remove('hidden');
+      }
+
+      function hideStatus() {
+        els.statusBannerContainer.classList.add('hidden');
+      }
+
+      // ---------------------------------------------------------------------------
+      // File Loading & Dispatching
+      // ---------------------------------------------------------------------------
+
+      function resetState() {
+        state.file = null;
+        state.fileName = '';
+        state.fileSize = 0;
+        state.extension = '';
+        state.category = null;
+        state.viewMode = 'preview';
+        state.searchQuery = '';
+        state.zoomPercent = 100;
+
+        state.workbook = null;
+        state.sheetNames = [];
+        state.activeSheetName = '';
+        state.sheetRows = [];
+        state.rawSpreadsheetText = '';
+
+        state.docHtml = '';
+        state.docPlainText = '';
+        state.rawTextContent = '';
+        state.isLegacyOrFallbackDoc = false;
+
+        els.searchInput.value = '';
+        els.clearSearchBtn.classList.add('hidden');
+        els.zoomLabel.textContent = '100%';
+        els.docReadingCanvas.style.fontSize = '16px';
+        els.fileInput.value = '';
+      }
+
+      function closeFile() {
+        resetState();
+        hideStatus();
+        els.viewerWorkspace.classList.add('hidden');
+        els.dropzoneView.classList.remove('hidden');
+      }
+
+      async function handleFileSelection(file) {
+        if (!file) return;
+
+        hideStatus();
+        const ext = getExtension(file.name);
+
+        if (!SPREADSHEET_EXTS.includes(ext) && !DOCUMENT_EXTS.includes(ext)) {
+          showStatus(
+            'error',
+            `Unsupported file format ".${ext || 'unknown'}" for "${file.name}". Please choose an .xlsx, .xls, .csv, .docx, or .doc file.`
+          );
+          return;
+        }
+
+        if (file.size === 0) {
+          showStatus('error', `The file "${file.name}" is empty (0 bytes).`);
+          return;
+        }
+
+        resetState();
+        state.file = file;
+        state.fileName = file.name;
+        state.fileSize = file.size;
+        state.extension = ext;
+
+        showStatus('info', `Reading "${file.name}" locally...`);
+
+        try {
+          if (SPREADSHEET_EXTS.includes(ext)) {
+            await processSpreadsheetFile(file);
+          } else {
+            await processDocumentFile(file, ext);
+          }
+
+          els.dropzoneView.classList.add('hidden');
+          els.viewerWorkspace.classList.remove('hidden');
+          updateHeaderAndToolbar();
+          renderActiveView();
+
+          if (!state.isLegacyOrFallbackDoc) {
+            showStatus('success', `Loaded "${file.name}" (${formatFileSize(file.size)}).`);
+          }
+        } catch (err) {
+          console.error('Error parsing file:', err);
+          closeFile();
+          showStatus(
+            'error',
+            `Could not open "${file.name}". The file may be corrupted, password-protected, or not a valid ${ext.toUpperCase()} archive.`
+          );
+        }
+      }
+
+      // ---------------------------------------------------------------------------
+      // Spreadsheet Parsing & Rendering (SheetJS / XLSX)
+      // ---------------------------------------------------------------------------
+
+      async function processSpreadsheetFile(file) {
+        if (typeof XLSX === 'undefined') {
+          throw new Error('SheetJS library did not load.');
+        }
+
+        const arrayBuffer = await file.arrayBuffer();
+        const workbook = XLSX.read(arrayBuffer, {
+          type: 'array',
+          cellDates: true,
+          dense: false,
+        });
+
+        if (!workbook || !Array.isArray(workbook.SheetNames) || workbook.SheetNames.length === 0) {
+          throw new Error('Workbook contains no sheets.');
+        }
+
+        state.category = 'spreadsheet';
+        state.workbook = workbook;
+        state.sheetNames = workbook.SheetNames;
+        state.activeSheetName = workbook.SheetNames[0];
+
+        // Build full workbook plain-text representation for Raw / Text mode
+        const textChunks = [];
+        workbook.SheetNames.forEach((name) => {
+          const ws = workbook.Sheets[name];
+          const csvText = XLSX.utils.sheet_to_csv(ws, { blankrows: false });
+          textChunks.push(`=== Sheet: ${name} ===\n${csvText || '(empty sheet)'}`);
+        });
+        state.rawSpreadsheetText = textChunks.join('\n\n');
+        state.rawTextContent = state.rawSpreadsheetText;
+
+        loadSheetRows(state.activeSheetName);
+      }
+
+      function formatCellValue(cell) {
+        if (cell === null || cell === undefined) return '';
+        if (cell instanceof Date && !Number.isNaN(cell.getTime())) {
+          // Format clean YYYY-MM-DD or include time if non-midnight
+          const yyyy = cell.getFullYear();
+          const mm = String(cell.getMonth() + 1).padStart(2, '0');
+          const dd = String(cell.getDate()).padStart(2, '0');
+          const hh = cell.getHours();
+          const min = cell.getMinutes();
+          if (hh === 0 && min === 0 && cell.getSeconds() === 0) {
+            return `${yyyy}-${mm}-${dd}`;
+          }
+          return `${yyyy}-${mm}-${dd} ${String(hh).padStart(2, '0')}:${String(min).padStart(2, '0')}`;
+        }
+        return String(cell);
+      }
+
+      function loadSheetRows(sheetName) {
+        state.activeSheetName = sheetName;
+        const worksheet = state.workbook.Sheets[sheetName];
+        const matrix = XLSX.utils.sheet_to_json(worksheet, {
+          header: 1,
+          raw: false,
+          defval: '',
+        });
+
+        // Normalize rows to consistent column count
+        const maxCols = matrix.reduce((max, row) => Math.max(max, Array.isArray(row) ? row.length : 0), 0);
+        state.sheetRows = matrix.map((row) => {
+          const normalized = [];
+          for (let c = 0; c < maxCols; c++) {
+            normalized.push(formatCellValue(row[c]));
+          }
+          return normalized;
+        });
+      }
+
+      function renderSpreadsheetPreview() {
+        const totalRows = state.sheetRows.length;
+        const totalCols = totalRows > 0 ? state.sheetRows[0].length : 0;
+
+        // Render sheet tabs
+        els.sheetTabsList.innerHTML = '';
+        state.sheetNames.forEach((name) => {
+          const isActive = name === state.activeSheetName;
+          const btn = document.createElement('button');
+          btn.type = 'button';
+          btn.setAttribute('role', 'tab');
+          btn.setAttribute('aria-selected', String(isActive));
+          btn.textContent = name;
+          btn.className = isActive
+            ? 'px-3.5 py-1.5 rounded-t-xl text-xs font-semibold bg-white text-emerald-700 border-t border-x border-slate-200 -mb-px whitespace-nowrap cursor-pointer'
+            : 'px-3.5 py-1.5 rounded-t-xl text-xs font-medium text-slate-600 hover:text-slate-900 hover:bg-white/60 whitespace-nowrap transition cursor-pointer';
+          btn.addEventListener('click', () => {
+            loadSheetRows(name);
+            renderSpreadsheetPreview();
+          });
+          els.sheetTabsList.appendChild(btn);
+        });
+
+        // Filter rows by search query (keeping track of original 1-based row numbers)
+        const query = state.searchQuery.trim().toLowerCase();
+        const indexedRows = state.sheetRows.map((cells, idx) => ({
+          rowNumber: idx + 1,
+          cells,
+        }));
+
+        const filteredRows = query
+          ? indexedRows.filter(({ cells }) => cells.some((val) => val.toLowerCase().includes(query)))
+          : indexedRows;
+
+        // Update dimensions & count summary
+        els.sheetStats.innerHTML = `
+          <span class="font-medium text-slate-700">${totalRows.toLocaleString()} ${totalRows === 1 ? 'row' : 'rows'}</span>
+          <span class="text-slate-300">•</span>
+          <span class="font-medium text-slate-700">${totalCols.toLocaleString()} ${totalCols === 1 ? 'col' : 'cols'}</span>
+          ${query ? `<span class="text-slate-300">•</span><span class="text-emerald-700 font-semibold">${filteredRows.length} matched</span>` : ''}
+        `;
+
+        if (totalRows === 0 || totalCols === 0) {
+          els.spreadsheetTable.innerHTML = '';
+          els.emptyFilterState.classList.remove('hidden');
+          els.emptyFilterState.querySelector('p').textContent = 'This worksheet is empty';
+          els.emptyFilterState.querySelectorAll('p')[1].textContent = 'There are no cells with data in this sheet.';
+          return;
+        }
+
+        if (filteredRows.length === 0) {
+          els.spreadsheetTable.innerHTML = '';
+          els.emptyFilterState.classList.remove('hidden');
+          els.emptyFilterState.querySelector('p').textContent = 'No matching rows found';
+          els.emptyFilterState.querySelectorAll('p')[1].textContent = `No rows in "${state.activeSheetName}" match "${state.searchQuery}".`;
+          return;
+        }
+
+        els.emptyFilterState.classList.add('hidden');
+
+        // Build table header (Row # corner + A, B, C...)
+        const regex = query ? new RegExp(`(${escapeRegExp(state.searchQuery.trim())})`, 'gi') : null;
+        let theadHtml = '<thead><tr class="bg-slate-100 text-slate-600 text-xs font-semibold select-none sticky top-0 z-10">';
+        theadHtml += '<th class="w-14 min-w-[3.5rem] px-2.5 py-2 border-b border-r border-slate-200 text-center bg-slate-100 sticky left-0 z-20">#</th>';
+        for (let c = 0; c < totalCols; c++) {
+          const colLetter = indexToColumnLetter(c);
+          theadHtml += `<th class="min-w-[120px] max-w-[280px] px-3 py-2 border-b border-r border-slate-200 tracking-wide">${colLetter}</th>`;
+        }
+        theadHtml += '</tr></thead>';
+
+        // Build table body
+        let tbodyHtml = '<tbody class="divide-y divide-slate-200/80 text-sm text-slate-700">';
+        filteredRows.forEach(({ rowNumber, cells }) => {
+          tbodyHtml += '<tr class="hover:bg-emerald-50/40 transition-colors">';
+          tbodyHtml += `<td class="px-2.5 py-1.5 border-r border-slate-200 text-center text-xs font-mono text-slate-400 bg-slate-50/90 sticky left-0 select-none">${rowNumber}</td>`;
+
+          for (let c = 0; c < totalCols; c++) {
+            const rawVal = cells[c] || '';
+            let displayVal = escapeHtml(rawVal);
+
+            if (regex && rawVal) {
+              const parts = rawVal.split(regex);
+              displayVal = parts
+                .map((part, idx) =>
+                  idx % 2 === 1
+                    ? `<mark class="bg-amber-200 text-amber-950 px-0.5 rounded">${escapeHtml(part)}</mark>`
+                    : escapeHtml(part)
+                )
+                .join('');
+            }
+
+            // Right-align numeric-looking cells cleanly
+            const isNumeric = rawVal.trim() !== '' && !Number.isNaN(Number(rawVal.replace(/[,$%€£¥]/g, '')));
+            const alignClass = isNumeric ? 'text-right font-mono tabular-nums' : 'text-left';
+
+            tbodyHtml += `<td class="min-w-[120px] max-w-[320px] px-3 py-1.5 border-r border-slate-200/70 truncate ${alignClass}" title="${escapeHtml(rawVal)}">${displayVal}</td>`;
+          }
+
+          tbodyHtml += '</tr>';
+        });
+        tbodyHtml += '</tbody>';
+
+        els.spreadsheetTable.innerHTML = theadHtml + tbodyHtml;
+      }
+
+      // ---------------------------------------------------------------------------
+      // Document Parsing & Rendering (Mammoth.js + Legacy .DOC / Plain Text Fallback)
+      // ---------------------------------------------------------------------------
+
+      /**
+       * Extracts readable text sequences from binary .doc or text files as a fallback
+       * when Mammoth cannot parse a non-OOXML binary .doc file.
+       */
+      function extractReadableTextFallback(arrayBuffer) {
+        const bytes = new Uint8Array(arrayBuffer);
+
+        // Check if UTF-8 / plain text without binary control characters
+        const decoder = new TextDecoder('utf-8', { fatal: false });
+        const fullText = decoder.decode(bytes);
+
+        // If mostly printable ASCII / Unicode text (e.g., plain text disguised as .doc)
+        const nonPrintableMatches = fullText.match(/[\x00-\x08\x0B\x0C\x0E-\x1F\uFFFD]/g) || [];
+        if (fullText.length > 0 && nonPrintableMatches.length / fullText.length < 0.03) {
+          return fullText.replace(/\r\n/g, '\n').trim();
+        }
+
+        // Otherwise extract contiguous runs of printable characters from binary buffer
+        const chunks = [];
+        let current = '';
+        for (let i = 0; i < bytes.length; i++) {
+          const b = bytes[i];
+          if ((b >= 32 && b <= 126) || b === 9 || b === 10 || b === 13) {
+            current += String.fromCharCode(b);
+          } else {
+            if (current.trim().length >= 4) {
+              chunks.push(current.trim());
+            }
+            current = '';
+          }
+        }
+        if (current.trim().length >= 4) {
+          chunks.push(current.trim());
+        }
+
+        // Deduplicate adjacent identical fragments and join cleanly
+        const cleaned = [];
+        for (const line of chunks) {
+          const normalized = line.replace(/\s+/g, ' ').trim();
+          if (normalized.length >= 4 && cleaned[cleaned.length - 1] !== normalized) {
+            cleaned.push(normalized);
+          }
+        }
+        return cleaned.join('\n\n');
+      }
+
+      function plainTextToHtml(text) {
+        if (!text || !text.trim()) {
+          return '<p class="text-slate-500 italic">No readable text could be extracted from this file.</p>';
+        }
+        return text
+          .split(/\n{2,}/)
+          .map((block) => `<p>${escapeHtml(block.trim()).replace(/\n/g, '<br>')}</p>`)
+          .join('');
+      }
+
+      async function processDocumentFile(file, ext) {
+        state.category = 'document';
+        const arrayBuffer = await file.arrayBuffer();
+
+        if (ext === 'txt') {
+          const text = new TextDecoder('utf-8').decode(arrayBuffer).replace(/\r\n/g, '\n');
+          state.docPlainText = text;
+          state.rawTextContent = text;
+          state.docHtml = plainTextToHtml(text);
+          state.isLegacyOrFallbackDoc = false;
+          return;
+        }
+
+        // Try Mammoth.js for .docx (and sometimes zip-based .doc files)
+        if (typeof mammoth !== 'undefined') {
+          try {
+            const htmlResult = await mammoth.convertToHtml({ arrayBuffer });
+            const rawTextResult = await mammoth.extractRawText({ arrayBuffer });
+
+            if (htmlResult && htmlResult.value && htmlResult.value.trim().length > 0) {
+              state.docHtml = htmlResult.value;
+              state.docPlainText = (rawTextResult && rawTextResult.value) || '';
+              state.rawTextContent = state.docPlainText || stripHtmlTags(htmlResult.value);
+              state.isLegacyOrFallbackDoc = false;
+
+              if (Array.isArray(htmlResult.messages) && htmlResult.messages.length > 0) {
+                console.info('Mammoth conversion notices:', htmlResult.messages);
+              }
+              return;
+            }
+          } catch (mammothErr) {
+            // If file is .docx, rethrow because corrupted .docx should surface a clear error
+            if (ext === 'docx') {
+              throw mammothErr;
+            }
+            // For legacy binary .doc files, fall back to text extraction below
+            console.warn('Falling back to text extraction for .doc file:', mammothErr);
+          }
+        }
+
+        // Fallback extraction for legacy binary .doc files
+        const extracted = extractReadableTextFallback(arrayBuffer);
+        state.isLegacyOrFallbackDoc = true;
+        state.docPlainText = extracted;
+        state.rawTextContent = extracted || '[No readable text strings found in binary .doc file]';
+        state.docHtml = `
+          <div class="mb-6 rounded-xl bg-amber-50 border border-amber-200 p-4 text-sm text-amber-900">
+            <p class="font-semibold mb-1">Legacy .DOC Text Extraction Mode</p>
+            <p class="text-amber-800 text-xs leading-relaxed">
+              This file was read using fallback text extraction (common for older binary <code class="font-mono">.doc</code> documents or plain text). Complex formatting, embedded images, or binary headers may appear simplified.
+            </p>
+          </div>
+          ${plainTextToHtml(extracted)}
+        `;
+
+        showStatus(
+          'warning',
+          `Opened "${file.name}" using extracted text mode. For full rich formatting, .docx files are recommended.`
+        );
+      }
+
+      function stripHtmlTags(html) {
+        const tmp = document.createElement('div');
+        tmp.innerHTML = html;
+        return tmp.textContent || tmp.innerText || '';
+      }
+
+      /**
+       * Applies search highlighting safely to rendered HTML elements while preserving tags.
+       */
+      function highlightHtmlMatches(containerEl, query) {
+        const trimmed = query.trim();
+        if (!trimmed) {
+          els.docSearchBar.classList.add('hidden');
+          return;
+        }
+
+        const regex = new RegExp(escapeRegExp(trimmed), 'gi');
+        let matchCount = 0;
+
+        const walker = document.createTreeWalker(containerEl, NodeFilter.SHOW_TEXT, {
+          acceptNode(node) {
+            if (!node.nodeValue || !node.nodeValue.trim()) return NodeFilter.FILTER_REJECT;
+            const parentTag = node.parentElement ? node.parentElement.tagName : '';
+            if (['SCRIPT', 'STYLE', 'MARK'].includes(parentTag)) return NodeFilter.FILTER_REJECT;
+            return NodeFilter.FILTER_ACCEPT;
+          },
+        });
+
+        const textNodes = [];
+        let currentNode;
+        while ((currentNode = walker.nextNode())) {
+          textNodes.push(currentNode);
+        }
+
+        textNodes.forEach((node) => {
+          const text = node.nodeValue;
+          const matches = text.match(regex);
+          if (!matches) return;
+
+          matchCount += matches.length;
+          const fragment = document.createDocumentFragment();
+          const parts = text.split(regex);
+
+          parts.forEach((part, idx) => {
+            if (idx % 2 === 1) {
+              const mark = document.createElement('mark');
+              mark.className = 'doc-highlight';
+              mark.textContent = part;
+              fragment.appendChild(mark);
+            } else if (part.length > 0) {
+              fragment.appendChild(document.createTextNode(part));
+            }
+          });
+
+          node.parentNode.replaceChild(fragment, node);
+        });
+
+        els.docMatchSummary.textContent =
+          matchCount === 1
+            ? `1 match for "${trimmed}"`
+            : `${matchCount} matches for "${trimmed}"`;
+        els.docSearchBar.classList.remove('hidden');
+      }
+
+      function renderDocumentPreview() {
+        els.docReadingCanvas.innerHTML = state.docHtml;
+        els.docReadingCanvas.style.fontSize = `${(16 * state.zoomPercent) / 100}px`;
+        highlightHtmlMatches(els.docReadingCanvas, state.searchQuery);
+      }
+
+      // ---------------------------------------------------------------------------
+      // Workspace Header, Toolbar & View Switching
+      // ---------------------------------------------------------------------------
+
+      function updateHeaderAndToolbar() {
+        els.fileNameDisplay.textContent = state.fileName;
+        els.fileExtPill.textContent = `.${state.extension.toUpperCase()}`;
+
+        if (state.category === 'spreadsheet') {
+          els.fileTypeBadge.className = 'w-10 h-10 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 bg-emerald-100 text-emerald-700';
+          els.fileTypeBadge.textContent = 'XLS';
+          const sheetWord = state.sheetNames.length === 1 ? 'sheet' : 'sheets';
+          els.fileMetaDisplay.textContent = `${formatFileSize(state.fileSize)} • ${state.sheetNames.length} ${sheetWord}`;
+          els.searchInput.placeholder = 'Filter rows in sheet...';
+          els.zoomControls.classList.add('hidden');
+          els.rawModeTitle.textContent = 'Spreadsheet CSV / Text Export';
+        } else {
+          els.fileTypeBadge.className = 'w-10 h-10 rounded-xl flex items-center justify-center font-bold text-xs shrink-0 bg-blue-100 text-blue-700';
+          els.fileTypeBadge.textContent = 'DOC';
+          const wordCount = (state.docPlainText || '').trim().split(/\s+/).filter(Boolean).length;
+          els.fileMetaDisplay.textContent = `${formatFileSize(state.fileSize)} • ~${wordCount.toLocaleString()} words`;
+          els.searchInput.placeholder = 'Search in document...';
+          els.zoomControls.classList.remove('hidden');
+          els.rawModeTitle.textContent = 'Extracted Plain Text';
+        }
+
+        // Update Preview / Raw toggle buttons
+        if (state.viewMode === 'preview') {
+          els.modePreviewBtn.className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition cursor-pointer';
+          els.modeRawBtn.className = 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+        } else {
+          els.modeRawBtn.className = 'px-3 py-1 rounded-lg text-xs font-semibold bg-white text-slate-900 shadow-sm transition cursor-pointer';
+          els.modePreviewBtn.className = 'px-3 py-1 rounded-lg text-xs font-semibold text-slate-600 hover:text-slate-900 transition cursor-pointer';
+        }
+      }
+
+      function renderActiveView() {
+        els.spreadsheetContainer.classList.add('hidden');
+        els.documentContainer.classList.add('hidden');
+        els.rawTextContainer.classList.add('hidden');
+
+        if (state.viewMode === 'raw') {
+          els.rawTextContainer.classList.remove('hidden');
+          const query = state.searchQuery.trim();
+          if (query) {
+            const lines = state.rawTextContent.split('\n');
+            const matchingLines = lines.filter((line) => line.toLowerCase().includes(query.toLowerCase()));
+            els.rawTextOutput.textContent =
+              matchingLines.length > 0
+                ? matchingLines.join('\n')
+                : `No lines matching "${query}" in extracted text.`;
+          } else {
+            els.rawTextOutput.textContent = state.rawTextContent;
+          }
+          return;
+        }
+
+        if (state.category === 'spreadsheet') {
+          els.spreadsheetContainer.classList.remove('hidden');
+          renderSpreadsheetPreview();
+        } else if (state.category === 'document') {
+          els.documentContainer.classList.remove('hidden');
+          renderDocumentPreview();
+        }
+      }
+
+      // ---------------------------------------------------------------------------
+      // Sample Generators (So Users Can Test Immediately Without External Files)
+      // ---------------------------------------------------------------------------
+
+      function createSampleXlsxFile() {
+        const wb = XLSX.utils.book_new();
+
+        const salesData = [
+          ['Order ID', 'Date', 'Region', 'Product', 'Units', 'Unit Price', 'Total'],
+          ['ORD-1041', '2026-10-04', 'North America', 'Analytics Pro License', 12, 149, 1788],
+          ['ORD-1042', '2026-10-07', 'Europe', 'Cloud Storage 5TB', 25, 49, 1225],
+          ['ORD-1043', '2026-10-12', 'Asia Pacific', 'Enterprise Support', 4, 890, 3560],
+          ['ORD-1044', '2026-10-19', 'North America', 'Analytics Pro License', 8, 149, 1192],
+          ['ORD-1045', '2026-10-24', 'Latin America', 'Team Starter Pack', 18, 79, 1422],
+          ['ORD-1046', '2026-11-02', 'Europe', 'Analytics Pro License', 15, 149, 2235],
+        ];
+        const wsSales = XLSX.utils.aoa_to_sheet(salesData);
+        XLSX.utils.book_append_sheet(wb, wsSales, 'Q4 Sales');
+
+        const inventoryData = [
+          ['SKU', 'Item Name', 'Warehouse', 'Stock Qty', 'Reorder Level', 'Status'],
+          ['SKU-201', 'Thermal Label Printer', 'Bhopal Hub', 42, 15, 'Healthy'],
+          ['SKU-202', 'Barcode Scanner X2', 'Mumbai Hub', 9, 12, 'Low Stock'],
+          ['SKU-203', 'RFID Smart Tag Roll', 'Bengaluru Hub', 180, 50, 'Healthy'],
+          ['SKU-204', 'Industrial Power Adapter', 'Delhi Hub', 6, 20, 'Critical'],
+        ];
+        const wsInv = XLSX.utils.aoa_to_sheet(inventoryData);
+        XLSX.utils.book_append_sheet(wb, wsInv, 'Inventory');
+
+        const wbout = XLSX.write(wb, { bookType: 'xlsx', type: 'array' });
+        return new File([wbout], 'sample-q4-report.xlsx', {
+          type: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+        });
+      }
+
+      async function createSampleDocxFile() {
+        // Build a valid minimal OOXML .docx archive using JSZip
+        const zip = new JSZip();
+
+        zip.file(
+          '[Content_Types].xml',
+          `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+          <Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">
+            <Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>
+            <Default Extension="xml" ContentType="application/xml"/>
+            <Override PartName="/word/document.xml" ContentType="application/vnd.openxmlformats-officedocument.wordprocessingml.document.main+xml"/>
+          </Types>`
+        );
+
+        zip.folder('_rels').file(
+          '.rels',
+          `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+          <Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">
+            <Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="word/document.xml"/>
+          </Relationships>`
+        );
+
+        zip.folder('word').file(
+          'document.xml',
+          `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>
+          <w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main">
+            <w:body>
+              <w:p>
+                <w:pPr><w:pStyle w:val="Heading1"/></w:pPr>
+                <w:r><w:t>Product Roadmap &amp; Release Summary</w:t></w:r>
+              </w:p>
+              <w:p>
+                <w:r><w:t>This sample .docx document demonstrates local browser rendering using Mammoth.js, preserving headings, paragraphs, lists, and structured notes without uploading your files anywhere.</w:t></w:r>
+              </w:p>
+              <w:p>
+                <w:pPr><w:pStyle w:val="Heading2"/></w:pPr>
+                <w:r><w:t>Key Highlights</w:t></w:r>
+              </w:p>
+              <w:p>
+                <w:r><w:t>• Instant drag-and-drop and file picker support for spreadsheets and Word files.</w:t></w:r>
+              </w:p>
+              <w:p>
+                <w:r><w:t>• Multi-sheet tab navigation, column headers (A, B, C...), and live row search.</w:t></w:r>
+              </w:p>
+              <w:p>
+                <w:r><w:t>• Toggle between formatted reading preview and extracted plain text at any time.</w:t></w:r>
+              </w:p>
+              <w:p>
+                <w:pPr><w:pStyle w:val="Heading2"/></w:pPr>
+                <w:r><w:t>Next Steps</w:t></w:r>
+              </w:p>
+              <w:p>
+                <w:r><w:t>Try dragging your own .xlsx, .xls, .csv, .docx, or .doc file onto the viewer to inspect it immediately.</w:t></w:r>
+              </w:p>
+            </w:body>
+          </w:document>`
+        );
+
+        const blob = await zip.generateAsync({ type: 'blob' });
+        return new File([blob], 'sample-roadmap.docx', {
+          type: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+        });
+      }
+
+      function createSampleLegacyDocFile() {
+        const content = [
+          'LEGACY MEETING NOTES (.DOC)',
+          'Date: December 2, 2026',
+          '',
+          'Summary:',
+          'This sample file demonstrates fallback text extraction for older .doc or plain text documents.',
+          'You can search keywords, adjust text zoom, switch to Raw / Text mode, or copy the extracted text.',
+        ].join('\n');
+
+        return new File([content], 'sample-meeting-notes.doc', {
+          type: 'application/msword',
+        });
+      }
+
+      // ---------------------------------------------------------------------------
+      // Event Listeners Setup
+      // ---------------------------------------------------------------------------
+
+      function bindEvents() {
+        // Open File button & hidden file input
+        els.openFileBtn.addEventListener('click', () => {
+          els.fileInput.click();
+        });
+
+        els.dropzone.addEventListener('click', (e) => {
+          // Avoid double-triggering if user clicked a sample button inside dropzone
+          if (e.target.closest('button')) return;
+          els.fileInput.click();
+        });
+
+        els.dropzone.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            els.fileInput.click();
+          }
+        });
+
+        els.fileInput.addEventListener('change', (e) => {
+          const selected = e.target.files && e.target.files[0];
+          if (selected) {
+            handleFileSelection(selected);
+          }
+        });
+
+        // Drag & drop events on dropzone and window
+        let dragCounter = 0;
+
+        window.addEventListener('dragenter', (e) => {
+          e.preventDefault();
+          dragCounter++;
+          if (!els.dropzoneView.classList.contains('hidden')) {
+            els.dropzone.classList.add('border-blue-600', 'bg-blue-50/50', 'scale-[1.01]');
+          }
+        });
+
+        window.addEventListener('dragover', (e) => {
+          e.preventDefault();
+        });
+
+        window.addEventListener('dragleave', (e) => {
+          e.preventDefault();
+          dragCounter = Math.max(0, dragCounter - 1);
+          if (dragCounter === 0) {
+            els.dropzone.classList.remove('border-blue-600', 'bg-blue-50/50', 'scale-[1.01]');
+          }
+        });
+
+        window.addEventListener('drop', (e) => {
+          e.preventDefault();
+          dragCounter = 0;
+          els.dropzone.classList.remove('border-blue-600', 'bg-blue-50/50', 'scale-[1.01]');
+
+          const droppedFile = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0];
+          if (droppedFile) {
+            handleFileSelection(droppedFile);
+          }
+        });
+
+        // Sample demo buttons
+        els.demoXlsxBtn.addEventListener('click', () => {
+          const sample = createSampleXlsxFile();
+          handleFileSelection(sample);
+        });
+
+        els.demoDocxBtn.addEventListener('click', async () => {
+          const sample = await createSampleDocxFile();
+          handleFileSelection(sample);
+        });
+
+        els.demoLegacyDocBtn.addEventListener('click', () => {
+          const sample = createSampleLegacyDocFile();
+          handleFileSelection(sample);
+        });
+
+        // Dismiss status banner
+        els.dismissBannerBtn.addEventListener('click', hideStatus);
+
+        // Search input
+        els.searchInput.addEventListener('input', (e) => {
+          state.searchQuery = e.target.value;
+          els.clearSearchBtn.classList.toggle('hidden', state.searchQuery.length === 0);
+          renderActiveView();
+        });
+
+        els.clearSearchBtn.addEventListener('click', () => {
+          state.searchQuery = '';
+          els.searchInput.value = '';
+          els.clearSearchBtn.classList.add('hidden');
+          els.searchInput.focus();
+          renderActiveView();
+        });
+
+        // View mode toggle (Preview vs Raw / Text)
+        els.modePreviewBtn.addEventListener('click', () => {
+          state.viewMode = 'preview';
+          updateHeaderAndToolbar();
+          renderActiveView();
+        });
+
+        els.modeRawBtn.addEventListener('click', () => {
+          state.viewMode = 'raw';
+          updateHeaderAndToolbar();
+          renderActiveView();
+        });
+
+        // Font / Zoom controls for document view
+        els.zoomInBtn.addEventListener('click', () => {
+          state.zoomPercent = Math.min(150, state.zoomPercent + 10);
+          els.zoomLabel.textContent = `${state.zoomPercent}%`;
+          if (state.category === 'document') {
+            renderDocumentPreview();
+          }
+        });
+
+        els.zoomOutBtn.addEventListener('click', () => {
+          state.zoomPercent = Math.max(80, state.zoomPercent - 10);
+          els.zoomLabel.textContent = `${state.zoomPercent}%`;
+          if (state.category === 'document') {
+            renderDocumentPreview();
+          }
+        });
+
+        // Copy raw text button (using execCommand fallback for iframe compatibility)
+        els.copyRawBtn.addEventListener('click', () => {
+          const textToCopy = els.rawTextOutput.textContent || '';
+          const textarea = document.createElement('textarea');
+          textarea.value = textToCopy;
+          textarea.setAttribute('readonly', '');
+          textarea.style.position = 'fixed';
+          textarea.style.left = '-9999px';
+          document.body.appendChild(textarea);
+          textarea.select();
+
+          try {
+            document.execCommand('copy');
+            els.copyRawLabel.textContent = 'Copied!';
+            setTimeout(() => {
+              els.copyRawLabel.textContent = 'Copy Text';
+            }, 1800);
+          } catch (err) {
+            showStatus('warning', 'Unable to copy automatically in this browser context.');
+          } finally {
+            document.body.removeChild(textarea);
+          }
+        });
+
+        // Close / clear active file
+        els.closeFileBtn.addEventListener('click', closeFile);
+      }
+
+      // Initialize app
+      bindEvents();
+    })();
+  </script>
+</body>
+</html>
