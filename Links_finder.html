@@ -885,6 +885,22 @@
             }));
         }
 
+        function getReportFilename(items, ext) {
+            const dateStr = new Date().toISOString().slice(0, 10);
+            const inputRef = (document.getElementById('applicantName')?.value || '').trim();
+            const itemRefs = [...new Set(items.map(i => (i.reference || '').trim()).filter(Boolean))];
+            let refLabel = inputRef;
+            if (!refLabel || refLabel === 'Applicant Reference' || refLabel === 'Single Statement Applicant') {
+                refLabel = itemRefs.length === 1 ? itemRefs[0] : (itemRefs.length > 1 ? itemRefs.join('_') : 'report');
+            }
+            const safeRef = refLabel
+                .replace(/[\\/:*?"<>|]+/g, '_')
+                .replace(/\s+/g, '_')
+                .replace(/_+/g, '_')
+                .replace(/^_+|_+$/g, '') || 'report';
+            return `${safeRef}_link_validation_report_${dateStr}.${ext}`;
+        }
+
         function getSortedReportItems() {
             return Object.values(linkStatuses).sort((a, b) => a.status.localeCompare(b.status));
         }
@@ -946,7 +962,7 @@
             XLSX.utils.book_append_sheet(wb, wsReport, 'Validation Report');
             XLSX.utils.book_append_sheet(wb, wsSummary, 'Summary');
 
-            XLSX.writeFile(wb, `eseap_link_validation_report_${dateStr}.xlsx`, { compression: true });
+            XLSX.writeFile(wb, getReportFilename(items, 'xlsx'), { compression: true });
         };
 
         window.exportReport = function() {
@@ -978,7 +994,7 @@
             const url = window.URL.createObjectURL(blob);
             const a = document.createElement('a');
             a.href = url;
-            a.download = 'eseap_link_validation_report_' + new Date().toISOString().slice(0, 10) + '.csv';
+            a.download = getReportFilename(sortedLinks, 'csv');
             
             document.body.appendChild(a);
             a.click();
