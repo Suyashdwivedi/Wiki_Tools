@@ -172,7 +172,7 @@
             </span>
           </div>
           <p class="font-mono text-[11px] text-slate-400">
-            pico_flight_track_2026-12-11.kml · Leaflet + Google Maps + Web Serial + Multi-Sensor Graphs
+            pico_flight_track_2026-12-11.kml · Leaflet Open Maps + Web Serial + Multi-Sensor Graphs
           </p>
         </div>
       </div>
@@ -261,7 +261,7 @@
             class="inline-flex items-center gap-1.5 rounded-xl border border-sky-500/35 bg-sky-500/10 px-3 py-2 text-xs font-medium text-sky-300 transition hover:bg-sky-500/20 disabled:cursor-not-allowed disabled:opacity-45 active:scale-[0.99]"
             title="Enter MicroPython raw REPL on the open port and download flight_log_mpu_oled.csv"
           >
-            <span>Download Pico CSV (Raw REPL)</span>
+            <span>Download flight_log_mpu_oled.csv</span>
           </button>
 
           <div class="flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-xs">
@@ -413,14 +413,11 @@
               <button data-layer="topo" type="button" class="tile-btn rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:border-slate-500">
                 OpenTopoMap
               </button>
-              <button data-layer="positron" type="button" class="tile-btn rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:border-slate-500">
-                Carto Light
+              <button data-layer="esri" type="button" class="tile-btn rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:border-slate-500">
+                Esri Satellite
               </button>
-              <button data-layer="dark" type="button" class="tile-btn rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:border-slate-500">
-                Carto Dark
-              </button>
-              <button data-layer="gmaps" type="button" class="tile-btn rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300 transition hover:border-emerald-400">
-                Google Maps
+              <button data-layer="hot" type="button" class="tile-btn rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:border-slate-500">
+                OSM Humanitarian
               </button>
               <button
                 id="openExternalGmapsBtn"
@@ -443,72 +440,10 @@
               <span class="hidden font-mono text-[11px] text-slate-400 md:inline">Drag to orbit · Scroll to zoom</span>
             </div>
           </div>
-
-          <!-- Optional Google Maps JS API Key Strip (shown when Google Maps tab is selected) -->
-          <div
-            id="googleMapsKeyBar"
-            class="hidden flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-950/85 px-3.5 py-2 text-[11px]"
-          >
-            <div class="flex flex-wrap items-center gap-2">
-              <span class="font-medium text-emerald-300">Google Maps (Interactive JS API):</span>
-              <input
-                id="googleMapsApiKeyInput"
-                type="password"
-                placeholder="Paste Google Maps JS API key (saved locally)"
-                class="w-60 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 font-mono text-[11px] text-slate-100 outline-none focus:border-emerald-400"
-              />
-              <button
-                id="applyGmapsKeyBtn"
-                type="button"
-                class="rounded-lg bg-emerald-500/20 px-2.5 py-1 font-medium text-emerald-300 ring-1 ring-emerald-500/40 transition hover:bg-emerald-500/30"
-              >
-                Load Google JS API
-              </button>
-              <button
-                id="clearGmapsKeyBtn"
-                type="button"
-                class="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-slate-400 transition hover:text-white"
-              >
-                Clear
-              </button>
-            </div>
-            <span id="gmapsStatusNote" class="font-mono text-[10px] text-slate-400">
-              Fallback interactive Google Maps track &amp; link canvas active (no API key required)
-            </span>
-          </div>
-
           <!-- Viewport Container -->
           <div class="relative h-[410px] w-full sm:h-[460px]">
             <!-- 2D Leaflet Map Pane -->
             <div id="map2d" class="h-full w-full"></div>
-
-            <!-- Google Maps Interactive JS API / Fallback Canvas Pane -->
-            <div id="mapGoogle" class="relative hidden h-full w-full bg-slate-950">
-              <div id="googleJsMapContainer" class="h-full w-full"></div>
-              <canvas id="googleFallbackCanvas" class="hidden h-full w-full cursor-crosshair"></canvas>
-              <div
-                id="googleFallbackOverlay"
-                class="pointer-events-auto absolute bottom-3 left-3 z-10 hidden max-w-md rounded-xl border border-emerald-500/35 bg-slate-950/90 p-3 text-[11px] text-slate-200 shadow-xl backdrop-blur-md"
-              >
-                <div class="font-semibold text-emerald-300">Google Maps Interactive Preview (No API Key Mode)</div>
-                <p class="mt-0.5 text-slate-400">
-                  Enter a Google Maps JavaScript API key above to render live Google satellite/roadmap tiles inside this pane, or click any waypoint / open directly in Google Maps.
-                </p>
-                <div class="mt-2 flex flex-wrap items-center gap-2">
-                  <a
-                    id="gmapsDirectLink"
-                    href="https://www.google.com/maps"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    class="inline-flex items-center gap-1 rounded-lg bg-emerald-500/20 px-2.5 py-1 font-medium text-emerald-300 ring-1 ring-emerald-500/40 hover:bg-emerald-500/30"
-                  >
-                    Open Track in Google Maps ↗
-                  </a>
-                  <span id="gmapsCoordBadge" class="font-mono text-[10px] text-slate-400"></span>
-                </div>
-              </div>
-            </div>
-
             <!-- 2D Map Tile Fallback Notice -->
             <div
               id="tileFallbackNotice"
@@ -798,7 +733,6 @@
       'use strict';
 
       const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
-      const GMAPS_KEY_STORAGE = 'pico_flight_gmaps_api_key_v1';
 
       // All telemetry columns supported across sample data, CSV logs, and live serial
       const SENSOR_FIELDS = [
@@ -1081,7 +1015,8 @@
 
       const PY_READ_CSV = [
         'import os,sys',
-        "p=globals().get('CSV_FILE','flight_log_mpu_oled.csv')",
+        // Always download this exact file from the Pico, ignoring any CSV_FILE variable set by the running script
+        "p='flight_log_mpu_oled.csv'",
         'def fd():',
         ' try:',
         '  wdt.feed()',
@@ -1089,13 +1024,21 @@
         '  pass',
         'fd()',
         'n=os.stat(p)[6]',
+        // Header line (the REPL may still turn this \\n into \\r\\n, the JS side handles that)
         "sys.stdout.write('SIZE:%d\\n'%n)",
+        // Use the binary stdout when the port offers it: it sends bytes untouched,
+        // so the CSV keeps exactly the size reported by os.stat (no CR added per line)
+        "o=getattr(sys.stdout,'buffer',None)",
         "f=open(p,'rb')",
         'while True:',
         ' b=f.read(2048)',
         ' if not b:',
         '  break',
-        ' sys.stdout.write(b.decode())',
+        // Fallback to text mode only if no binary stdout exists
+        ' if o:',
+        '  o.write(b)',
+        ' else:',
+        '  sys.stdout.write(b.decode())',
         ' fd()',
         'f.close()',
         '',
@@ -1127,12 +1070,6 @@
         playTimer: null,
         viewMode: '2d',
         mapProvider: 'osm',
-        gmapsApiKey: '',
-        gmapsLoadedKey: '',
-        gmapsLoading: false,
-        gmapsMap: null,
-        gmapsPolyline: null,
-        gmapsMarker: null,
         docName: 'pico_flight_track_2026-12-11',
         terrainOffset: 3,
         zScale: 2.5,
@@ -1179,20 +1116,9 @@
         mode2dBtn: document.getElementById('mode2dBtn'),
         mode3dBtn: document.getElementById('mode3dBtn'),
         mapLayerControls: document.getElementById('mapLayerControls'),
-        view3dControls: document.getElementById('view3dControls'),
         openExternalGmapsBtn: document.getElementById('openExternalGmapsBtn'),
-        googleMapsKeyBar: document.getElementById('googleMapsKeyBar'),
-        googleMapsApiKeyInput: document.getElementById('googleMapsApiKeyInput'),
-        applyGmapsKeyBtn: document.getElementById('applyGmapsKeyBtn'),
-        clearGmapsKeyBtn: document.getElementById('clearGmapsKeyBtn'),
-        gmapsStatusNote: document.getElementById('gmapsStatusNote'),
+        view3dControls: document.getElementById('view3dControls'),
         map2dEl: document.getElementById('map2d'),
-        mapGoogleEl: document.getElementById('mapGoogle'),
-        googleJsMapContainer: document.getElementById('googleJsMapContainer'),
-        googleFallbackCanvas: document.getElementById('googleFallbackCanvas'),
-        googleFallbackOverlay: document.getElementById('googleFallbackOverlay'),
-        gmapsDirectLink: document.getElementById('gmapsDirectLink'),
-        gmapsCoordBadge: document.getElementById('gmapsCoordBadge'),
         view3dEl: document.getElementById('view3d'),
         canvas3d: document.getElementById('canvas3d'),
         tileFallbackNotice: document.getElementById('tileFallbackNotice'),
@@ -1251,34 +1177,22 @@
         osm: {
           label: 'OpenStreetMap',
           url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
-          options: {
-            maxZoom: 19,
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
-          },
+          options: { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors' },
         },
         topo: {
           label: 'OpenTopoMap',
           url: 'https://tile.opentopomap.org/{z}/{x}/{y}.png',
-          options: {
-            maxZoom: 17,
-            attribution: 'Map data: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, SRTM | &copy; OpenTopoMap',
-          },
+          options: { maxZoom: 17, attribution: 'Map data: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, SRTM | &copy; <a href="https://opentopomap.org">OpenTopoMap</a>' },
         },
-        positron: {
-          label: 'Carto Light',
-          url: 'https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
-          options: {
-            maxZoom: 20,
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; CARTO',
-          },
+        esri: {
+          label: 'Esri World Imagery',
+          url: 'https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}',
+          options: { maxZoom: 19, attribution: 'Tiles &copy; Esri, Maxar, Earthstar Geographics, and the GIS User Community' },
         },
-        dark: {
-          label: 'Carto Dark',
-          url: 'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
-          options: {
-            maxZoom: 20,
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; CARTO',
-          },
+        hot: {
+          label: 'OSM Humanitarian',
+          url: 'https://tile.openstreetmap.fr/hot/{z}/{x}/{y}.png',
+          options: { maxZoom: 19, attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors, Tiles style by <a href="https://www.hotosm.org/">Humanitarian OpenStreetMap Team</a>' },
         },
       };
 
@@ -1578,7 +1492,7 @@ ${gxCoordTags}
         layer.on('tileerror', () => {
           errorCount += 1;
           if (errorCount >= 3 && (key === 'osm' || key === 'topo') && state.mapProvider === key) {
-            const fallbackKey = key === 'osm' ? 'dark' : 'positron';
+            const fallbackKey = key === 'osm' ? 'topo' : 'osm';
             dom.tileFallbackText.textContent = `${cfg.label} tiles failed/blocked; switched to ${LEAFLET_TILES[fallbackKey].label}.`;
             dom.tileFallbackNotice.classList.remove('hidden');
             applyLeafletTileLayer(fallbackKey, true);
@@ -1662,245 +1576,21 @@ ${gxCoordTags}
         }
       }
 
-      // Dynamically load Google Maps JS API when user provides a key
-      function loadGoogleMapsJsApi(apiKey) {
-        return new Promise((resolve, reject) => {
-          if (window.google && window.google.maps && state.gmapsLoadedKey === apiKey) {
-            resolve(window.google.maps);
-            return;
-          }
-          if (state.gmapsLoading) {
-            reject(new Error('Google Maps JS API is currently loading.'));
-            return;
-          }
-          state.gmapsLoading = true;
-          const cbName = '__initPicoGoogleMaps_' + Date.now();
-          window[cbName] = () => {
-            state.gmapsLoading = false;
-            state.gmapsLoadedKey = apiKey;
-            delete window[cbName];
-            resolve(window.google.maps);
-          };
-
-          const existing = document.getElementById('picoGoogleMapsScript');
-          if (existing) existing.remove();
-
-          const script = document.createElement('script');
-          script.id = 'picoGoogleMapsScript';
-          script.async = true;
-          script.defer = true;
-          script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&callback=${cbName}`;
-          script.onerror = () => {
-            state.gmapsLoading = false;
-            delete window[cbName];
-            reject(new Error('Failed to load Google Maps JS API script. Check API key or network.'));
-          };
-          document.head.appendChild(script);
-        });
-      }
-
-      async function initOrUpdateGoogleMaps() {
-        const focusIdx = state.hoverIndex >= 0 ? state.hoverIndex : state.activeIndex;
-        const curPt = state.points[focusIdx] || state.points[0] || { lat: 23.205209, lon: 77.433259 };
-        dom.gmapsCoordBadge.textContent = `${curPt.lat.toFixed(6)}, ${curPt.lon.toFixed(6)}`;
-        dom.gmapsDirectLink.href = `https://www.google.com/maps?q=${curPt.lat.toFixed(6)},${curPt.lon.toFixed(6)}`;
-
-        if (!state.gmapsApiKey) {
-          dom.googleJsMapContainer.classList.add('hidden');
-          dom.googleFallbackCanvas.classList.remove('hidden');
-          dom.googleFallbackOverlay.classList.remove('hidden');
-          dom.gmapsStatusNote.textContent = 'No API key set — interactive Google Maps track & link canvas active';
-          renderGoogleFallbackCanvas();
-          return;
-        }
-
-        try {
-          dom.gmapsStatusNote.textContent = 'Loading Google Maps JS API...';
-          const maps = await loadGoogleMapsJsApi(state.gmapsApiKey);
-          dom.googleFallbackCanvas.classList.add('hidden');
-          dom.googleFallbackOverlay.classList.add('hidden');
-          dom.googleJsMapContainer.classList.remove('hidden');
-
-          if (!state.gmapsMap) {
-            state.gmapsMap = new maps.Map(dom.googleJsMapContainer, {
-              center: { lat: curPt.lat, lng: curPt.lon },
-              zoom: 18,
-              mapTypeId: 'hybrid',
-            });
-          }
-
-          const pathCoords = state.points.map((p) => ({ lat: p.lat, lng: p.lon }));
-          if (!state.gmapsPolyline) {
-            state.gmapsPolyline = new maps.Polyline({
-              path: pathCoords,
-              geodesic: true,
-              strokeColor: '#38bdf8',
-              strokeOpacity: 0.95,
-              strokeWeight: 4,
-              map: state.gmapsMap,
-            });
-          } else {
-            state.gmapsPolyline.setPath(pathCoords);
-          }
-
-          if (!state.gmapsMarker) {
-            state.gmapsMarker = new maps.Marker({
-              position: { lat: curPt.lat, lng: curPt.lon },
-              map: state.gmapsMap,
-              title: `Sample #${focusIdx + 1}`,
-            });
-          } else {
-            state.gmapsMarker.setPosition({ lat: curPt.lat, lng: curPt.lon });
-          }
-
-          state.gmapsMap.panTo({ lat: curPt.lat, lng: curPt.lon });
-          dom.gmapsStatusNote.textContent = 'Google Maps JS API active';
-        } catch (err) {
-          dom.googleJsMapContainer.classList.add('hidden');
-          dom.googleFallbackCanvas.classList.remove('hidden');
-          dom.googleFallbackOverlay.classList.remove('hidden');
-          dom.gmapsStatusNote.textContent = 'Using fallback preview (' + err.message + ')';
-          renderGoogleFallbackCanvas();
-        }
-      }
-
-      function renderGoogleFallbackCanvas() {
-        const canvas = dom.googleFallbackCanvas;
-        const parent = dom.mapGoogleEl;
-        const dpr = window.devicePixelRatio || 1;
-        const w = parent.clientWidth;
-        const h = parent.clientHeight;
-        if (w <= 0 || h <= 0) return;
-
-        if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
-          canvas.width = Math.floor(w * dpr);
-          canvas.height = Math.floor(h * dpr);
-        }
-
-        const ctx = canvas.getContext('2d');
-        ctx.save();
-        ctx.scale(dpr, dpr);
-        ctx.clearRect(0, 0, w, h);
-
-        ctx.fillStyle = '#09111e';
-        ctx.fillRect(0, 0, w, h);
-
-        ctx.strokeStyle = 'rgba(30, 58, 95, 0.45)';
-        ctx.lineWidth = 1;
-        const step = 36;
-        for (let x = 0; x <= w; x += step) {
-          ctx.beginPath();
-          ctx.moveTo(x, 0);
-          ctx.lineTo(x, h);
-          ctx.stroke();
-        }
-        for (let y = 0; y <= h; y += step) {
-          ctx.beginPath();
-          ctx.moveTo(0, y);
-          ctx.lineTo(w, y);
-          ctx.stroke();
-        }
-
-        const pts = state.points;
-        if (!pts.length) {
-          ctx.restore();
-          return;
-        }
-
-        const lats = pts.map((p) => p.lat);
-        const lons = pts.map((p) => p.lon);
-        const minLat = Math.min(...lats);
-        const maxLat = Math.max(...lats);
-        const minLon = Math.min(...lons);
-        const maxLon = Math.max(...lons);
-        const latSpan = Math.max(1e-5, maxLat - minLat);
-        const lonSpan = Math.max(1e-5, maxLon - minLon);
-
-        const pad = 54;
-        const plotW = Math.max(20, w - pad * 2);
-        const plotH = Math.max(20, h - pad * 2 - 40);
-        const scale = Math.min(plotW / lonSpan, plotH / latSpan);
-
-        const toXY = (p) => ({
-          x: w / 2 + (p.lon - (minLon + maxLon) / 2) * scale,
-          y: h / 2 - 15 - (p.lat - (minLat + maxLat) / 2) * scale,
-        });
-
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 3.5;
-        ctx.beginPath();
-        pts.forEach((p, i) => {
-          const xy = toXY(p);
-          if (i === 0) ctx.moveTo(xy.x, xy.y);
-          else ctx.lineTo(xy.x, xy.y);
-        });
-        ctx.stroke();
-
-        const startXY = toXY(pts[0]);
-        ctx.fillStyle = '#10b981';
-        ctx.beginPath();
-        ctx.arc(startXY.x, startXY.y, 6, 0, Math.PI * 2);
-        ctx.fill();
-
-        const endXY = toXY(pts[pts.length - 1]);
-        ctx.fillStyle = '#f43f5e';
-        ctx.beginPath();
-        ctx.arc(endXY.x, endXY.y, 6, 0, Math.PI * 2);
-        ctx.fill();
-
-        const focusIdx = state.hoverIndex >= 0 ? state.hoverIndex : state.activeIndex;
-        const curXY = toXY(pts[focusIdx] || pts[0]);
-        ctx.fillStyle = '#6366f1';
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(curXY.x, curXY.y, 7.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
-
-        ctx.restore();
-      }
-
       function selectMapProvider(provider) {
+        if (!LEAFLET_TILES[provider]) provider = 'osm';
         state.mapProvider = provider;
         trackEvent('map_provider_selected', { provider });
-
         document.querySelectorAll('.tile-btn').forEach((btn) => {
           const active = btn.dataset.layer === provider;
-          if (provider === 'gmaps' && active) {
-            btn.className =
-              'tile-btn rounded-lg border border-emerald-400 bg-emerald-500/20 px-2.5 py-1 text-[11px] font-semibold text-emerald-200 transition';
-          } else if (active) {
-            btn.className =
-              'tile-btn rounded-lg border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 text-[11px] font-semibold text-sky-300 transition';
-          } else if (btn.dataset.layer === 'gmaps') {
-            btn.className =
-              'tile-btn rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300 transition hover:border-emerald-400';
-          } else {
-            btn.className =
-              'tile-btn rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:border-slate-500';
-          }
+          btn.className = active
+            ? 'tile-btn rounded-lg border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 text-[11px] font-semibold text-sky-300 transition'
+            : 'tile-btn rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:border-slate-500';
         });
-
-        if (provider === 'gmaps') {
-          dom.map2dEl.classList.add('hidden');
-          dom.tileFallbackNotice.classList.add('hidden');
-          dom.mapGoogleEl.classList.remove('hidden');
-          dom.googleMapsKeyBar.classList.remove('hidden');
-          dom.googleMapsKeyBar.classList.add('flex');
-          initOrUpdateGoogleMaps();
-        } else {
-          dom.mapGoogleEl.classList.add('hidden');
-          dom.googleMapsKeyBar.classList.add('hidden');
-          dom.googleMapsKeyBar.classList.remove('flex');
-          dom.map2dEl.classList.remove('hidden');
-          dom.tileFallbackNotice.classList.add('hidden');
-          applyLeafletTileLayer(provider, false);
-          if (leafletMap) {
-            setTimeout(() => leafletMap.invalidateSize(), 50);
-          }
-          updateLeafletVectors(false);
-        }
+        dom.map2dEl.classList.remove('hidden');
+        dom.tileFallbackNotice.classList.add('hidden');
+        applyLeafletTileLayer(provider, false);
+        if (leafletMap) setTimeout(() => leafletMap.invalidateSize(), 50);
+        updateLeafletVectors(false);
       }
 
       function openPointInGoogleMaps() {
@@ -2250,9 +1940,6 @@ ${gxCoordTags}
               renderAllSensorGraphs();
               updateLeafletVectors(false);
               render3DView();
-              if (state.mapProvider === 'gmaps') {
-                initOrUpdateGoogleMaps();
-              }
             }
           });
 
@@ -2511,9 +2198,6 @@ ${gxCoordTags}
         renderSensorInspector();
         renderAllSensorGraphs();
         updateLeafletVectors(false);
-        if (state.mapProvider === 'gmaps') {
-          initOrUpdateGoogleMaps();
-        }
         render3DView();
       }
 
@@ -2813,7 +2497,7 @@ ${gxCoordTags}
         state.serialLiveCount += 1;
         state.activeIndex = state.points.length - 1;
         refreshAll();
-        if (leafletMap && state.mapProvider !== 'gmaps') {
+        if (leafletMap) {
           leafletMap.panTo([normalized.lat, normalized.lon], { animate: true, duration: 0.25 });
         }
         updateSerialUi('connected', `Streaming live telemetry (${state.points.length} samples)`, rawLine);
@@ -3163,14 +2847,46 @@ ${gxCoordTags}
           const nlIdx = payload.indexOf(10);
           const headerLine = nlIdx >= 0 ? latin(payload.slice(0, nlIdx)) : '';
           const declaredSize = Number((/SIZE:(\d+)/.exec(headerLine) || [])[1]);
-          const csvBody = nlIdx >= 0 ? payload.slice(nlIdx + 1) : payload;
+          let csvBody = nlIdx >= 0 ? payload.slice(nlIdx + 1) : payload;
           if (!declaredSize) throw new Error('CSV file size not reported on Pico.');
+
+          // MicroPython's text console converts every LF into CR+LF, so the received
+          // data can be longer than the file size reported by os.stat. Count the LFs.
+          if (csvBody.length !== declaredSize) {
+            let lfCount = 0;
+            for (let i = 0; i < csvBody.length; i++) {
+              if (csvBody[i] === 10) lfCount += 1;
+            }
+            // If the surplus equals the number of LFs, exactly one CR was added per line
+            if (csvBody.length - lfCount === declaredSize) {
+              // Rebuild the body, dropping the single CR that was inserted before each LF
+              const fixed = new Uint8Array(declaredSize);
+              let o = 0;
+              for (let i = 0; i < csvBody.length; i++) {
+                if (csvBody[i] === 13 && csvBody[i + 1] === 10) continue; // skip added CR
+                fixed[o++] = csvBody[i];
+              }
+              csvBody = fixed;
+            }
+          }
+
+          // After the CR correction the size must match what the Pico reported
           if (csvBody.length !== declaredSize) {
             throw new Error(`Incomplete CSV download: ${csvBody.length} of ${declaredSize} bytes.`);
           }
 
+          const csvBlob = new Blob([csvBody], { type: 'text/csv;charset=utf-8' });
+          const csvUrl = URL.createObjectURL(csvBlob);
+          const csvLink = document.createElement('a');
+          csvLink.href = csvUrl;
+          csvLink.download = 'flight_log_mpu_oled.csv';
+          document.body.appendChild(csvLink);
+          csvLink.click();
+          csvLink.remove();
+          setTimeout(() => URL.revokeObjectURL(csvUrl), 1500);
+
           const csvText = new TextDecoder().decode(csvBody).replace(/\r/g, '');
-          const importedPts = parseImportedFlightLog(csvText, 'pico_flight_log.csv');
+          const importedPts = parseImportedFlightLog(csvText, 'flight_log_mpu_oled.csv');
           if (!importedPts.length) {
             throw new Error('Downloaded CSV contained no valid GPS coordinates.');
           }
@@ -3190,8 +2906,8 @@ ${gxCoordTags}
             bytes: csvBody.length,
             points_count: importedPts.length,
           });
-          showToast(`Downloaded ${importedPts.length} flight fixes from Pico via raw REPL.`, 'success');
-          updateSerialUi('idle', `Downloaded ${importedPts.length} fixes; Pico rebooted.`);
+          showToast(`Saved flight_log_mpu_oled.csv and imported ${importedPts.length} flight fixes from Pico.`, 'success');
+          updateSerialUi('idle', `Saved flight_log_mpu_oled.csv; imported ${importedPts.length} fixes. Pico rebooted.`);
         } catch (err) {
           updateSerialUi('error', err.message || String(err));
           showToast('Raw REPL CSV download failed: ' + ((err && err.message) || err), 'error');
@@ -3286,9 +3002,6 @@ ${gxCoordTags}
           dom.mode2dBtn.className =
             'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-400 transition hover:text-slate-200';
           dom.map2dEl.classList.add('hidden');
-          dom.mapGoogleEl.classList.add('hidden');
-          dom.googleMapsKeyBar.classList.add('hidden');
-          dom.googleMapsKeyBar.classList.remove('flex');
           dom.mapLayerControls.classList.add('hidden');
           dom.view3dEl.classList.remove('hidden');
           dom.view3dControls.classList.remove('hidden');
@@ -3302,33 +3015,6 @@ ${gxCoordTags}
         });
 
         dom.openExternalGmapsBtn.addEventListener('click', openPointInGoogleMaps);
-
-        dom.applyGmapsKeyBtn.addEventListener('click', () => {
-          const val = (dom.googleMapsApiKeyInput.value || '').trim();
-          state.gmapsApiKey = val;
-          try {
-            if (val) localStorage.setItem(GMAPS_KEY_STORAGE, val);
-            else localStorage.removeItem(GMAPS_KEY_STORAGE);
-          } catch (_) {}
-          state.gmapsMap = null;
-          state.gmapsPolyline = null;
-          state.gmapsMarker = null;
-          initOrUpdateGoogleMaps();
-          showToast(val ? 'Saved Google Maps API key & loading JS API.' : 'Cleared Google Maps API key.', 'info');
-        });
-
-        dom.clearGmapsKeyBtn.addEventListener('click', () => {
-          dom.googleMapsApiKeyInput.value = '';
-          state.gmapsApiKey = '';
-          state.gmapsMap = null;
-          state.gmapsPolyline = null;
-          state.gmapsMarker = null;
-          try {
-            localStorage.removeItem(GMAPS_KEY_STORAGE);
-          } catch (_) {}
-          initOrUpdateGoogleMaps();
-          showToast('Cleared Google Maps API key.', 'info');
-        });
 
         dom.resetAllZoomBtn.addEventListener('click', () => {
           state.zoomRange = null;
@@ -3498,22 +3184,13 @@ ${gxCoordTags}
         });
 
         window.addEventListener('resize', () => {
-          if (leafletMap && state.mapProvider !== 'gmaps') leafletMap.invalidateSize();
-          if (state.mapProvider === 'gmaps' && !state.gmapsApiKey) renderGoogleFallbackCanvas();
+          if (leafletMap) leafletMap.invalidateSize();
           render3DView();
           renderAllSensorGraphs();
         });
       }
 
       window.addEventListener('DOMContentLoaded', () => {
-        try {
-          const savedKey = localStorage.getItem(GMAPS_KEY_STORAGE) || '';
-          if (savedKey) {
-            state.gmapsApiKey = savedKey;
-            dom.googleMapsApiKeyInput.value = savedKey;
-          }
-        } catch (_) {}
-
         bindEvents();
         buildAllSensorGraphs();
         initLeafletMap();
