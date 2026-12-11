@@ -557,6 +557,8 @@
                 <button data-speed="1" type="button" class="speed-btn rounded bg-sky-500/15 px-1.5 py-0.5 font-mono font-semibold text-sky-300">1x</button>
                 <button data-speed="2" type="button" class="speed-btn rounded px-1.5 py-0.5 font-mono text-slate-400 hover:text-white">2x</button>
                 <button data-speed="4" type="button" class="speed-btn rounded px-1.5 py-0.5 font-mono text-slate-400 hover:text-white">4x</button>
+                <button data-speed="10" type="button" class="speed-btn rounded px-1.5 py-0.5 font-mono text-slate-400 hover:text-white">10x</button>
+                <button data-speed="100" type="button" class="speed-btn rounded px-1.5 py-0.5 font-mono text-slate-400 hover:text-white">100x</button>
               </div>
             </div>
           </div>
@@ -3241,8 +3243,8 @@ ${gxCoordTags}
 
       function stopPlayback() {
         state.playing = false;
-        if (state.playTimer) {
-          clearInterval(state.playTimer);
+        if (state.playTimer !== null) {
+          cancelAnimationFrame(state.playTimer);
           state.playTimer = null;
         }
         dom.playIcon.classList.remove('hidden');
@@ -3255,15 +3257,37 @@ ${gxCoordTags}
           return;
         }
         if (state.points.length <= 1) return;
+
         state.playing = true;
         dom.playIcon.classList.add('hidden');
         dom.pauseIcon.classList.remove('hidden');
 
-        const intervalMs = Math.max(120, Math.round(650 / state.playSpeed));
-        state.playTimer = setInterval(() => {
-          state.activeIndex = (state.activeIndex + 1) % state.points.length;
-          refreshAll();
-        }, intervalMs);
+        // Playback is time-based, not one redraw per timer callback.
+        // At 1x, advance one sample every 650 ms; higher speeds multiply
+        // the number of samples consumed per real second. requestAnimationFrame
+        // keeps marker movement smooth while allowing 100x to advance several
+        // samples in a single display frame instead of being capped by redraw time.
+        const sampleDurationMs = 650;
+        let lastFrameTime = null;
+        let accumulatedPlaybackMs = 0;
+
+        const playbackFrame = (now) => {
+          if (!state.playing) return;
+          if (lastFrameTime === null) lastFrameTime = now;
+          const elapsed = Math.min(250, Math.max(0, now - lastFrameTime));
+          lastFrameTime = now;
+          accumulatedPlaybackMs += elapsed * Math.max(0.1, Number(state.playSpeed) || 1);
+
+          const samplesToAdvance = Math.floor(accumulatedPlaybackMs / sampleDurationMs);
+          if (samplesToAdvance > 0) {
+            accumulatedPlaybackMs -= samplesToAdvance * sampleDurationMs;
+            state.activeIndex = (state.activeIndex + samplesToAdvance) % state.points.length;
+            refreshAll();
+          }
+          state.playTimer = requestAnimationFrame(playbackFrame);
+        };
+
+        state.playTimer = requestAnimationFrame(playbackFrame);
       }
 
       function setActiveIndex(idx) {
@@ -3342,10 +3366,6 @@ ${gxCoordTags}
                 ? 'speed-btn rounded bg-sky-500/15 px-1.5 py-0.5 font-mono font-semibold text-sky-300'
                 : 'speed-btn rounded px-1.5 py-0.5 font-mono text-slate-400 hover:text-white';
             });
-            if (state.playing) {
-              stopPlayback();
-              togglePlayback();
-            }
           });
         });
 
