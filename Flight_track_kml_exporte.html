@@ -6,14 +6,24 @@
   <meta name="referrer" content="strict-origin-when-cross-origin" />
   <title>Pico 3D Flight Track &amp; KML Exporter</title>
 
-  <!-- Crisp Custom Inline SVG Favicon: 3D Flight Path & Elevation Pin -->
+  <!-- Custom Inline SVG Favicon: 3D Flight Path & Elevation Pin -->
   <link
     rel="icon"
     type="image/svg+xml"
     href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g1' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='100%25' stop-color='%23818cf8'/%3E%3C/linearGradient%3E%3ClinearGradient id='g2' x1='0%25' y1='100%25' x2='0%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%230ea5e9' stop-opacity='0.15'/%3E%3Cstop offset='100%25' stop-color='%2338bdf8' stop-opacity='0.65'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%23090d16'/%3E%3Cpath d='M10 47 Q24 22 36 28 T54 15 L54 44 Q42 36 32 43 T10 47 Z' fill='url(%23g2)'/%3E%3Cpath d='M10 47 Q24 22 36 28 T54 15' fill='none' stroke='url(%23g1)' stroke-width='3.5' stroke-linecap='round'/%3E%3Cpath d='M10 51 Q28 45 54 48' fill='none' stroke='%23475569' stroke-width='2' stroke-dasharray='3 3' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='47' r='4.5' fill='%2310b981' stroke='%23090d16' stroke-width='1.5'/%3E%3Cpath d='M52 7c-4.4 0-8 3.5-8 7.8 0 5.9 8 14.2 8 14.2s8-8.3 8-14.2C60 10.5 56.4 7 52 7zm0 10.8a3 3 0 1 1 0-6 3 3 0 0 1 0 6z' fill='%23f43f5e'/%3E%3C/svg%3E"
   />
 
-  <!-- Inter & JetBrains Mono Typography -->
+  <!-- Analytics: Google Analytics (gtag.js) & Counter.dev -->
+  <script async src="https://www.googletagmanager.com/gtag/js?id=G-GC8PGC89NB"></script>
+  <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+    gtag('config', 'G-GC8PGC89NB');
+  </script>
+  <script src="https://cdn.counter.dev/script.js" data-id="cc7a036d-a904-4d76-bcac-37ea4196c014" data-utcoffset="6"></script>
+
+  <!-- Fonts: Inter & JetBrains Mono -->
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
@@ -28,12 +38,6 @@
           fontFamily: {
             sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
             mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
-          },
-          colors: {
-            slate: {
-              925: '#0c1220',
-              950: '#070b14',
-            },
           },
         },
       },
@@ -54,7 +58,6 @@
   ></script>
 
   <style>
-    /* Custom scrollbar & telemetry range slider styling */
     ::-webkit-scrollbar {
       width: 6px;
       height: 6px;
@@ -63,11 +66,11 @@
       background: rgba(15, 23, 42, 0.5);
     }
     ::-webkit-scrollbar-thumb {
-      background: rgba(71, 85, 105, 0.65);
+      background: rgba(71, 85, 105, 0.7);
       border-radius: 9999px;
     }
     ::-webkit-scrollbar-thumb:hover {
-      background: rgba(100, 116, 139, 0.85);
+      background: rgba(100, 116, 139, 0.9);
     }
 
     input[type="range"].telemetry-slider {
@@ -98,13 +101,12 @@
       transform: scale(1.15);
     }
 
-    /* Leaflet dark map polish */
     .leaflet-container {
       background: #090e1a;
       font-family: 'Inter', system-ui, sans-serif;
     }
     .leaflet-control-attribution {
-      background: rgba(9, 14, 26, 0.82) !important;
+      background: rgba(9, 14, 26, 0.85) !important;
       color: #94a3b8 !important;
       border-top-left-radius: 8px;
       font-size: 10px !important;
@@ -133,13 +135,13 @@
     }
   </style>
 </head>
-<body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-sky-500/30 selection:text-sky-200 overflow-x-hidden">
-  <!-- Non-blocking Toast Banner -->
+<body class="min-h-screen bg-slate-950 text-slate-100 font-sans antialiased selection:bg-sky-500/30 selection:text-sky-200 overflow-x-hidden">
+  <!-- Non-blocking Notification Toast -->
   <div
     id="statusToast"
     role="status"
     aria-live="polite"
-    class="fixed bottom-4 right-4 z-50 hidden max-w-md rounded-xl border border-sky-500/40 bg-slate-900/95 px-4 py-3 text-xs text-slate-100 shadow-2xl backdrop-blur-md transition-all"
+    class="fixed bottom-4 right-4 z-50 hidden max-w-md rounded-xl border border-sky-500/40 bg-slate-900/95 px-4 py-3 text-xs text-slate-100 shadow-2xl backdrop-blur-md"
   >
     <div class="flex items-start gap-2.5">
       <span id="toastIcon" class="mt-0.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-sky-400"></span>
@@ -147,10 +149,9 @@
     </div>
   </div>
 
-  <!-- Top Navigation & Action Header -->
+  <!-- Top Header -->
   <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
-    <div class="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
-      <!-- Brand Identity -->
+    <div class="mx-auto flex max-w-[1640px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
       <div class="flex items-center gap-3">
         <div class="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-500/30 bg-gradient-to-br from-sky-500/20 to-indigo-500/20 shadow-inner">
           <svg class="h-6 w-6" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
@@ -171,12 +172,11 @@
             </span>
           </div>
           <p class="font-mono text-[11px] text-slate-400">
-            pico_flight_track_2026-12-11.kml · relativeToGround &amp; clampToGround
+            pico_flight_track_2026-12-11.kml · Leaflet + Google Maps + Web Serial + Multi-Sensor Graphs
           </p>
         </div>
       </div>
 
-      <!-- Primary Actions -->
       <div class="flex flex-wrap items-center gap-2">
         <label
           for="fileImportInput"
@@ -198,7 +198,7 @@
           <svg class="h-3.5 w-3.5 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
           </svg>
-          <span>Sample Track</span>
+          <span>Sample Flight</span>
         </button>
 
         <button
@@ -215,22 +215,20 @@
     </div>
   </header>
 
-  <!-- Main Workspace -->
-  <main class="mx-auto max-w-[1600px] space-y-4 px-4 py-4 sm:px-6">
-    <!-- Web Serial USB Control & Telemetry Stream Bar -->
+  <main class="mx-auto max-w-[1640px] space-y-4 px-4 py-4 sm:px-6">
+    <!-- 1. Web Serial API USB Port Control & Stream Bar -->
     <section
       id="serialControlPanel"
       aria-label="Web Serial USB Port Connection"
       class="rounded-2xl border border-slate-800/90 bg-slate-900/80 p-3.5 shadow-sm"
     >
       <div class="flex flex-wrap items-center justify-between gap-3">
-        <!-- Prominent Connect USB Serial Port & Serial Controls -->
         <div class="flex flex-wrap items-center gap-2">
           <button
             id="connectSerialBtn"
             type="button"
             class="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 active:scale-[0.99]"
-            title="Prompt browser to select a USB serial port via Web Serial API"
+            title="Prompt browser to select a USB serial port via navigator.serial.requestPort()"
           >
             <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
               <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h8m-8 4h8m-5 4h2M7 3h10a2 2 0 012 2v11a4 4 0 01-4 4H9a4 4 0 01-4-4V5a2 2 0 012-2z" />
@@ -266,7 +264,6 @@
             <span>Download Pico CSV (Raw REPL)</span>
           </button>
 
-          <!-- Baud Rate Selector -->
           <div class="flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-xs">
             <label for="serialBaudSelect" class="text-[11px] text-slate-400">Baud</label>
             <select
@@ -285,7 +282,6 @@
             </select>
           </div>
 
-          <!-- Filter Pico 0x2E8A only checkbox (defaults to UNCHECKED so all USB/COM ports appear) -->
           <label
             for="filterPicoVendorChk"
             class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/90 px-3 py-2 text-xs text-slate-300 transition hover:border-slate-700"
@@ -300,7 +296,6 @@
           </label>
         </div>
 
-        <!-- Serial Status Badge -->
         <div class="flex flex-wrap items-center gap-2.5 text-xs">
           <span
             id="serialStatusBadge"
@@ -315,7 +310,6 @@
         </div>
       </div>
 
-      <!-- Download Progress Bar (shown during Raw REPL CSV transfer) -->
       <div id="serialProgressWrap" class="mt-2.5 hidden">
         <div class="h-2 w-full overflow-hidden rounded-full bg-slate-800">
           <div id="serialProgressBar" class="h-full w-0 bg-gradient-to-r from-emerald-400 to-sky-400 transition-all duration-150"></div>
@@ -323,21 +317,20 @@
         <div id="serialProgressText" class="mt-1 font-mono text-[11px] text-slate-400"></div>
       </div>
 
-      <!-- Serial Status & Last Line Readout -->
       <div class="mt-2.5 flex flex-col justify-between gap-1.5 border-t border-slate-800/70 pt-2 text-[11px] sm:flex-row sm:items-center">
         <div id="serialStatusMessage" class="text-slate-300">
-          Click <strong class="text-white">Connect USB Serial Port</strong> to open the browser port picker. All USB/COM serial ports are shown unless <span class="font-mono text-emerald-300">Filter Pico 0x2E8A only</span> is checked.
+          Click <strong class="text-white">Connect USB Serial Port</strong> to choose any serial port (all ports shown by default). Supports full flight CSV rows, <code class="font-mono text-sky-300">lat,lon,alt</code> lines, NMEA <code class="font-mono text-sky-300">$GGA/$RMC</code>, and JSON telemetry.
         </div>
-        <div class="flex min-w-0 items-center gap-1.5 sm:max-w-md">
+        <div class="flex min-w-0 items-center gap-1.5 sm:max-w-lg">
           <span class="shrink-0 text-slate-500">Stream:</span>
           <code id="serialLastLine" class="truncate rounded bg-slate-950 px-2 py-0.5 font-mono text-sky-200/90">
-            CSV (lat,lon,alt,time) · NMEA ($GGA/$RMC) · JSON
+            Ready for live USB telemetry or raw REPL CSV download
           </code>
         </div>
       </div>
     </section>
 
-    <!-- Telemetry KPI Cards Row -->
+    <!-- KPI Summary Row -->
     <section aria-label="Flight Telemetry Summary" class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
       <div class="rounded-2xl border border-slate-800/90 bg-slate-900/75 p-3.5 shadow-sm">
         <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Path Length</div>
@@ -358,13 +351,13 @@
       </div>
 
       <div class="rounded-2xl border border-slate-800/90 bg-slate-900/75 p-3.5 shadow-sm">
-        <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Altitude AGL</div>
+        <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Altitude Range</div>
         <div id="statAltRange" class="mt-1 font-mono text-lg font-semibold text-emerald-400">—</div>
-        <div class="mt-0.5 text-[11px] text-slate-500">relativeToGround</div>
+        <div class="mt-0.5 text-[11px] text-slate-500">BMP280 / GPS alt</div>
       </div>
 
       <div class="rounded-2xl border border-slate-800/90 bg-slate-900/75 p-3.5 shadow-sm">
-        <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Waypoints</div>
+        <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Samples / GPS</div>
         <div id="statPoints" class="mt-1 font-mono text-lg font-semibold text-white">—</div>
         <div id="statDuration" class="mt-0.5 font-mono text-[11px] text-slate-500">2026-12-11</div>
       </div>
@@ -376,15 +369,14 @@
       </div>
     </section>
 
-    <!-- Primary Interactive Stage: 2D Map / 3D Extruded Viewport + Controls & KML Inspector -->
+    <!-- Primary Stage: 2D Map (Leaflet + Google Maps) / 3D Extruded View + KML Inspector -->
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
-      <!-- Left / Center 8 Columns: Interactive Viewport & Time Scrubber -->
+      <!-- Left 8 Columns: Viewport, Scrubber, Live Sensor Inspector & All Sensor Graphs -->
       <div class="space-y-4 lg:col-span-8">
         <!-- Viewport Card -->
         <section class="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 shadow-xl">
           <!-- Viewport Toolbar -->
           <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/90 bg-slate-900 px-3.5 py-2.5">
-            <!-- View Mode Toggle: 2D Leaflet Map vs 3D Extruded Flight & Terrain -->
             <div class="inline-flex rounded-xl border border-slate-800 bg-slate-950 p-1" role="tablist" aria-label="Viewport Mode">
               <button
                 id="mode2dBtn"
@@ -396,7 +388,7 @@
                 <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
                 </svg>
-                <span>2D Open Map</span>
+                <span>2D Map</span>
               </button>
               <button
                 id="mode3dBtn"
@@ -412,9 +404,9 @@
               </button>
             </div>
 
-            <!-- Tile Layer Switcher (for 2D Map) or 3D Camera Helpers -->
+            <!-- 2D Map Provider Switcher (Leaflet layers + Google Maps Interactive JS API) -->
             <div id="mapLayerControls" class="flex flex-wrap items-center gap-1.5">
-              <span class="hidden text-[11px] font-medium text-slate-400 sm:inline">Tiles:</span>
+              <span class="hidden text-[11px] font-medium text-slate-400 sm:inline">Map:</span>
               <button data-layer="osm" type="button" class="tile-btn rounded-lg border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 text-[11px] font-medium text-sky-300 transition">
                 OSM
               </button>
@@ -427,8 +419,20 @@
               <button data-layer="dark" type="button" class="tile-btn rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:border-slate-500">
                 Carto Dark
               </button>
+              <button data-layer="gmaps" type="button" class="tile-btn rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300 transition hover:border-emerald-400">
+                Google Maps
+              </button>
+              <button
+                id="openExternalGmapsBtn"
+                type="button"
+                class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-amber-300 transition hover:border-amber-400/60"
+                title="Open active/selected point in Google Maps web app"
+              >
+                Open in Google Maps ↗
+              </button>
             </div>
 
+            <!-- 3D View Camera Helpers -->
             <div id="view3dControls" class="hidden flex-wrap items-center gap-1.5">
               <button id="reset3dCamBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:border-sky-500/50 hover:text-sky-300">
                 Reset Orbit
@@ -440,10 +444,70 @@
             </div>
           </div>
 
+          <!-- Optional Google Maps JS API Key Strip (shown when Google Maps tab is selected) -->
+          <div
+            id="googleMapsKeyBar"
+            class="hidden flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 bg-slate-950/85 px-3.5 py-2 text-[11px]"
+          >
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="font-medium text-emerald-300">Google Maps (Interactive JS API):</span>
+              <input
+                id="googleMapsApiKeyInput"
+                type="password"
+                placeholder="Paste Google Maps JS API key (saved locally)"
+                class="w-60 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 font-mono text-[11px] text-slate-100 outline-none focus:border-emerald-400"
+              />
+              <button
+                id="applyGmapsKeyBtn"
+                type="button"
+                class="rounded-lg bg-emerald-500/20 px-2.5 py-1 font-medium text-emerald-300 ring-1 ring-emerald-500/40 transition hover:bg-emerald-500/30"
+              >
+                Load Google JS API
+              </button>
+              <button
+                id="clearGmapsKeyBtn"
+                type="button"
+                class="rounded-lg border border-slate-700 bg-slate-900 px-2 py-1 text-slate-400 transition hover:text-white"
+              >
+                Clear
+              </button>
+            </div>
+            <span id="gmapsStatusNote" class="font-mono text-[10px] text-slate-400">
+              Fallback interactive Google Maps track &amp; link canvas active (no API key required)
+            </span>
+          </div>
+
           <!-- Viewport Container -->
-          <div class="relative h-[410px] w-full sm:h-[470px]">
+          <div class="relative h-[410px] w-full sm:h-[460px]">
             <!-- 2D Leaflet Map Pane -->
             <div id="map2d" class="h-full w-full"></div>
+
+            <!-- Google Maps Interactive JS API / Fallback Canvas Pane -->
+            <div id="mapGoogle" class="relative hidden h-full w-full bg-slate-950">
+              <div id="googleJsMapContainer" class="h-full w-full"></div>
+              <canvas id="googleFallbackCanvas" class="hidden h-full w-full cursor-crosshair"></canvas>
+              <div
+                id="googleFallbackOverlay"
+                class="pointer-events-auto absolute bottom-3 left-3 z-10 hidden max-w-md rounded-xl border border-emerald-500/35 bg-slate-950/90 p-3 text-[11px] text-slate-200 shadow-xl backdrop-blur-md"
+              >
+                <div class="font-semibold text-emerald-300">Google Maps Interactive Preview (No API Key Mode)</div>
+                <p class="mt-0.5 text-slate-400">
+                  Enter a Google Maps JavaScript API key above to render live Google satellite/roadmap tiles inside this pane, or click any waypoint / open directly in Google Maps.
+                </p>
+                <div class="mt-2 flex flex-wrap items-center gap-2">
+                  <a
+                    id="gmapsDirectLink"
+                    href="https://www.google.com/maps"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    class="inline-flex items-center gap-1 rounded-lg bg-emerald-500/20 px-2.5 py-1 font-medium text-emerald-300 ring-1 ring-emerald-500/40 hover:bg-emerald-500/30"
+                  >
+                    Open Track in Google Maps ↗
+                  </a>
+                  <span id="gmapsCoordBadge" class="font-mono text-[10px] text-slate-400"></span>
+                </div>
+              </div>
+            </div>
 
             <!-- 2D Map Tile Fallback Notice -->
             <div
@@ -457,7 +521,6 @@
             <div id="view3d" class="relative hidden h-full w-full bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
               <canvas id="canvas3d"></canvas>
 
-              <!-- 3D Legend & Telemetry Overlay -->
               <div class="pointer-events-none absolute left-3 top-3 flex flex-col gap-1.5 rounded-xl border border-slate-800/90 bg-slate-950/80 p-2.5 text-[11px] backdrop-blur-md">
                 <div class="flex items-center gap-2">
                   <span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
@@ -477,7 +540,6 @@
                 </div>
               </div>
 
-              <!-- 3D Vertical Exaggeration Slider -->
               <div class="absolute bottom-3 right-3 flex items-center gap-2 rounded-xl border border-slate-800/90 bg-slate-950/85 px-3 py-1.5 text-[11px] backdrop-blur-md">
                 <label for="exagSlider" class="text-slate-400">Z-Scale:</label>
                 <input id="exagSlider" type="range" min="1" max="8" step="0.5" value="2.5" class="w-20 accent-sky-400" />
@@ -507,7 +569,7 @@
               <div class="min-w-[160px] flex-1">
                 <div class="mb-1 flex items-center justify-between text-[11px]">
                   <span class="font-medium text-slate-400">gx:Track Timeline</span>
-                  <span id="scrubberReadout" class="font-mono text-sky-300">Point 1 / 1</span>
+                  <span id="scrubberReadout" class="font-mono text-sky-300">Sample 1 / 1</span>
                 </div>
                 <input
                   id="timeSlider"
@@ -530,35 +592,55 @@
           </div>
         </section>
 
-        <!-- Altitude & AGL Profile Chart Card -->
-        <section class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 shadow-sm">
-          <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+        <!-- Live Sensor Telemetry Inspector for Hovered / Selected Sample -->
+        <section aria-label="Live Sensor Inspector" class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 shadow-sm">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
             <div>
               <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-200">
-                Altitude Profile (relativeToGround + Terrain Offset)
+                All Sensors Readout (Selected / Hovered Sample)
               </h2>
-              <p class="text-[11px] text-slate-400">
-                Click any point along the profile to jump the live 2D/3D marker and gx:Track timestamp
+              <p id="sensorInspectorSubtitle" class="font-mono text-[11px] text-slate-400">
+                Sample #1 · Hover or drag across any graph below to scrub all sensors &amp; map
               </p>
             </div>
-            <div class="flex items-center gap-3 font-mono text-[11px]">
-              <span class="flex items-center gap-1.5 text-sky-300">
-                <span class="h-2 w-2 rounded-full bg-sky-400"></span> Flight AGL
+            <span id="sensorFixBadge" class="rounded-full border border-sky-500/30 bg-sky-500/10 px-2.5 py-0.5 font-mono text-[11px] text-sky-300">
+              GPS Fix 3D · 10 Sats
+            </span>
+          </div>
+          <div id="sensorInspectorGrid" class="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-5"></div>
+        </section>
+
+        <!-- Synchronized Multi-Sensor Graphs Section -->
+        <section aria-label="Synchronized Sensor Graphs" class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 shadow-sm">
+          <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-200">
+                Synchronized Sensor Graphs
+              </h2>
+              <p class="text-[11px] text-slate-400">
+                Click legend chips to toggle lines · Drag horizontally to zoom all graphs &amp; map · Double-click or Reset Zoom to restore full range
+              </p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2">
+              <span id="zoomStatusBadge" class="rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1 font-mono text-[11px] text-slate-300">
+                Full range
               </span>
-              <span class="flex items-center gap-1.5 text-amber-300">
-                <span class="h-2 w-2 rounded-full bg-amber-400"></span> Clearance Offset
-              </span>
+              <button
+                id="resetAllZoomBtn"
+                type="button"
+                class="rounded-lg border border-slate-700 bg-slate-950 px-3 py-1 text-xs font-medium text-sky-300 transition hover:border-sky-500/60"
+              >
+                Reset Zoom
+              </button>
             </div>
           </div>
-          <div class="relative h-36 w-full">
-            <canvas id="profileCanvas" class="h-full w-full cursor-crosshair rounded-xl bg-slate-950/75"></canvas>
-          </div>
+
+          <div id="sensorGraphsGrid" class="grid grid-cols-1 gap-3 md:grid-cols-2"></div>
         </section>
       </div>
 
-      <!-- Right 4 Columns: KML Parameters, Waypoint Table & Live KML XML Preview -->
+      <!-- Right 4 Columns: KML Parameters, Waypoints Table & Live KML XML Preview -->
       <div class="space-y-4 lg:col-span-4">
-        <!-- KML Export Configuration Card -->
         <section class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 shadow-sm">
           <div class="mb-3 flex items-center justify-between">
             <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-200">
@@ -616,22 +698,21 @@
           </div>
         </section>
 
-        <!-- Waypoints Inspector Table -->
         <section class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 shadow-sm">
           <div class="mb-2.5 flex items-center justify-between">
             <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-200">
-              Telemetry Fixes (gx:coord)
+              Telemetry Samples (gx:coord)
             </h2>
             <span id="waypointBadge" class="font-mono text-[11px] text-slate-400">0 pts</span>
           </div>
-          <div class="max-h-48 overflow-y-auto rounded-xl border border-slate-800/90 bg-slate-950/70">
+          <div class="max-h-52 overflow-y-auto rounded-xl border border-slate-800/90 bg-slate-950/70">
             <table class="w-full text-left font-mono text-[11px]">
               <thead class="sticky top-0 bg-slate-900 text-[10px] uppercase text-slate-400">
                 <tr>
                   <th class="px-2.5 py-2">#</th>
                   <th class="px-2.5 py-2">Lon, Lat</th>
                   <th class="px-2.5 py-2 text-right">Alt (m)</th>
-                  <th class="px-2.5 py-2 text-right">Time (UTC)</th>
+                  <th class="px-2.5 py-2 text-right">Time</th>
                 </tr>
               </thead>
               <tbody id="waypointTableBody" class="divide-y divide-slate-800/60 text-slate-300"></tbody>
@@ -639,7 +720,6 @@
           </div>
         </section>
 
-        <!-- Live KML XML Preview & Copy -->
         <section class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 shadow-sm">
           <div class="mb-2 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
@@ -660,38 +740,345 @@
           </div>
           <pre
             id="kmlPreviewCode"
-            class="max-h-60 overflow-auto rounded-xl border border-slate-800/90 bg-slate-950 p-3 font-mono text-[10.5px] leading-relaxed text-sky-200/90"
+            class="max-h-64 overflow-auto rounded-xl border border-slate-800/90 bg-slate-950 p-3 font-mono text-[10.5px] leading-relaxed text-sky-200/90"
           ></pre>
         </section>
       </div>
     </div>
+
+    <!-- Footer with Name Credential, Meta Profile Link, Updated Date & Configurable Analytics -->
+    <footer class="rounded-2xl border border-slate-800/90 bg-slate-900/70 px-4 py-4 text-xs text-slate-400">
+      <div class="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
+        <div>
+          <span class="font-medium text-slate-200">Made by Suyash Dwivedi</span>
+          <span class="mx-1.5 text-slate-600">·</span>
+          <a
+            href="https://meta.wikimedia.org/wiki/User:Suyash.dwivedi"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-sky-400 underline decoration-sky-500/40 underline-offset-4 hover:text-sky-300"
+          >
+            Meta profile
+          </a>
+          <span class="mx-1.5 text-slate-600">·</span>
+          <span class="font-mono text-[11px] text-slate-400">Last updated 12 December 2026</span>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <label class="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-slate-800 bg-slate-950 px-2.5 py-1 text-[11px] text-slate-300">
+            <input
+              id="analyticsConsentChk"
+              type="checkbox"
+              class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-900 text-sky-400 focus:ring-sky-500"
+            />
+    <!-- Footer with Name Credential, Meta Profile Link & Updated Date -->
+    <footer class="rounded-2xl border border-slate-800/90 bg-slate-900/70 px-4 py-4 text-xs text-slate-400">
+      <div class="flex flex-col justify-between gap-2 sm:flex-row sm:items-center">
+        <div>
+          <span class="font-medium text-slate-200">Made by Suyash Dwivedi</span>
+          <span class="mx-1.5 text-slate-600">·</span>
+          <a
+            href="https://meta.wikimedia.org/wiki/User:Suyash.dwivedi"
+            target="_blank"
+            rel="noopener noreferrer"
+            class="text-sky-400 underline decoration-sky-500/40 underline-offset-4 hover:text-sky-300"
+          >
+            Meta profile
+          </a>
+        </div>
+        <div class="font-mono text-[11px] text-slate-400">
+          Last updated 12 December 2026
+        </div>
+      </div>
+    </footer>
   </main>
 
   <script>
-    /**
-     * Pico 3D Flight Track & KML Exporter with Web Serial USB Support
-     * Self-contained client-side telemetry visualizer, Web Serial stream/REPL client,
-     * 2D Leaflet map, 3D extruded flight view, timeline scrubber, and KML 2.2 + gx:Track exporter.
-     */
     (function () {
       'use strict';
 
       const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+      const GMAPS_KEY_STORAGE = 'pico_flight_gmaps_api_key_v1';
 
-      // Realistic default flight dataset loaded immediately on startup
-      const DEFAULT_FLIGHT_POINTS = [
-        { lon: 77.4332590, lat: 23.2052090, alt: 4.5,  time: '2026-12-11T08:15:00Z', label: 'Launch / Start' },
-        { lon: 77.4332180, lat: 23.2051920, alt: 9.2,  time: '2026-12-11T08:15:12Z' },
-        { lon: 77.4331720, lat: 23.2051760, alt: 14.8, time: '2026-12-11T08:15:24Z' },
-        { lon: 77.4331240, lat: 23.2051580, alt: 18.4, time: '2026-12-11T08:15:36Z' },
-        { lon: 77.4330790, lat: 23.2051360, alt: 22.1, time: '2026-12-11T08:15:48Z' },
-        { lon: 77.4330410, lat: 23.2051120, alt: 24.6, time: '2026-12-11T08:16:00Z' },
-        { lon: 77.4330080, lat: 23.2050860, alt: 19.3, time: '2026-12-11T08:16:12Z' },
-        { lon: 77.4329860, lat: 23.2050680, alt: 12.7, time: '2026-12-11T08:16:24Z' },
-        { lon: 77.4329710, lat: 23.2050530, alt: 6.2,  time: '2026-12-11T08:16:36Z', label: 'Landing / Finish' },
+      // All telemetry columns supported across sample data, CSV logs, and live serial
+      const SENSOR_FIELDS = [
+        'gps_fix',
+        'sats_used',
+        'lat_deg',
+        'lon_deg',
+        'gps_alt_m',
+        'speed_kmh',
+        'course_deg',
+        'hdop',
+        'bmp_altitude_m',
+        'bmp_temp_c',
+        'bmp_pressure_hpa',
+        'dht_temp_c',
+        'dht_hum_pct',
+        'mpu_temp_c',
+        'roll_deg',
+        'pitch_deg',
+        'yaw_deg',
+        'ax_g',
+        'ay_g',
+        'az_g',
+        'g_total',
+        'gx_dps',
+        'gy_dps',
+        'gz_dps',
       ];
 
-      // MicroPython raw REPL CSV transfer script
+      // Graph definitions covering altitude (BMP280 & GPS), speed, attitude, accel, gyro, temp, pressure, humidity, sats & HDOP
+      const GRAPH_DEFS = [
+        {
+          id: 'altitude',
+          title: 'Altitude (BMP280 & GPS)',
+          unit: 'm',
+          allowStartZero: true,
+          series: [
+            { key: 'bmp_altitude_m', label: 'BMP280 Alt', color: '#38bdf8' },
+            { key: 'gps_alt_m', label: 'GPS Alt', color: '#f97316' },
+          ],
+        },
+        {
+          id: 'speed',
+          title: 'GPS Speed',
+          unit: 'km/h',
+          allowStartZero: false,
+          series: [
+            { key: 'speed_kmh', label: 'Speed', color: '#10b981' },
+          ],
+        },
+        {
+          id: 'attitude',
+          title: 'Attitude (Roll, Pitch, Yaw)',
+          unit: 'deg',
+          allowStartZero: false,
+          series: [
+            { key: 'roll_deg', label: 'Roll', color: '#f43f5e' },
+            { key: 'pitch_deg', label: 'Pitch', color: '#60a5fa' },
+            { key: 'yaw_deg', label: 'Yaw', color: '#a78bfa' },
+          ],
+        },
+        {
+          id: 'accel',
+          title: 'Acceleration (MPU-6050)',
+          unit: 'g',
+          allowStartZero: false,
+          series: [
+            { key: 'ax_g', label: 'ax_g', color: '#ef4444' },
+            { key: 'ay_g', label: 'ay_g', color: '#22c55e' },
+            { key: 'az_g', label: 'az_g', color: '#38bdf8' },
+            { key: 'g_total', label: 'g_total', color: '#f59e0b' },
+          ],
+        },
+        {
+          id: 'gyro',
+          title: 'Gyroscope Rate',
+          unit: 'deg/s',
+          allowStartZero: false,
+          series: [
+            { key: 'gx_dps', label: 'gx_dps', color: '#fb7185' },
+            { key: 'gy_dps', label: 'gy_dps', color: '#34d399' },
+            { key: 'gz_dps', label: 'gz_dps', color: '#818cf8' },
+          ],
+        },
+        {
+          id: 'temperature',
+          title: 'Temperature (MPU, BMP, DHT)',
+          unit: '°C',
+          allowStartZero: false,
+          series: [
+            { key: 'mpu_temp_c', label: 'MPU-6050', color: '#fb923c' },
+            { key: 'bmp_temp_c', label: 'BMP280', color: '#38bdf8' },
+            { key: 'dht_temp_c', label: 'DHT', color: '#4ade80' },
+          ],
+        },
+        {
+          id: 'pressure',
+          title: 'Barometric Pressure',
+          unit: 'hPa',
+          allowStartZero: false,
+          series: [
+            { key: 'bmp_pressure_hpa', label: 'BMP280 hPa', color: '#c084fc' },
+          ],
+        },
+        {
+          id: 'humidity',
+          title: 'Relative Humidity',
+          unit: '%',
+          allowStartZero: false,
+          series: [
+            { key: 'dht_hum_pct', label: 'DHT %RH', color: '#2dd4bf' },
+          ],
+        },
+        {
+          id: 'sats',
+          title: 'GPS Satellites Used',
+          unit: 'sats',
+          allowStartZero: false,
+          series: [
+            { key: 'sats_used', label: 'Satellites', color: '#a3e635' },
+          ],
+        },
+        {
+          id: 'hdop',
+          title: 'GPS HDOP',
+          unit: '',
+          allowStartZero: false,
+          series: [
+            { key: 'hdop', label: 'HDOP', color: '#f87171' },
+          ],
+        },
+      ];
+
+      // Generate realistic multi-sensor sample flight points on startup
+      function createSampleFlightSamples() {
+        const samples = [];
+        const startMs = Date.parse('2026-12-11T08:15:00Z');
+        const baseLat = 23.205209;
+        const baseLon = 77.433259;
+        const baseBmpAlt = 508.5;
+        const total = 48;
+
+        for (let i = 0; i < total; i++) {
+          const frac = i / (total - 1);
+          const angle = frac * Math.PI * 1.45;
+          const lat = baseLat + Math.sin(angle) * 0.00145 - frac * 0.00018;
+          const lon = baseLon - (1 - Math.cos(angle)) * 0.00165 - frac * 0.00022;
+          const agl = Math.max(2.0, Math.sin(frac * Math.PI) * 32.0 + 4.5 + Math.cos(frac * Math.PI * 2) * 2.2);
+          const bmpAlt = baseBmpAlt + agl;
+          const gpsAlt = bmpAlt + Math.sin(i * 0.65) * 1.1;
+          const pressure = 1013.25 * Math.pow(1 - bmpAlt / 44330, 5.255);
+          const speed = i === 0 || i === total - 1 ? 1.8 : 16.5 + Math.sin(frac * Math.PI * 2) * 8.4 + Math.cos(i * 0.4) * 1.5;
+          const course = ((85 + frac * 165 + Math.sin(i * 0.3) * 14) % 360 + 360) % 360;
+          const roll = Math.sin(i * 0.42) * 13.5;
+          const pitch = Math.cos(i * 0.34) * 8.4 + Math.sin(frac * Math.PI) * 3.5;
+          const yaw = course;
+          const ax = Number((Math.sin((roll * Math.PI) / 180) * 0.48 + Math.cos(i * 0.5) * 0.05).toFixed(3));
+          const ay = Number((-Math.sin((pitch * Math.PI) / 180) * 0.48 + Math.sin(i * 0.4) * 0.04).toFixed(3));
+          const az = Number((Math.cos((roll * Math.PI) / 180) * Math.cos((pitch * Math.PI) / 180) * (1.02 + Math.abs(Math.sin(i * 0.25)) * 0.22)).toFixed(3));
+          const gTotal = Number(Math.hypot(ax, ay, az).toFixed(3));
+          const gx = Number((Math.cos(i * 0.42) * 16.5).toFixed(1));
+          const gy = Number((-Math.sin(i * 0.34) * 12.2).toFixed(1));
+          const gz = Number((Math.sin(i * 0.28) * 19.0).toFixed(1));
+          const mpuTemp = Number((33.4 + frac * 2.1 + Math.sin(i * 0.2) * 0.3).toFixed(1));
+          const bmpTemp = Number((27.8 - agl * 0.015 + Math.cos(i * 0.25) * 0.2).toFixed(1));
+          const dhtTemp = Number((28.4 - agl * 0.012 + Math.sin(i * 0.15) * 0.25).toFixed(1));
+          const dhtHum = Number((56.0 - agl * 0.14 + Math.cos(i * 0.3) * 1.4).toFixed(1));
+          const sats = Math.min(13, 8 + ((i + 2) % 6));
+          const hdop = Number((1.35 - (sats - 8) * 0.09 + Math.abs(Math.sin(i * 0.4)) * 0.12).toFixed(2));
+
+          samples.push({
+            lon: Number(lon.toFixed(7)),
+            lat: Number(lat.toFixed(7)),
+            alt: Number(agl.toFixed(2)),
+            time: new Date(startMs + i * 3000).toISOString(),
+            label: i === 0 ? 'Launch / Start' : i === total - 1 ? 'Landing / Finish' : '',
+            gps_fix: 3,
+            sats_used: sats,
+            lat_deg: Number(lat.toFixed(7)),
+            lon_deg: Number(lon.toFixed(7)),
+            gps_alt_m: Number(gpsAlt.toFixed(2)),
+            speed_kmh: Number(speed.toFixed(1)),
+            course_deg: Number(course.toFixed(1)),
+            hdop,
+            bmp_altitude_m: Number(bmpAlt.toFixed(2)),
+            bmp_temp_c: bmpTemp,
+            bmp_pressure_hpa: Number(pressure.toFixed(2)),
+            dht_temp_c: dhtTemp,
+            dht_hum_pct: dhtHum,
+            mpu_temp_c: mpuTemp,
+            roll_deg: Number(roll.toFixed(2)),
+            pitch_deg: Number(pitch.toFixed(2)),
+            yaw_deg: Number(yaw.toFixed(1)),
+            ax_g: ax,
+            ay_g: ay,
+            az_g: az,
+            g_total: gTotal,
+            gx_dps: gx,
+            gy_dps: gy,
+            gz_dps: gz,
+          });
+        }
+
+        return samples;
+      }
+
+      // Normalize any partial point object into a complete multi-sensor telemetry record
+      function normalizeSample(raw, index, prevSample) {
+        const nowMs = Date.parse('2026-12-11T08:15:00Z') + index * 3000;
+        const lat = Number(raw.lat ?? raw.lat_deg ?? raw.latitude ?? prevSample?.lat ?? 23.205209);
+        const lon = Number(raw.lon ?? raw.lon_deg ?? raw.lng ?? raw.longitude ?? prevSample?.lon ?? 77.433259);
+        const alt = Number(raw.alt ?? raw.bmp_altitude_m ?? raw.gps_alt_m ?? raw.altitude ?? prevSample?.alt ?? 5);
+        const time = raw.time || raw.timestamp || raw.utc_time || new Date(nowMs).toISOString();
+
+        const numOr = (val, fallback) => (Number.isFinite(Number(val)) ? Number(val) : fallback);
+
+        const bmpAlt = numOr(raw.bmp_altitude_m, prevSample ? prevSample.bmp_altitude_m + (alt - prevSample.alt) : 508.5 + alt);
+        const gpsAlt = numOr(raw.gps_alt_m, numOr(raw.altitude, alt));
+        const pressure = numOr(raw.bmp_pressure_hpa, Number((1013.25 * Math.pow(1 - bmpAlt / 44330, 5.255)).toFixed(2)));
+        const speed = numOr(raw.speed_kmh, prevSample?.speed_kmh ?? 12.0);
+        const course = numOr(raw.course_deg, prevSample?.course_deg ?? 90.0);
+        const roll = numOr(raw.roll_deg, prevSample?.roll_deg ?? 0.0);
+        const pitch = numOr(raw.pitch_deg, prevSample?.pitch_deg ?? 0.0);
+        const yaw = numOr(raw.yaw_deg, course);
+        const ax = numOr(raw.ax_g, prevSample?.ax_g ?? 0.0);
+        const ay = numOr(raw.ay_g, prevSample?.ay_g ?? 0.0);
+        const az = numOr(raw.az_g, prevSample?.az_g ?? 1.0);
+        const gTotal = numOr(raw.g_total, Number(Math.hypot(ax, ay, az).toFixed(3)));
+        const gx = numOr(raw.gx_dps, prevSample?.gx_dps ?? 0.0);
+        const gy = numOr(raw.gy_dps, prevSample?.gy_dps ?? 0.0);
+        const gz = numOr(raw.gz_dps, prevSample?.gz_dps ?? 0.0);
+        const mpuTemp = numOr(raw.mpu_temp_c, prevSample?.mpu_temp_c ?? 33.0);
+        const bmpTemp = numOr(raw.bmp_temp_c, prevSample?.bmp_temp_c ?? 27.5);
+        const dhtTemp = numOr(raw.dht_temp_c, prevSample?.dht_temp_c ?? 28.0);
+        const dhtHum = numOr(raw.dht_hum_pct, prevSample?.dht_hum_pct ?? 55.0);
+        const sats = numOr(raw.sats_used, prevSample?.sats_used ?? 9);
+        const hdop = numOr(raw.hdop, prevSample?.hdop ?? 1.1);
+        const gpsFix = numOr(raw.gps_fix, 3);
+
+        return {
+          lon,
+          lat,
+          alt,
+          time,
+          label: raw.label || '',
+          gps_fix: gpsFix,
+          sats_used: sats,
+          lat_deg: lat,
+          lon_deg: lon,
+          gps_alt_m: gpsAlt,
+          speed_kmh: speed,
+          course_deg: course,
+          hdop,
+          bmp_altitude_m: bmpAlt,
+          bmp_temp_c: bmpTemp,
+          bmp_pressure_hpa: pressure,
+          dht_temp_c: dhtTemp,
+          dht_hum_pct: dhtHum,
+          mpu_temp_c: mpuTemp,
+          roll_deg: roll,
+          pitch_deg: pitch,
+          yaw_deg: yaw,
+          ax_g: ax,
+          ay_g: ay,
+          az_g: az,
+          g_total: gTotal,
+          gx_dps: gx,
+          gy_dps: gy,
+          gz_dps: gz,
+        };
+      }
+
+      function normalizeDataset(rawList) {
+        const out = [];
+        rawList.forEach((item, idx) => {
+          out.push(normalizeSample(item, idx, out[idx - 1] || null));
+        });
+        return out;
+      }
+
       const PY_READ_CSV = [
         'import os,sys',
         "p=globals().get('CSV_FILE','flight_log_mpu_oled.csv')",
@@ -714,25 +1101,38 @@
         '',
       ].join('\n');
 
-      function clonePoints(pts) {
-        return pts.map((p, idx) => ({
-          lon: Number(p.lon),
-          lat: Number(p.lat),
-          alt: Number(p.alt),
-          time: p.time || new Date(Date.parse('2026-12-11T08:15:00Z') + idx * 12000).toISOString(),
-          label: p.label || '',
-        }));
-      }
+      // Initial graph toggle state per graph id
+      const initialGraphUi = {};
+      GRAPH_DEFS.forEach((g) => {
+        const enabledMap = {};
+        g.series.forEach((s) => {
+          enabledMap[s.key] = true;
+        });
+        initialGraphUi[g.id] = {
+          enabled: enabledMap,
+          startZero: false,
+          dragStartFrac: null,
+          dragCurFrac: null,
+        };
+      });
 
-      // Application State
       const state = {
-        points: clonePoints(DEFAULT_FLIGHT_POINTS),
+        points: normalizeDataset(createSampleFlightSamples()),
         activeIndex: 0,
+        hoverIndex: -1,
+        zoomRange: null,
+        graphUi: initialGraphUi,
         playing: false,
         playSpeed: 1,
         playTimer: null,
         viewMode: '2d',
-        tileLayerKey: 'osm',
+        mapProvider: 'osm',
+        gmapsApiKey: '',
+        gmapsLoadedKey: '',
+        gmapsLoading: false,
+        gmapsMap: null,
+        gmapsPolyline: null,
+        gmapsMarker: null,
         docName: 'pico_flight_track_2026-12-11',
         terrainOffset: 3,
         zScale: 2.5,
@@ -750,7 +1150,6 @@
         serialAbortController: null,
       };
 
-      // DOM References
       const dom = {
         toast: document.getElementById('statusToast'),
         toastIcon: document.getElementById('toastIcon'),
@@ -781,10 +1180,21 @@
         mode3dBtn: document.getElementById('mode3dBtn'),
         mapLayerControls: document.getElementById('mapLayerControls'),
         view3dControls: document.getElementById('view3dControls'),
+        openExternalGmapsBtn: document.getElementById('openExternalGmapsBtn'),
+        googleMapsKeyBar: document.getElementById('googleMapsKeyBar'),
+        googleMapsApiKeyInput: document.getElementById('googleMapsApiKeyInput'),
+        applyGmapsKeyBtn: document.getElementById('applyGmapsKeyBtn'),
+        clearGmapsKeyBtn: document.getElementById('clearGmapsKeyBtn'),
+        gmapsStatusNote: document.getElementById('gmapsStatusNote'),
         map2dEl: document.getElementById('map2d'),
+        mapGoogleEl: document.getElementById('mapGoogle'),
+        googleJsMapContainer: document.getElementById('googleJsMapContainer'),
+        googleFallbackCanvas: document.getElementById('googleFallbackCanvas'),
+        googleFallbackOverlay: document.getElementById('googleFallbackOverlay'),
+        gmapsDirectLink: document.getElementById('gmapsDirectLink'),
+        gmapsCoordBadge: document.getElementById('gmapsCoordBadge'),
         view3dEl: document.getElementById('view3d'),
         canvas3d: document.getElementById('canvas3d'),
-        profileCanvas: document.getElementById('profileCanvas'),
         tileFallbackNotice: document.getElementById('tileFallbackNotice'),
         tileFallbackText: document.getElementById('tileFallbackText'),
         reset3dCamBtn: document.getElementById('reset3dCamBtn'),
@@ -796,6 +1206,12 @@
         pauseIcon: document.getElementById('pauseIcon'),
         timeSlider: document.getElementById('timeSlider'),
         scrubberReadout: document.getElementById('scrubberReadout'),
+        sensorInspectorSubtitle: document.getElementById('sensorInspectorSubtitle'),
+        sensorFixBadge: document.getElementById('sensorFixBadge'),
+        sensorInspectorGrid: document.getElementById('sensorInspectorGrid'),
+        sensorGraphsGrid: document.getElementById('sensorGraphsGrid'),
+        zoomStatusBadge: document.getElementById('zoomStatusBadge'),
+        resetAllZoomBtn: document.getElementById('resetAllZoomBtn'),
         waypointTableBody: document.getElementById('waypointTableBody'),
         waypointBadge: document.getElementById('waypointBadge'),
         kmlPreviewCode: document.getElementById('kmlPreviewCode'),
@@ -810,12 +1226,28 @@
         statActiveTime: document.getElementById('statActiveTime'),
       };
 
-      // Leaflet map & vector layers
-      let map = null;
-      let activeTileLayer = null;
-      const vectorGroup = L.layerGroup();
+      // ==================== DIRECT ANALYTICS EVENT HOOK ====================
 
-      const TILE_CONFIGS = {
+      function trackEvent(eventName, params = {}) {
+        if (typeof window.gtag === 'function') {
+          try {
+            window.gtag('event', eventName, params);
+          } catch (_) {}
+        }
+        window.__picoAnalyticsEvents = window.__picoAnalyticsEvents || [];
+        window.__picoAnalyticsEvents.push({
+          event: eventName,
+          ts: new Date().toISOString(),
+          params,
+        });
+      }
+
+      // Leaflet map & vector group
+      let leafletMap = null;
+      let activeLeafletTile = null;
+      const leafletVectors = L.layerGroup();
+
+      const LEAFLET_TILES = {
         osm: {
           label: 'OpenStreetMap',
           url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
@@ -829,7 +1261,7 @@
           url: 'https://tile.opentopomap.org/{z}/{x}/{y}.png',
           options: {
             maxZoom: 17,
-            attribution: 'Map data: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, SRTM | Style: &copy; <a href="https://opentopomap.org">OpenTopoMap</a>',
+            attribution: 'Map data: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, SRTM | &copy; OpenTopoMap',
           },
         },
         positron: {
@@ -837,7 +1269,7 @@
           url: 'https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
           options: {
             maxZoom: 20,
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; CARTO',
           },
         },
         dark: {
@@ -845,10 +1277,12 @@
           url: 'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
           options: {
             maxZoom: 20,
-            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; CARTO',
           },
         },
       };
+
+      const graphCanvasMap = {};
 
       function showToast(msg, variant = 'info') {
         const colors = {
@@ -914,8 +1348,9 @@
         let maxAlt = -Infinity;
 
         points.forEach((pt, i) => {
-          if (pt.alt < minAlt) minAlt = pt.alt;
-          if (pt.alt > maxAlt) maxAlt = pt.alt;
+          const altVal = Number.isFinite(pt.bmp_altitude_m) ? pt.bmp_altitude_m : pt.alt;
+          if (altVal < minAlt) minAlt = altVal;
+          if (altVal > maxAlt) maxAlt = altVal;
 
           const dStart = haversineMeters(start.lat, start.lon, pt.lat, pt.lon);
           if (dStart > farthestDist) {
@@ -926,7 +1361,7 @@
           if (i > 0) {
             const prev = points[i - 1];
             const segGround = haversineMeters(prev.lat, prev.lon, pt.lat, pt.lon);
-            const dAlt = pt.alt - prev.alt;
+            const dAlt = (pt.alt ?? 0) - (prev.alt ?? 0);
             groundLength += segGround;
             path3dLength += Math.sqrt(segGround * segGround + dAlt * dAlt);
           }
@@ -988,7 +1423,7 @@
           `Pico GPS Flight Track (${safeDocName})`,
           `Points: ${points.length} | Ground path: ${metrics.groundLength.toFixed(1)} m (3D slant: ${metrics.path3dLength.toFixed(1)} m)`,
           `Farthest point from start: ${metrics.farthestDist.toFixed(1)} m (#${metrics.farthestIndex + 1}) | Finish distance from start: ${metrics.finishDist.toFixed(1)} m`,
-          `Altitude range (AGL): ${metrics.minAlt.toFixed(1)} m to ${metrics.maxAlt.toFixed(1)} m (+${offset} m terrain clearance offset applied to 3D relativeToGround)`,
+          `Altitude range: ${metrics.minAlt.toFixed(1)} m to ${metrics.maxAlt.toFixed(1)} m (+${offset} m terrain clearance offset applied to 3D relativeToGround)`,
         ].join(' | ');
 
         return `<?xml version="1.0" encoding="UTF-8"?>
@@ -1113,40 +1548,40 @@ ${gxCoordTags}
 `;
       }
 
-      // Initialize 2D Leaflet Map with tile error fallback support
-      function initMap() {
+      // ==================== 2D MAP: LEAFLET + GOOGLE MAPS ====================
+
+      function initLeafletMap() {
         try {
           const initialPt = state.points[0] || { lat: 23.205209, lon: 77.433259 };
-          map = L.map('map2d', {
+          leafletMap = L.map('map2d', {
             center: [initialPt.lat, initialPt.lon],
             zoom: 18,
             zoomControl: true,
           });
-          setMapTileLayer(state.tileLayerKey, false);
-          vectorGroup.addTo(map);
-          updateMapVectors(true);
+          applyLeafletTileLayer('osm', false);
+          leafletVectors.addTo(leafletMap);
+          updateLeafletVectors(true);
         } catch (err) {
-          showToast('Map initialization notice: ' + err.message, 'error');
+          showToast('Leaflet map notice: ' + err.message, 'error');
         }
       }
 
-      function setMapTileLayer(key, isFallback = false) {
-        if (!map || !TILE_CONFIGS[key]) return;
-        if (activeTileLayer) {
-          map.removeLayer(activeTileLayer);
+      function applyLeafletTileLayer(key, isFallback = false) {
+        if (!leafletMap || !LEAFLET_TILES[key]) return;
+        if (activeLeafletTile) {
+          leafletMap.removeLayer(activeLeafletTile);
         }
-        const cfg = TILE_CONFIGS[key];
+        const cfg = LEAFLET_TILES[key];
         let errorCount = 0;
         const layer = L.tileLayer(cfg.url, cfg.options);
 
         layer.on('tileerror', () => {
           errorCount += 1;
-          // If OSM or Topo fails (e.g., 403 or blocked), automatically fall back to Carto Dark/Light once
-          if (errorCount >= 3 && (key === 'osm' || key === 'topo')) {
+          if (errorCount >= 3 && (key === 'osm' || key === 'topo') && state.mapProvider === key) {
             const fallbackKey = key === 'osm' ? 'dark' : 'positron';
-            dom.tileFallbackText.textContent = `${cfg.label} tiles failed/blocked; switched to ${TILE_CONFIGS[fallbackKey].label}.`;
+            dom.tileFallbackText.textContent = `${cfg.label} tiles failed/blocked; switched to ${LEAFLET_TILES[fallbackKey].label}.`;
             dom.tileFallbackNotice.classList.remove('hidden');
-            setMapTileLayer(fallbackKey, true);
+            applyLeafletTileLayer(fallbackKey, true);
           }
         });
 
@@ -1156,39 +1591,32 @@ ${gxCoordTags}
           }
         });
 
-        layer.addTo(map);
-        activeTileLayer = layer;
-        state.tileLayerKey = key;
-
-        document.querySelectorAll('.tile-btn').forEach((btn) => {
-          const active = btn.dataset.layer === key;
-          btn.className = active
-            ? 'tile-btn rounded-lg border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 text-[11px] font-medium text-sky-300 transition'
-            : 'tile-btn rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:border-slate-500';
-        });
+        layer.addTo(leafletMap);
+        activeLeafletTile = layer;
       }
 
-      function updateMapVectors(fitBounds = false) {
-        if (!map) return;
-        vectorGroup.clearLayers();
+      function updateLeafletVectors(fitBounds = false) {
+        if (!leafletMap) return;
+        leafletVectors.clearLayers();
         if (!state.points.length) return;
 
         const latLngs = state.points.map((p) => [p.lat, p.lon]);
+        const focusIdx = state.hoverIndex >= 0 ? state.hoverIndex : state.activeIndex;
 
         L.polyline(latLngs, {
           color: '#38bdf8',
           weight: 4,
           opacity: 0.92,
-        }).addTo(vectorGroup);
+        }).addTo(leafletVectors);
 
-        const activeSlice = latLngs.slice(0, state.activeIndex + 1);
+        const activeSlice = latLngs.slice(0, focusIdx + 1);
         if (activeSlice.length > 1) {
           L.polyline(activeSlice, {
             color: '#f59e0b',
             weight: 3,
             dashArray: '5 5',
             opacity: 0.9,
-          }).addTo(vectorGroup);
+          }).addTo(leafletVectors);
         }
 
         const startPt = state.points[0];
@@ -1202,7 +1630,7 @@ ${gxCoordTags}
           fillOpacity: 1,
         })
           .bindTooltip(`Start (${startPt.alt.toFixed(1)}m AGL)`, { direction: 'top' })
-          .addTo(vectorGroup);
+          .addTo(leafletVectors);
 
         L.circleMarker([endPt.lat, endPt.lon], {
           radius: 7,
@@ -1212,9 +1640,9 @@ ${gxCoordTags}
           fillOpacity: 1,
         })
           .bindTooltip(`Finish (${endPt.alt.toFixed(1)}m AGL)`, { direction: 'top' })
-          .addTo(vectorGroup);
+          .addTo(leafletVectors);
 
-        const curPt = state.points[state.activeIndex] || startPt;
+        const curPt = state.points[focusIdx] || startPt;
         L.circleMarker([curPt.lat, curPt.lon], {
           radius: 8,
           color: '#ffffff',
@@ -1222,20 +1650,273 @@ ${gxCoordTags}
           fillColor: '#6366f1',
           fillOpacity: 1,
         })
-          .bindTooltip(`Fix #${state.activeIndex + 1}: ${(curPt.alt + state.terrainOffset).toFixed(1)}m rel`, {
-            permanent: false,
+          .bindTooltip(`Sample #${focusIdx + 1}: ${(curPt.alt + state.terrainOffset).toFixed(1)}m rel`, {
             direction: 'right',
           })
-          .addTo(vectorGroup);
+          .addTo(leafletVectors);
 
         if (fitBounds && latLngs.length > 1) {
-          map.fitBounds(L.latLngBounds(latLngs).pad(0.25));
+          leafletMap.fitBounds(L.latLngBounds(latLngs).pad(0.25));
         } else if (fitBounds && latLngs.length === 1) {
-          map.setView(latLngs[0], 18);
+          leafletMap.setView(latLngs[0], 18);
         }
       }
 
-      // Interactive 3D Extruded Flight & Terrain Renderer
+      // Dynamically load Google Maps JS API when user provides a key
+      function loadGoogleMapsJsApi(apiKey) {
+        return new Promise((resolve, reject) => {
+          if (window.google && window.google.maps && state.gmapsLoadedKey === apiKey) {
+            resolve(window.google.maps);
+            return;
+          }
+          if (state.gmapsLoading) {
+            reject(new Error('Google Maps JS API is currently loading.'));
+            return;
+          }
+          state.gmapsLoading = true;
+          const cbName = '__initPicoGoogleMaps_' + Date.now();
+          window[cbName] = () => {
+            state.gmapsLoading = false;
+            state.gmapsLoadedKey = apiKey;
+            delete window[cbName];
+            resolve(window.google.maps);
+          };
+
+          const existing = document.getElementById('picoGoogleMapsScript');
+          if (existing) existing.remove();
+
+          const script = document.createElement('script');
+          script.id = 'picoGoogleMapsScript';
+          script.async = true;
+          script.defer = true;
+          script.src = `https://maps.googleapis.com/maps/api/js?key=${encodeURIComponent(apiKey)}&callback=${cbName}`;
+          script.onerror = () => {
+            state.gmapsLoading = false;
+            delete window[cbName];
+            reject(new Error('Failed to load Google Maps JS API script. Check API key or network.'));
+          };
+          document.head.appendChild(script);
+        });
+      }
+
+      async function initOrUpdateGoogleMaps() {
+        const focusIdx = state.hoverIndex >= 0 ? state.hoverIndex : state.activeIndex;
+        const curPt = state.points[focusIdx] || state.points[0] || { lat: 23.205209, lon: 77.433259 };
+        dom.gmapsCoordBadge.textContent = `${curPt.lat.toFixed(6)}, ${curPt.lon.toFixed(6)}`;
+        dom.gmapsDirectLink.href = `https://www.google.com/maps?q=${curPt.lat.toFixed(6)},${curPt.lon.toFixed(6)}`;
+
+        if (!state.gmapsApiKey) {
+          dom.googleJsMapContainer.classList.add('hidden');
+          dom.googleFallbackCanvas.classList.remove('hidden');
+          dom.googleFallbackOverlay.classList.remove('hidden');
+          dom.gmapsStatusNote.textContent = 'No API key set — interactive Google Maps track & link canvas active';
+          renderGoogleFallbackCanvas();
+          return;
+        }
+
+        try {
+          dom.gmapsStatusNote.textContent = 'Loading Google Maps JS API...';
+          const maps = await loadGoogleMapsJsApi(state.gmapsApiKey);
+          dom.googleFallbackCanvas.classList.add('hidden');
+          dom.googleFallbackOverlay.classList.add('hidden');
+          dom.googleJsMapContainer.classList.remove('hidden');
+
+          if (!state.gmapsMap) {
+            state.gmapsMap = new maps.Map(dom.googleJsMapContainer, {
+              center: { lat: curPt.lat, lng: curPt.lon },
+              zoom: 18,
+              mapTypeId: 'hybrid',
+            });
+          }
+
+          const pathCoords = state.points.map((p) => ({ lat: p.lat, lng: p.lon }));
+          if (!state.gmapsPolyline) {
+            state.gmapsPolyline = new maps.Polyline({
+              path: pathCoords,
+              geodesic: true,
+              strokeColor: '#38bdf8',
+              strokeOpacity: 0.95,
+              strokeWeight: 4,
+              map: state.gmapsMap,
+            });
+          } else {
+            state.gmapsPolyline.setPath(pathCoords);
+          }
+
+          if (!state.gmapsMarker) {
+            state.gmapsMarker = new maps.Marker({
+              position: { lat: curPt.lat, lng: curPt.lon },
+              map: state.gmapsMap,
+              title: `Sample #${focusIdx + 1}`,
+            });
+          } else {
+            state.gmapsMarker.setPosition({ lat: curPt.lat, lng: curPt.lon });
+          }
+
+          state.gmapsMap.panTo({ lat: curPt.lat, lng: curPt.lon });
+          dom.gmapsStatusNote.textContent = 'Google Maps JS API active';
+        } catch (err) {
+          dom.googleJsMapContainer.classList.add('hidden');
+          dom.googleFallbackCanvas.classList.remove('hidden');
+          dom.googleFallbackOverlay.classList.remove('hidden');
+          dom.gmapsStatusNote.textContent = 'Using fallback preview (' + err.message + ')';
+          renderGoogleFallbackCanvas();
+        }
+      }
+
+      function renderGoogleFallbackCanvas() {
+        const canvas = dom.googleFallbackCanvas;
+        const parent = dom.mapGoogleEl;
+        const dpr = window.devicePixelRatio || 1;
+        const w = parent.clientWidth;
+        const h = parent.clientHeight;
+        if (w <= 0 || h <= 0) return;
+
+        if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+        }
+
+        const ctx = canvas.getContext('2d');
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, w, h);
+
+        ctx.fillStyle = '#09111e';
+        ctx.fillRect(0, 0, w, h);
+
+        ctx.strokeStyle = 'rgba(30, 58, 95, 0.45)';
+        ctx.lineWidth = 1;
+        const step = 36;
+        for (let x = 0; x <= w; x += step) {
+          ctx.beginPath();
+          ctx.moveTo(x, 0);
+          ctx.lineTo(x, h);
+          ctx.stroke();
+        }
+        for (let y = 0; y <= h; y += step) {
+          ctx.beginPath();
+          ctx.moveTo(0, y);
+          ctx.lineTo(w, y);
+          ctx.stroke();
+        }
+
+        const pts = state.points;
+        if (!pts.length) {
+          ctx.restore();
+          return;
+        }
+
+        const lats = pts.map((p) => p.lat);
+        const lons = pts.map((p) => p.lon);
+        const minLat = Math.min(...lats);
+        const maxLat = Math.max(...lats);
+        const minLon = Math.min(...lons);
+        const maxLon = Math.max(...lons);
+        const latSpan = Math.max(1e-5, maxLat - minLat);
+        const lonSpan = Math.max(1e-5, maxLon - minLon);
+
+        const pad = 54;
+        const plotW = Math.max(20, w - pad * 2);
+        const plotH = Math.max(20, h - pad * 2 - 40);
+        const scale = Math.min(plotW / lonSpan, plotH / latSpan);
+
+        const toXY = (p) => ({
+          x: w / 2 + (p.lon - (minLon + maxLon) / 2) * scale,
+          y: h / 2 - 15 - (p.lat - (minLat + maxLat) / 2) * scale,
+        });
+
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3.5;
+        ctx.beginPath();
+        pts.forEach((p, i) => {
+          const xy = toXY(p);
+          if (i === 0) ctx.moveTo(xy.x, xy.y);
+          else ctx.lineTo(xy.x, xy.y);
+        });
+        ctx.stroke();
+
+        const startXY = toXY(pts[0]);
+        ctx.fillStyle = '#10b981';
+        ctx.beginPath();
+        ctx.arc(startXY.x, startXY.y, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        const endXY = toXY(pts[pts.length - 1]);
+        ctx.fillStyle = '#f43f5e';
+        ctx.beginPath();
+        ctx.arc(endXY.x, endXY.y, 6, 0, Math.PI * 2);
+        ctx.fill();
+
+        const focusIdx = state.hoverIndex >= 0 ? state.hoverIndex : state.activeIndex;
+        const curXY = toXY(pts[focusIdx] || pts[0]);
+        ctx.fillStyle = '#6366f1';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(curXY.x, curXY.y, 7.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.restore();
+      }
+
+      function selectMapProvider(provider) {
+        state.mapProvider = provider;
+        trackEvent('map_provider_selected', { provider });
+
+        document.querySelectorAll('.tile-btn').forEach((btn) => {
+          const active = btn.dataset.layer === provider;
+          if (provider === 'gmaps' && active) {
+            btn.className =
+              'tile-btn rounded-lg border border-emerald-400 bg-emerald-500/20 px-2.5 py-1 text-[11px] font-semibold text-emerald-200 transition';
+          } else if (active) {
+            btn.className =
+              'tile-btn rounded-lg border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 text-[11px] font-semibold text-sky-300 transition';
+          } else if (btn.dataset.layer === 'gmaps') {
+            btn.className =
+              'tile-btn rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-medium text-emerald-300 transition hover:border-emerald-400';
+          } else {
+            btn.className =
+              'tile-btn rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:border-slate-500';
+          }
+        });
+
+        if (provider === 'gmaps') {
+          dom.map2dEl.classList.add('hidden');
+          dom.tileFallbackNotice.classList.add('hidden');
+          dom.mapGoogleEl.classList.remove('hidden');
+          dom.googleMapsKeyBar.classList.remove('hidden');
+          dom.googleMapsKeyBar.classList.add('flex');
+          initOrUpdateGoogleMaps();
+        } else {
+          dom.mapGoogleEl.classList.add('hidden');
+          dom.googleMapsKeyBar.classList.add('hidden');
+          dom.googleMapsKeyBar.classList.remove('flex');
+          dom.map2dEl.classList.remove('hidden');
+          dom.tileFallbackNotice.classList.add('hidden');
+          applyLeafletTileLayer(provider, false);
+          if (leafletMap) {
+            setTimeout(() => leafletMap.invalidateSize(), 50);
+          }
+          updateLeafletVectors(false);
+        }
+      }
+
+      function openPointInGoogleMaps() {
+        const focusIdx = state.hoverIndex >= 0 ? state.hoverIndex : state.activeIndex;
+        const pt = state.points[focusIdx] || state.points[0];
+        if (!pt) {
+          showToast('No coordinates available to open in Google Maps.', 'error');
+          return;
+        }
+        trackEvent('open_external_google_maps', { sample_index: focusIdx });
+        const url = `https://www.google.com/maps?q=${pt.lat.toFixed(6)},${pt.lon.toFixed(6)}`;
+        window.open(url, '_blank', 'noopener,noreferrer');
+      }
+
+      // ==================== 3D EXTRUDED FLIGHT VIEW ====================
+
       function render3DView() {
         if (state.viewMode !== '3d') return;
         const canvas = dom.canvas3d;
@@ -1293,11 +1974,9 @@ ${gxCoordTags}
           return {
             sx: width * 0.5 + rx * scale * perspective,
             sy: height * 0.58 - py * scale * perspective,
-            depth: pz,
           };
         };
 
-        // Ground reference grid
         ctx.strokeStyle = 'rgba(51, 65, 85, 0.35)';
         ctx.lineWidth = 1;
         const gridStep = Math.max(5, Math.ceil((maxSpan * 1.4) / 6 / 5) * 5);
@@ -1318,7 +1997,8 @@ ${gxCoordTags}
           ctx.stroke();
         }
 
-        // Extruded curtain panels
+        const focusIdx = state.hoverIndex >= 0 ? state.hoverIndex : state.activeIndex;
+
         for (let i = 0; i < localPts.length - 1; i++) {
           const a = localPts[i];
           const b = localPts[i + 1];
@@ -1334,7 +2014,7 @@ ${gxCoordTags}
           ctx.lineTo(fA.sx, fA.sy);
           ctx.closePath();
 
-          ctx.fillStyle = i < state.activeIndex ? 'rgba(99, 102, 241, 0.24)' : 'rgba(56, 189, 248, 0.16)';
+          ctx.fillStyle = i < focusIdx ? 'rgba(99, 102, 241, 0.24)' : 'rgba(56, 189, 248, 0.16)';
           ctx.fill();
 
           ctx.strokeStyle = 'rgba(148, 163, 184, 0.32)';
@@ -1345,7 +2025,6 @@ ${gxCoordTags}
           ctx.stroke();
         }
 
-        // 2D ground shadow path (clampToGround)
         ctx.save();
         ctx.setLineDash([5, 5]);
         ctx.strokeStyle = '#f59e0b';
@@ -1359,7 +2038,6 @@ ${gxCoordTags}
         ctx.stroke();
         ctx.restore();
 
-        // 3D flight path (relativeToGround)
         ctx.strokeStyle = '#38bdf8';
         ctx.lineWidth = 3.2;
         ctx.beginPath();
@@ -1399,7 +2077,7 @@ ${gxCoordTags}
           drawPin3D(localPts[localPts.length - 1], '#f43f5e', 'Finish');
         }
 
-        const cur = localPts[state.activeIndex] || localPts[0];
+        const cur = localPts[focusIdx] || localPts[0];
         const curBase = project(cur.x, 0, cur.z);
         const curTop = project(cur.x, cur.y, cur.z);
 
@@ -1425,9 +2103,200 @@ ${gxCoordTags}
         ctx.restore();
       }
 
-      // Altitude Profile Chart
-      function renderProfileChart() {
-        const canvas = dom.profileCanvas;
+      // ==================== SYNCHRONIZED SENSOR GRAPHS & INSPECTOR ====================
+
+      function getVisibleIndexBounds() {
+        const len = state.points.length;
+        if (!len) return { startIdx: 0, endIdx: 0 };
+        if (!state.zoomRange) return { startIdx: 0, endIdx: len - 1 };
+        const startIdx = Math.max(0, Math.min(len - 1, state.zoomRange.startIdx));
+        const endIdx = Math.max(startIdx, Math.min(len - 1, state.zoomRange.endIdx));
+        return { startIdx, endIdx };
+      }
+
+      function renderSensorInspector() {
+        const idx = state.hoverIndex >= 0 ? state.hoverIndex : state.activeIndex;
+        const pt = state.points[idx] || state.points[0];
+        if (!pt) return;
+
+        const modeLabel = state.hoverIndex >= 0 ? 'Hovered' : 'Selected';
+        dom.sensorInspectorSubtitle.textContent = `${modeLabel} Sample #${idx + 1} of ${state.points.length} · ${pt.time}`;
+        dom.sensorFixBadge.textContent = `GPS Fix ${pt.gps_fix ?? 3}D · ${pt.sats_used ?? 0} Sats · HDOP ${Number(pt.hdop ?? 1).toFixed(2)}`;
+
+        const cards = [
+          { k: 'BMP280 Alt', v: `${Number(pt.bmp_altitude_m ?? pt.alt).toFixed(1)} m`, c: 'text-sky-300' },
+          { k: 'GPS Alt', v: `${Number(pt.gps_alt_m ?? pt.alt).toFixed(1)} m`, c: 'text-orange-300' },
+          { k: 'Speed', v: `${Number(pt.speed_kmh ?? 0).toFixed(1)} km/h`, c: 'text-emerald-300' },
+          { k: 'Roll / Pitch', v: `${Number(pt.roll_deg ?? 0).toFixed(1)}° / ${Number(pt.pitch_deg ?? 0).toFixed(1)}°`, c: 'text-rose-300' },
+          { k: 'Yaw / Course', v: `${Number(pt.yaw_deg ?? pt.course_deg ?? 0).toFixed(1)}°`, c: 'text-violet-300' },
+          { k: 'Accel (X,Y,Z)', v: `${Number(pt.ax_g ?? 0).toFixed(2)}, ${Number(pt.ay_g ?? 0).toFixed(2)}, ${Number(pt.az_g ?? 0).toFixed(2)}g`, c: 'text-amber-300' },
+          { k: 'Total G', v: `${Number(pt.g_total ?? 1).toFixed(2)} g`, c: 'text-yellow-300' },
+          { k: 'Gyro (X,Y,Z)', v: `${Number(pt.gx_dps ?? 0).toFixed(0)}, ${Number(pt.gy_dps ?? 0).toFixed(0)}, ${Number(pt.gz_dps ?? 0).toFixed(0)}°/s`, c: 'text-indigo-300' },
+          { k: 'Temp (MPU/BMP/DHT)', v: `${Number(pt.mpu_temp_c ?? 0).toFixed(1)} / ${Number(pt.bmp_temp_c ?? 0).toFixed(1)} / ${Number(pt.dht_temp_c ?? 0).toFixed(1)}°C`, c: 'text-teal-300' },
+          { k: 'Pressure / Hum', v: `${Number(pt.bmp_pressure_hpa ?? 0).toFixed(1)} hPa · ${Number(pt.dht_hum_pct ?? 0).toFixed(0)}%`, c: 'text-fuchsia-300' },
+        ];
+
+        dom.sensorInspectorGrid.innerHTML = cards
+          .map(
+            (item) => `
+            <div class="rounded-xl border border-slate-800/90 bg-slate-950/75 px-2.5 py-2">
+              <div class="text-[10px] uppercase tracking-wider text-slate-400">${item.k}</div>
+              <div class="mt-0.5 truncate font-mono text-xs font-semibold ${item.c}">${item.v}</div>
+            </div>
+          `
+          )
+          .join('');
+      }
+
+      function buildAllSensorGraphs() {
+        dom.sensorGraphsGrid.innerHTML = '';
+
+        GRAPH_DEFS.forEach((def) => {
+          const ui = state.graphUi[def.id];
+          const card = document.createElement('div');
+          card.className = 'rounded-xl border border-slate-800/90 bg-slate-950/75 p-3';
+
+          const header = document.createElement('div');
+          header.className = 'mb-2 flex flex-wrap items-center justify-between gap-1.5';
+
+          const titleWrap = document.createElement('div');
+          titleWrap.className = 'flex items-center gap-1.5';
+          titleWrap.innerHTML = `<span class="text-xs font-semibold text-slate-200">${escapeXml(def.title)}</span>${
+            def.unit ? `<span class="font-mono text-[10px] text-slate-400">(${escapeXml(def.unit)})</span>` : ''
+          }`;
+          header.appendChild(titleWrap);
+
+          const rightControls = document.createElement('div');
+          rightControls.className = 'flex flex-wrap items-center gap-1';
+
+          def.series.forEach((s) => {
+            const isOn = Boolean(ui.enabled[s.key]);
+            const chip = document.createElement('button');
+            chip.type = 'button';
+            chip.textContent = s.label;
+            chip.className = isOn
+              ? 'rounded-full border px-2 py-0.5 font-mono text-[10px] font-medium transition'
+              : 'rounded-full border border-slate-800 bg-slate-900 px-2 py-0.5 font-mono text-[10px] text-slate-500 opacity-60 transition';
+            if (isOn) {
+              chip.style.borderColor = s.color;
+              chip.style.backgroundColor = `${s.color}22`;
+              chip.style.color = '#f8fafc';
+            }
+            chip.addEventListener('click', () => {
+              ui.enabled[s.key] = !ui.enabled[s.key];
+              buildAllSensorGraphs();
+              renderAllSensorGraphs();
+            });
+            rightControls.appendChild(chip);
+          });
+
+          if (def.allowStartZero) {
+            const zeroBtn = document.createElement('button');
+            zeroBtn.type = 'button';
+            zeroBtn.textContent = ui.startZero ? 'start = 0: ON' : 'start = 0';
+            zeroBtn.className = ui.startZero
+              ? 'rounded-lg border border-sky-400/60 bg-sky-500/20 px-2 py-0.5 font-mono text-[10px] font-semibold text-sky-200 transition'
+              : 'rounded-lg border border-slate-700 bg-slate-900 px-2 py-0.5 font-mono text-[10px] text-slate-400 transition hover:text-white';
+            zeroBtn.addEventListener('click', () => {
+              ui.startZero = !ui.startZero;
+              buildAllSensorGraphs();
+              renderAllSensorGraphs();
+            });
+            rightControls.appendChild(zeroBtn);
+          }
+
+          header.appendChild(rightControls);
+          card.appendChild(header);
+
+          const canvas = document.createElement('canvas');
+          canvas.className = 'h-36 w-full cursor-crosshair rounded-lg bg-slate-900/70';
+          card.appendChild(canvas);
+          dom.sensorGraphsGrid.appendChild(card);
+
+          graphCanvasMap[def.id] = canvas;
+
+          const padLeft = 46;
+          const padRight = 10;
+
+          const fracFromClientX = (clientX) => {
+            const rect = canvas.getBoundingClientRect();
+            const plotW = Math.max(10, rect.width - padLeft - padRight);
+            return Math.max(0, Math.min(1, (clientX - rect.left - padLeft) / plotW));
+          };
+
+          const indexFromFrac = (frac) => {
+            const { startIdx, endIdx } = getVisibleIndexBounds();
+            if (endIdx <= startIdx) return startIdx;
+            return Math.round(startIdx + frac * (endIdx - startIdx));
+          };
+
+          canvas.addEventListener('pointerdown', (e) => {
+            canvas.setPointerCapture(e.pointerId);
+            const f = fracFromClientX(e.clientX);
+            ui.dragStartFrac = f;
+            ui.dragCurFrac = f;
+          });
+
+          canvas.addEventListener('pointermove', (e) => {
+            const f = fracFromClientX(e.clientX);
+            const idx = indexFromFrac(f);
+            if (ui.dragStartFrac !== null) {
+              ui.dragCurFrac = f;
+              renderAllSensorGraphs();
+            }
+            if (state.hoverIndex !== idx) {
+              state.hoverIndex = idx;
+              renderSensorInspector();
+              renderAllSensorGraphs();
+              updateLeafletVectors(false);
+              render3DView();
+              if (state.mapProvider === 'gmaps') {
+                initOrUpdateGoogleMaps();
+              }
+            }
+          });
+
+          const finishDrag = (e) => {
+            if (ui.dragStartFrac === null) return;
+            const startF = ui.dragStartFrac;
+            const endF = ui.dragCurFrac ?? startF;
+            ui.dragStartFrac = null;
+            ui.dragCurFrac = null;
+
+            const a = indexFromFrac(Math.min(startF, endF));
+            const b = indexFromFrac(Math.max(startF, endF));
+            if (b > a) {
+              state.zoomRange = { startIdx: a, endIdx: b };
+              refreshAll();
+            } else {
+              stopPlayback();
+              setActiveIndex(indexFromFrac(fracFromClientX(e.clientX)));
+            }
+          };
+
+          canvas.addEventListener('pointerup', finishDrag);
+          canvas.addEventListener('pointercancel', finishDrag);
+
+          canvas.addEventListener('pointerleave', () => {
+            if (state.hoverIndex !== -1) {
+              state.hoverIndex = -1;
+              renderSensorInspector();
+              renderAllSensorGraphs();
+              updateLeafletVectors(false);
+              render3DView();
+            }
+          });
+
+          canvas.addEventListener('dblclick', () => {
+            state.zoomRange = null;
+            refreshAll();
+          });
+        });
+      }
+
+      function renderSingleGraph(def) {
+        const canvas = graphCanvasMap[def.id];
+        if (!canvas) return;
         const dpr = window.devicePixelRatio || 1;
         const w = canvas.clientWidth;
         const h = canvas.clientHeight;
@@ -1444,30 +2313,72 @@ ${gxCoordTags}
         ctx.clearRect(0, 0, w, h);
 
         const pts = state.points;
-        if (!pts.length) {
+        const { startIdx, endIdx } = getVisibleIndexBounds();
+        if (!pts.length || endIdx < startIdx) {
           ctx.restore();
           return;
         }
 
-        const pad = { top: 14, right: 16, bottom: 24, left: 40 };
+        const ui = state.graphUi[def.id];
+        const activeSeries = def.series.filter((s) => ui.enabled[s.key]);
+        if (!activeSeries.length) {
+          ctx.fillStyle = '#64748b';
+          ctx.font = '11px Inter, sans-serif';
+          ctx.textAlign = 'center';
+          ctx.fillText('All series hidden — click a legend chip to display', w / 2, h / 2);
+          ctx.restore();
+          return;
+        }
+
+        const pad = { top: 10, right: 10, bottom: 18, left: 46 };
         const plotW = Math.max(10, w - pad.left - pad.right);
         const plotH = Math.max(10, h - pad.top - pad.bottom);
 
-        const alts = pts.map((p) => p.alt + state.terrainOffset);
-        const minA = Math.min(0, ...alts);
-        const maxA = Math.max(5, ...alts);
-        const spanA = Math.max(1, maxA - minA);
+        const seriesValues = activeSeries.map((s) => {
+          const firstVal = Number(pts[startIdx]?.[s.key] ?? 0);
+          const offset = ui.startZero && Number.isFinite(firstVal) ? firstVal : 0;
+          const vals = [];
+          for (let i = startIdx; i <= endIdx; i++) {
+            const raw = Number(pts[i]?.[s.key]);
+            vals.push(Number.isFinite(raw) ? raw - offset : NaN);
+          }
+          return { defSeries: s, vals };
+        });
 
-        const getX = (i) =>
-          pts.length === 1 ? pad.left + plotW / 2 : pad.left + (i / (pts.length - 1)) * plotW;
-        const getY = (val) => pad.top + plotH - ((val - minA) / spanA) * plotH;
+        let minV = Infinity;
+        let maxV = -Infinity;
+        seriesValues.forEach((sv) => {
+          sv.vals.forEach((v) => {
+            if (Number.isFinite(v)) {
+              if (v < minV) minV = v;
+              if (v > maxV) maxV = v;
+            }
+          });
+        });
+
+        if (!Number.isFinite(minV) || !Number.isFinite(maxV)) {
+          minV = 0;
+          maxV = 1;
+        }
+        if (Math.abs(maxV - minV) < 1e-6) {
+          minV -= 1;
+          maxV += 1;
+        }
+        const padV = (maxV - minV) * 0.08;
+        minV -= padV;
+        maxV += padV;
+
+        const spanCount = Math.max(1, endIdx - startIdx);
+        const xForIndex = (idx) =>
+          spanCount === 0 ? pad.left + plotW / 2 : pad.left + ((idx - startIdx) / spanCount) * plotW;
+        const yForVal = (val) => pad.top + plotH - ((val - minV) / (maxV - minV)) * plotH;
 
         ctx.font = '10px "JetBrains Mono", monospace';
         ctx.textAlign = 'right';
         ctx.textBaseline = 'middle';
-        for (let t = 0; t <= 3; t++) {
-          const v = minA + (spanA * t) / 3;
-          const y = getY(v);
+        for (let t = 0; t <= 2; t++) {
+          const val = minV + ((maxV - minV) * t) / 2;
+          const y = yForVal(val);
           ctx.strokeStyle = 'rgba(51, 65, 85, 0.45)';
           ctx.lineWidth = 1;
           ctx.beginPath();
@@ -1476,87 +2387,94 @@ ${gxCoordTags}
           ctx.stroke();
 
           ctx.fillStyle = '#64748b';
-          ctx.fillText(`${v.toFixed(0)}m`, pad.left - 6, y);
+          ctx.fillText(val.toFixed(1), pad.left - 5, y);
         }
 
-        const offY = getY(state.terrainOffset);
-        ctx.save();
-        ctx.setLineDash([4, 4]);
-        ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
-        ctx.beginPath();
-        ctx.moveTo(pad.left, offY);
-        ctx.lineTo(w - pad.right, offY);
-        ctx.stroke();
-        ctx.restore();
-
-        const grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + plotH);
-        grad.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
-        grad.addColorStop(1, 'rgba(56, 189, 248, 0.02)');
-
-        ctx.beginPath();
-        pts.forEach((p, i) => {
-          const x = getX(i);
-          const y = getY(p.alt + state.terrainOffset);
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
+        seriesValues.forEach((sv) => {
+          ctx.strokeStyle = sv.defSeries.color;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          let penDown = false;
+          sv.vals.forEach((v, k) => {
+            if (!Number.isFinite(v)) {
+              penDown = false;
+              return;
+            }
+            const x = xForIndex(startIdx + k);
+            const y = yForVal(v);
+            if (!penDown) {
+              ctx.moveTo(x, y);
+              penDown = true;
+            } else {
+              ctx.lineTo(x, y);
+            }
+          });
+          ctx.stroke();
         });
-        ctx.lineTo(getX(pts.length - 1), pad.top + plotH);
-        ctx.lineTo(getX(0), pad.top + plotH);
-        ctx.closePath();
-        ctx.fillStyle = grad;
-        ctx.fill();
 
-        ctx.strokeStyle = '#38bdf8';
-        ctx.lineWidth = 2.2;
-        ctx.beginPath();
-        pts.forEach((p, i) => {
-          const x = getX(i);
-          const y = getY(p.alt + state.terrainOffset);
-          if (i === 0) ctx.moveTo(x, y);
-          else ctx.lineTo(x, y);
-        });
-        ctx.stroke();
+        if (ui.dragStartFrac !== null && ui.dragCurFrac !== null) {
+          const x0 = pad.left + Math.min(ui.dragStartFrac, ui.dragCurFrac) * plotW;
+          const x1 = pad.left + Math.max(ui.dragStartFrac, ui.dragCurFrac) * plotW;
+          ctx.fillStyle = 'rgba(56, 189, 248, 0.2)';
+          ctx.fillRect(x0, pad.top, Math.max(2, x1 - x0), plotH);
+        }
 
-        const curPt = pts[state.activeIndex] || pts[0];
-        const curX = getX(state.activeIndex);
-        const curY = getY(curPt.alt + state.terrainOffset);
+        const markIdx = state.hoverIndex >= 0 ? state.hoverIndex : state.activeIndex;
+        if (markIdx >= startIdx && markIdx <= endIdx) {
+          const mx = xForIndex(markIdx);
+          ctx.strokeStyle = state.hoverIndex >= 0 ? 'rgba(248, 250, 252, 0.65)' : 'rgba(99, 102, 241, 0.65)';
+          ctx.lineWidth = 1.2;
+          ctx.beginPath();
+          ctx.moveTo(mx, pad.top);
+          ctx.lineTo(mx, pad.top + plotH);
+          ctx.stroke();
 
-        ctx.strokeStyle = 'rgba(129, 140, 248, 0.5)';
-        ctx.lineWidth = 1;
-        ctx.beginPath();
-        ctx.moveTo(curX, pad.top);
-        ctx.lineTo(curX, pad.top + plotH);
-        ctx.stroke();
-
-        ctx.fillStyle = '#6366f1';
-        ctx.strokeStyle = '#ffffff';
-        ctx.lineWidth = 2;
-        ctx.beginPath();
-        ctx.arc(curX, curY, 5.5, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.stroke();
+          seriesValues.forEach((sv) => {
+            const v = sv.vals[markIdx - startIdx];
+            if (Number.isFinite(v)) {
+              ctx.fillStyle = sv.defSeries.color;
+              ctx.strokeStyle = '#0f172a';
+              ctx.lineWidth = 1.5;
+              ctx.beginPath();
+              ctx.arc(mx, yForVal(v), 4, 0, Math.PI * 2);
+              ctx.fill();
+              ctx.stroke();
+            }
+          });
+        }
 
         ctx.fillStyle = '#64748b';
         ctx.textAlign = 'left';
         ctx.textBaseline = 'top';
-        ctx.fillText(pts[0].time.slice(11, 19) + 'Z', pad.left, pad.top + plotH + 6);
+        ctx.fillText((pts[startIdx]?.time || '').slice(11, 19), pad.left, pad.top + plotH + 4);
         ctx.textAlign = 'right';
-        ctx.fillText(pts[pts.length - 1].time.slice(11, 19) + 'Z', w - pad.right, pad.top + plotH + 6);
+        ctx.fillText((pts[endIdx]?.time || '').slice(11, 19), w - pad.right, pad.top + plotH + 4);
 
         ctx.restore();
       }
 
-      // Refresh KPIs, waypoint table, scrubber, and KML preview
+      function renderAllSensorGraphs() {
+        GRAPH_DEFS.forEach((def) => renderSingleGraph(def));
+      }
+
+      // ==================== REFRESH ALL VIEWS ====================
+
       function refreshAll() {
         const pts = state.points;
         const metrics = computeMetrics(pts);
+        const { startIdx, endIdx } = getVisibleIndexBounds();
+
+        dom.zoomStatusBadge.textContent =
+          state.zoomRange && (startIdx > 0 || endIdx < pts.length - 1)
+            ? `Zoomed: #${startIdx + 1}–#${endIdx + 1} of ${pts.length}`
+            : `Full range (${pts.length} samples)`;
 
         dom.statPathLen.textContent = formatDistance(metrics.path3dLength);
         dom.statFarthest.textContent = formatDistance(metrics.farthestDist);
         dom.statFarthestPt.textContent = `Pt #${metrics.farthestIndex + 1} · ground ${formatDistance(metrics.groundLength)}`;
         dom.statFinishDist.textContent = formatDistance(metrics.finishDist);
         dom.statAltRange.textContent = `${metrics.minAlt.toFixed(1)}–${metrics.maxAlt.toFixed(1)} m`;
-        dom.statPoints.textContent = String(pts.length);
+        dom.statPoints.textContent = `${pts.length} / ${pts.length}`;
         dom.statDuration.textContent = `2026-12-11 · ${metrics.durationSec}s`;
 
         const activePt = pts[state.activeIndex] || pts[0];
@@ -1564,7 +2482,7 @@ ${gxCoordTags}
           const relAlt = (activePt.alt + state.terrainOffset).toFixed(1);
           dom.statActiveAlt.textContent = `${relAlt} m rel`;
           dom.statActiveTime.textContent = `#${state.activeIndex + 1} · ${activePt.time}`;
-          dom.scrubberReadout.textContent = `Point ${state.activeIndex + 1} / ${pts.length} · ${activePt.time.slice(11, 19)}Z`;
+          dom.scrubberReadout.textContent = `Sample ${state.activeIndex + 1} / ${pts.length} · ${activePt.time.slice(11, 19)}Z`;
         }
 
         dom.timeSlider.max = Math.max(0, pts.length - 1);
@@ -1581,19 +2499,22 @@ ${gxCoordTags}
               <tr data-row-idx="${idx}" class="${rowClass}">
                 <td class="px-2.5 py-1.5 font-semibold">${idx + 1}</td>
                 <td class="px-2.5 py-1.5">${p.lon.toFixed(5)}, ${p.lat.toFixed(5)}</td>
-                <td class="px-2.5 py-1.5 text-right text-emerald-300">${(p.alt + state.terrainOffset).toFixed(1)}</td>
+                <td class="px-2.5 py-1.5 text-right text-emerald-300">${Number(p.bmp_altitude_m ?? p.alt).toFixed(1)}</td>
                 <td class="px-2.5 py-1.5 text-right text-slate-400">${p.time.slice(11, 19)}</td>
               </tr>
             `;
           })
           .join('');
 
-        const kmlString = buildKmlString(pts, metrics, state.docName, state.terrainOffset);
-        dom.kmlPreviewCode.textContent = kmlString;
+        dom.kmlPreviewCode.textContent = buildKmlString(pts, metrics, state.docName, state.terrainOffset);
 
-        updateMapVectors(false);
+        renderSensorInspector();
+        renderAllSensorGraphs();
+        updateLeafletVectors(false);
+        if (state.mapProvider === 'gmaps') {
+          initOrUpdateGoogleMaps();
+        }
         render3DView();
-        renderProfileChart();
       }
 
       function triggerKmlDownload() {
@@ -1615,13 +2536,19 @@ ${gxCoordTags}
           document.body.removeChild(link);
           setTimeout(() => URL.revokeObjectURL(url), 1200);
 
+          trackEvent('export_kml', {
+            filename,
+            points_count: state.points.length,
+            terrain_offset_m: state.terrainOffset,
+          });
           showToast(`Downloaded ${filename} (${state.points.length} waypoints, relativeToGround).`, 'success');
         } catch (err) {
           showToast('Failed to generate KML file: ' + err.message, 'error');
         }
       }
 
-      // Parse imported CSV, GPX, JSON, or KML log files
+      // ==================== FILE IMPORT (CSV, GPX, JSON, KML) ====================
+
       function parseImportedFlightLog(text, fileName) {
         const lower = (fileName || '').toLowerCase();
         const parsed = [];
@@ -1630,15 +2557,20 @@ ${gxCoordTags}
           const data = JSON.parse(text);
           const arr = Array.isArray(data) ? data : data.points || data.coordinates || [];
           arr.forEach((item, i) => {
-            const lon = Number(item.lon ?? item.lng ?? item.longitude ?? item[0]);
-            const lat = Number(item.lat ?? item.latitude ?? item[1]);
-            const alt = Number(item.alt ?? item.altitude ?? item.agl ?? item[2] ?? 5);
-            const time = item.time || item.timestamp || new Date(Date.parse('2026-12-11T08:15:00Z') + i * 10000).toISOString();
+            const lon = Number(item.lon ?? item.lon_deg ?? item.lng ?? item.longitude ?? item[0]);
+            const lat = Number(item.lat ?? item.lat_deg ?? item.latitude ?? item[1]);
+            const alt = Number(item.alt ?? item.bmp_altitude_m ?? item.gps_alt_m ?? item.altitude ?? item[2] ?? 5);
             if (Number.isFinite(lat) && Number.isFinite(lon)) {
-              parsed.push({ lon, lat, alt: Number.isFinite(alt) ? alt : 5, time });
+              parsed.push({
+                ...item,
+                lon,
+                lat,
+                alt: Number.isFinite(alt) ? alt : 5,
+                time: item.time || item.timestamp || new Date(Date.parse('2026-12-11T08:15:00Z') + i * 3000).toISOString(),
+              });
             }
           });
-          if (parsed.length) return parsed;
+          if (parsed.length) return normalizeDataset(parsed);
         }
 
         if (text.includes('<kml') || text.includes('<gpx') || text.includes('gx:coord') || text.includes('<trkpt')) {
@@ -1653,11 +2585,11 @@ ${gxCoordTags}
                   lon: parts[0],
                   lat: parts[1],
                   alt: Number.isFinite(parts[2]) ? parts[2] : 5,
-                  time: whens[i]?.textContent?.trim() || new Date(Date.parse('2026-12-11T08:15:00Z') + i * 10000).toISOString(),
+                  time: whens[i]?.textContent?.trim() || new Date(Date.parse('2026-12-11T08:15:00Z') + i * 3000).toISOString(),
                 });
               }
             });
-            if (parsed.length) return parsed;
+            if (parsed.length) return normalizeDataset(parsed);
           }
 
           const trkpts = Array.from(doc.getElementsByTagName('trkpt'));
@@ -1673,11 +2605,11 @@ ${gxCoordTags}
                   lon,
                   lat,
                   alt: Number.isFinite(alt) ? alt : 5,
-                  time: timeEl?.textContent?.trim() || new Date(Date.parse('2026-12-11T08:15:00Z') + i * 10000).toISOString(),
+                  time: timeEl?.textContent?.trim() || new Date(Date.parse('2026-12-11T08:15:00Z') + i * 3000).toISOString(),
                 });
               }
             });
-            if (parsed.length) return parsed;
+            if (parsed.length) return normalizeDataset(parsed);
           }
         }
 
@@ -1685,6 +2617,38 @@ ${gxCoordTags}
           .split(/\r?\n/)
           .map((l) => l.trim())
           .filter((l) => l && !l.startsWith('#'));
+
+        if (!lines.length) return [];
+
+        const firstCols = lines[0].split(',').map((c) => c.trim().toLowerCase());
+        const hasHeader = firstCols.includes('lat_deg') || firstCols.includes('lon_deg') || firstCols.includes('latitude');
+
+        if (hasHeader) {
+          for (let i = 1; i < lines.length; i++) {
+            const cols = lines[i].split(',').map((c) => c.trim());
+            const rec = {};
+            firstCols.forEach((colName, idx) => {
+              const rawVal = cols[idx];
+              if (rawVal !== undefined && rawVal !== '') {
+                const num = Number(rawVal);
+                rec[colName] = Number.isFinite(num) ? num : rawVal;
+              }
+            });
+            const lat = Number(rec.lat_deg ?? rec.latitude ?? rec.lat);
+            const lon = Number(rec.lon_deg ?? rec.longitude ?? rec.lon);
+            if (Number.isFinite(lat) && Number.isFinite(lon)) {
+              const alt = Number(rec.bmp_altitude_m ?? rec.gps_alt_m ?? rec.alt ?? 5);
+              parsed.push({
+                ...rec,
+                lat,
+                lon,
+                alt: Number.isFinite(alt) ? alt : 5,
+                time: rec.utc_time || rec.timestamp || new Date(Date.parse('2026-12-11T08:15:00Z') + i * 3000).toISOString(),
+              });
+            }
+          }
+          return normalizeDataset(parsed);
+        }
 
         lines.forEach((line, i) => {
           const cols = line.split(/[,\t;]+/).map((c) => c.trim());
@@ -1700,14 +2664,14 @@ ${gxCoordTags}
             lat = c1;
           }
           const alt = cols.length > 2 && Number.isFinite(Number(cols[2])) ? Number(cols[2]) : 5;
-          const time = cols[3] || new Date(Date.parse('2026-12-11T08:15:00Z') + i * 10000).toISOString();
+          const time = cols[3] || new Date(Date.parse('2026-12-11T08:15:00Z') + i * 3000).toISOString();
           parsed.push({ lon, lat, alt, time });
         });
 
-        return parsed;
+        return normalizeDataset(parsed);
       }
 
-      // ==================== WEB SERIAL USB INTEGRATION ====================
+      // ==================== WEB SERIAL API INTEGRATION ====================
 
       function updateSerialUi(status, detailMsg, lastLineText) {
         const hasPort = Boolean(state.serialPort);
@@ -1744,7 +2708,6 @@ ${gxCoordTags}
         }
       }
 
-      // Convert NMEA ddmm.mmmm / dddmm.mmmm to signed decimal degrees
       function nmeaCoordToDeg(raw, hemi) {
         if (!raw || !hemi) return NaN;
         const val = parseFloat(raw);
@@ -1756,30 +2719,30 @@ ${gxCoordTags}
         return Number.isFinite(dec) ? dec : NaN;
       }
 
-      // Parse incoming serial line: CSV row, NMEA $GGA/$RMC sentence, or JSON telemetry object
       function parseSerialLine(line) {
         const trimmed = String(line || '').trim();
         if (!trimmed) return null;
         const nowIso = new Date().toISOString();
 
-        // 1. JSON telemetry object
         if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
           try {
             const obj = JSON.parse(trimmed);
-            const lat = Number(obj.lat ?? obj.latitude);
-            const lon = Number(obj.lon ?? obj.lng ?? obj.longitude);
-            const alt = Number(obj.alt ?? obj.altitude ?? obj.agl ?? 0);
-            const time = obj.time || obj.timestamp || nowIso;
+            const lat = Number(obj.lat ?? obj.lat_deg ?? obj.latitude);
+            const lon = Number(obj.lon ?? obj.lon_deg ?? obj.lng ?? obj.longitude);
+            const alt = Number(obj.alt ?? obj.bmp_altitude_m ?? obj.gps_alt_m ?? obj.altitude ?? 0);
             if (Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
-              return { lon, lat, alt: Number.isFinite(alt) ? alt : 0, time };
+              return {
+                ...obj,
+                lat,
+                lon,
+                alt: Number.isFinite(alt) ? alt : 0,
+                time: obj.time || obj.timestamp || nowIso,
+              };
             }
-          } catch (_) {
-            // Ignore partial/malformed JSON
-          }
+          } catch (_) {}
           return null;
         }
 
-        // 2. NMEA 0183 ($GPGGA / $GNGGA and $GPRMC / $GNRMC)
         if (trimmed.startsWith('$')) {
           const starIdx = trimmed.indexOf('*');
           const body = starIdx >= 0 ? trimmed.slice(0, starIdx) : trimmed;
@@ -1790,22 +2753,40 @@ ${gxCoordTags}
             const lat = nmeaCoordToDeg(fields[2], fields[3]);
             const lon = nmeaCoordToDeg(fields[4], fields[5]);
             const fix = parseInt(fields[6], 10);
+            const sats = parseInt(fields[7], 10);
+            const hdop = parseFloat(fields[8]);
             const alt = parseFloat(fields[9]);
             if (Number.isFinite(lat) && Number.isFinite(lon) && (!Number.isFinite(fix) || fix > 0)) {
-              return { lon, lat, alt: Number.isFinite(alt) ? alt : 0, time: nowIso };
+              return {
+                lat,
+                lon,
+                alt: Number.isFinite(alt) ? alt : 0,
+                gps_alt_m: Number.isFinite(alt) ? alt : 0,
+                sats_used: Number.isFinite(sats) ? sats : undefined,
+                hdop: Number.isFinite(hdop) ? hdop : undefined,
+                time: nowIso,
+              };
             }
           } else if (type.endsWith('RMC') && fields.length >= 7) {
             const status = (fields[2] || '').toUpperCase();
             const lat = nmeaCoordToDeg(fields[3], fields[4]);
             const lon = nmeaCoordToDeg(fields[5], fields[6]);
+            const knots = parseFloat(fields[7]);
+            const course = parseFloat(fields[8]);
             if (status === 'A' && Number.isFinite(lat) && Number.isFinite(lon)) {
-              return { lon, lat, alt: 0, time: nowIso };
+              return {
+                lat,
+                lon,
+                alt: 0,
+                speed_kmh: Number.isFinite(knots) ? Number((knots * 1.852).toFixed(1)) : undefined,
+                course_deg: Number.isFinite(course) ? course : undefined,
+                time: nowIso,
+              };
             }
           }
           return null;
         }
 
-        // 3. CSV / delimited telemetry line: lat,lon,alt[,timestamp]
         const cols = trimmed.split(/[,\t;]+/).map((c) => c.trim());
         if (cols.length >= 2) {
           const lat = Number(cols[0]);
@@ -1813,31 +2794,31 @@ ${gxCoordTags}
           if (Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
             const alt = cols.length >= 3 && Number.isFinite(Number(cols[2])) ? Number(cols[2]) : 0;
             const time = cols[3] && cols[3].length >= 8 ? cols[3] : nowIso;
-            return { lon, lat, alt, time };
+            return { lat, lon, alt, time };
           }
         }
 
         return null;
       }
 
-      // Append live telemetry point from serial stream and update map/3D/scrubber/KML
-      function ingestLiveSerialPoint(fix, rawLine) {
+      function ingestLiveSerialPoint(rawFix, rawLine) {
+        const prev = state.serialLiveCount === 0 ? null : state.points[state.points.length - 1] || null;
+        const normalized = normalizeSample(rawFix, state.points.length, prev);
+
         if (state.serialLiveCount === 0) {
-          // Replace startup sample track with real incoming live stream on first live point
-          state.points = [fix];
+          state.points = [normalized];
         } else {
-          state.points.push(fix);
+          state.points.push(normalized);
         }
         state.serialLiveCount += 1;
         state.activeIndex = state.points.length - 1;
         refreshAll();
-        if (map) {
-          map.panTo([fix.lat, fix.lon], { animate: true, duration: 0.25 });
+        if (leafletMap && state.mapProvider !== 'gmaps') {
+          leafletMap.panTo([normalized.lat, normalized.lon], { animate: true, duration: 0.25 });
         }
-        updateSerialUi('connected', `Streaming live telemetry (${state.points.length} total fixes)`, rawLine);
+        updateSerialUi('connected', `Streaming live telemetry (${state.points.length} samples)`, rawLine);
       }
 
-      // Stop any active stream reader cleanly
       async function stopLiveStreamReader() {
         state.serialStreamActive = false;
         if (state.serialAbortController) {
@@ -1849,7 +2830,6 @@ ${gxCoordTags}
         await sleep(60);
       }
 
-      // Background live line stream loop on the currently opened port
       async function startLiveStreamLoop(port) {
         if (!port || !port.readable || state.serialStreamActive) return;
         state.serialStreamActive = true;
@@ -1875,7 +2855,7 @@ ${gxCoordTags}
                 if (fix) {
                   ingestLiveSerialPoint(fix, line);
                 } else {
-                  updateSerialUi('connected', 'Connected · Reading serial lines', line);
+                  updateSerialUi('connected', 'Connected · Reading serial stream', line);
                 }
               }
             }
@@ -1897,7 +2877,6 @@ ${gxCoordTags}
         }
       }
 
-      // Immediately call navigator.serial.requestPort(...) and open the selected port
       async function connectUsbSerialPort() {
         if (!('serial' in navigator)) {
           const msg = 'Web Serial (navigator.serial) is not available in this browser. Use Chrome or Edge over http://localhost or https://.';
@@ -1915,7 +2894,6 @@ ${gxCoordTags}
             await disconnectUsbSerialPort();
           }
 
-          // Pass filters ONLY when "Filter Pico 0x2E8A only" is checked; otherwise pass no filters so all USB/COM ports appear
           const requestOptions = dom.filterPicoVendorChk.checked
             ? { filters: [{ usbVendorId: 0x2e8a }] }
             : undefined;
@@ -1932,6 +2910,10 @@ ${gxCoordTags}
           state.serialLineBuffer = '';
           state.serialBusy = false;
 
+          trackEvent('serial_port_connected', {
+            baud_rate: baudRate,
+            pico_filter_only: dom.filterPicoVendorChk.checked,
+          });
           updateSerialUi('connected', `Connected @ ${baudRate} baud · Listening for CSV, NMEA, or JSON telemetry`, `Port open @ ${baudRate} baud`);
           showToast(`Connected to USB serial port @ ${baudRate} baud.`, 'success');
 
@@ -1958,6 +2940,7 @@ ${gxCoordTags}
             } catch (_) {}
             state.serialPort = null;
           }
+          trackEvent('serial_port_disconnected', { live_fixes: state.serialLiveCount });
           updateSerialUi('idle', 'Disconnected from USB serial port.');
           showToast('Disconnected from USB serial port.', 'info');
         } catch (err) {
@@ -1999,6 +2982,8 @@ ${gxCoordTags}
             } catch (_) {}
           }
 
+          trackEvent('serial_ctrl_c_sent', { temporary_port: openedTemporary });
+
           if (openedTemporary) {
             try {
               await targetPort.close();
@@ -2017,7 +3002,6 @@ ${gxCoordTags}
         }
       }
 
-      // MicroPython raw REPL CSV download on an open port
       async function downloadPicoCsvViaRawRepl() {
         if (!state.serialPort || !state.serialPort.readable || !state.serialPort.writable) {
           showToast('Connect a USB serial port first.', 'error');
@@ -2191,17 +3175,21 @@ ${gxCoordTags}
             throw new Error('Downloaded CSV contained no valid GPS coordinates.');
           }
 
+          state.zoomRange = null;
           state.points = importedPts;
           state.activeIndex = 0;
           refreshAll();
-          updateMapVectors(true);
+          updateLeafletVectors(true);
 
-          // Restart Pico so logging resumes cleanly
           await send('\x03\x03');
           await sleep(100);
           await send('import machine; machine.reset()\n\x04');
           await sleep(250);
 
+          trackEvent('raw_repl_csv_downloaded', {
+            bytes: csvBody.length,
+            points_count: importedPts.length,
+          });
           showToast(`Downloaded ${importedPts.length} flight fixes from Pico via raw REPL.`, 'success');
           updateSerialUi('idle', `Downloaded ${importedPts.length} fixes; Pico rebooted.`);
         } catch (err) {
@@ -2263,7 +3251,6 @@ ${gxCoordTags}
       }
 
       function bindEvents() {
-        // Web Serial controls
         dom.connectSerialBtn.addEventListener('click', connectUsbSerialPort);
         dom.disconnectSerialBtn.addEventListener('click', disconnectUsbSerialPort);
         dom.ctrlCBtn.addEventListener('click', sendCtrlCInterrupt);
@@ -2278,43 +3265,76 @@ ${gxCoordTags}
           }
         });
 
-        // 2D / 3D mode switch
         dom.mode2dBtn.addEventListener('click', () => {
           state.viewMode = '2d';
+          trackEvent('view_mode_changed', { mode: '2d' });
           dom.mode2dBtn.className =
             'flex items-center gap-1.5 rounded-lg bg-sky-500/20 px-3 py-1.5 text-xs font-semibold text-sky-300 ring-1 ring-sky-500/40 transition';
           dom.mode3dBtn.className =
             'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-400 transition hover:text-slate-200';
-          dom.map2dEl.classList.remove('hidden');
           dom.view3dEl.classList.add('hidden');
-          dom.mapLayerControls.classList.remove('hidden');
           dom.view3dControls.classList.add('hidden');
-          if (map) {
-            setTimeout(() => map.invalidateSize(), 60);
-          }
+          dom.mapLayerControls.classList.remove('hidden');
+          selectMapProvider(state.mapProvider);
         });
 
         dom.mode3dBtn.addEventListener('click', () => {
           state.viewMode = '3d';
+          trackEvent('view_mode_changed', { mode: '3d' });
           dom.mode3dBtn.className =
             'flex items-center gap-1.5 rounded-lg bg-indigo-500/20 px-3 py-1.5 text-xs font-semibold text-indigo-300 ring-1 ring-indigo-500/40 transition';
           dom.mode2dBtn.className =
             'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-400 transition hover:text-slate-200';
-          dom.view3dEl.classList.remove('hidden');
           dom.map2dEl.classList.add('hidden');
+          dom.mapGoogleEl.classList.add('hidden');
+          dom.googleMapsKeyBar.classList.add('hidden');
+          dom.googleMapsKeyBar.classList.remove('flex');
           dom.mapLayerControls.classList.add('hidden');
+          dom.view3dEl.classList.remove('hidden');
           dom.view3dControls.classList.remove('hidden');
           render3DView();
         });
 
         document.querySelectorAll('.tile-btn').forEach((btn) => {
           btn.addEventListener('click', () => {
-            dom.tileFallbackNotice.classList.add('hidden');
-            setMapTileLayer(btn.dataset.layer, false);
+            selectMapProvider(btn.dataset.layer);
           });
         });
 
-        // Timeline scrubber & speed
+        dom.openExternalGmapsBtn.addEventListener('click', openPointInGoogleMaps);
+
+        dom.applyGmapsKeyBtn.addEventListener('click', () => {
+          const val = (dom.googleMapsApiKeyInput.value || '').trim();
+          state.gmapsApiKey = val;
+          try {
+            if (val) localStorage.setItem(GMAPS_KEY_STORAGE, val);
+            else localStorage.removeItem(GMAPS_KEY_STORAGE);
+          } catch (_) {}
+          state.gmapsMap = null;
+          state.gmapsPolyline = null;
+          state.gmapsMarker = null;
+          initOrUpdateGoogleMaps();
+          showToast(val ? 'Saved Google Maps API key & loading JS API.' : 'Cleared Google Maps API key.', 'info');
+        });
+
+        dom.clearGmapsKeyBtn.addEventListener('click', () => {
+          dom.googleMapsApiKeyInput.value = '';
+          state.gmapsApiKey = '';
+          state.gmapsMap = null;
+          state.gmapsPolyline = null;
+          state.gmapsMarker = null;
+          try {
+            localStorage.removeItem(GMAPS_KEY_STORAGE);
+          } catch (_) {}
+          initOrUpdateGoogleMaps();
+          showToast('Cleared Google Maps API key.', 'info');
+        });
+
+        dom.resetAllZoomBtn.addEventListener('click', () => {
+          state.zoomRange = null;
+          refreshAll();
+        });
+
         dom.timeSlider.addEventListener('input', (e) => {
           stopPlayback();
           setActiveIndex(Number(e.target.value));
@@ -2338,7 +3358,6 @@ ${gxCoordTags}
           });
         });
 
-        // KML parameters
         dom.docNameInput.addEventListener('input', (e) => {
           state.docName = e.target.value;
           refreshAll();
@@ -2350,7 +3369,6 @@ ${gxCoordTags}
           refreshAll();
         });
 
-        // 3D exaggeration & orbit camera
         dom.exagSlider.addEventListener('input', (e) => {
           state.zScale = parseFloat(e.target.value) || 2.5;
           dom.exagValue.textContent = `${state.zScale.toFixed(1)}x`;
@@ -2402,18 +3420,6 @@ ${gxCoordTags}
           { passive: false }
         );
 
-        // Profile chart & waypoint table selection
-        dom.profileCanvas.addEventListener('click', (e) => {
-          if (state.points.length <= 1) return;
-          const rect = dom.profileCanvas.getBoundingClientRect();
-          const padLeft = 40;
-          const padRight = 16;
-          const plotW = Math.max(10, rect.width - padLeft - padRight);
-          const relX = Math.max(0, Math.min(1, (e.clientX - rect.left - padLeft) / plotW));
-          stopPlayback();
-          setActiveIndex(Math.round(relX * (state.points.length - 1)));
-        });
-
         dom.waypointTableBody.addEventListener('click', (e) => {
           const tr = e.target.closest('tr[data-row-idx]');
           if (!tr) return;
@@ -2421,7 +3427,6 @@ ${gxCoordTags}
           setActiveIndex(Number(tr.dataset.rowIdx));
         });
 
-        // KML download & copy
         dom.downloadKmlBtn.addEventListener('click', triggerKmlDownload);
 
         dom.copyKmlBtn.addEventListener('click', () => {
@@ -2434,6 +3439,7 @@ ${gxCoordTags}
           ta.select();
           try {
             document.execCommand('copy');
+            trackEvent('copy_kml_xml', { points_count: state.points.length });
             showToast('Copied generated 3D KML XML to clipboard.', 'success');
           } catch (err) {
             showToast('Could not copy automatically: ' + err.message, 'error');
@@ -2442,19 +3448,20 @@ ${gxCoordTags}
           }
         });
 
-        // Reset sample flight
         dom.resetSampleBtn.addEventListener('click', () => {
           stopPlayback();
-          state.points = clonePoints(DEFAULT_FLIGHT_POINTS);
+          state.zoomRange = null;
+          state.hoverIndex = -1;
+          state.points = normalizeDataset(createSampleFlightSamples());
           state.activeIndex = 0;
           state.docName = 'pico_flight_track_2026-12-11';
           dom.docNameInput.value = state.docName;
           refreshAll();
-          updateMapVectors(true);
-          showToast('Restored realistic Pico flight track (2026-12-11).', 'info');
+          updateLeafletVectors(true);
+          trackEvent('load_sample_flight', { points_count: state.points.length });
+          showToast('Loaded multi-sensor Pico sample flight (2026-12-11).', 'info');
         });
 
-        // File import
         dom.fileImportInput.addEventListener('change', (e) => {
           const file = e.target.files && e.target.files[0];
           if (!file) return;
@@ -2467,14 +3474,20 @@ ${gxCoordTags}
                 return;
               }
               stopPlayback();
+              state.zoomRange = null;
+              state.hoverIndex = -1;
               state.points = pts;
               state.activeIndex = 0;
               const stem = file.name.replace(/\.[^.]+$/, '');
               state.docName = stem;
               dom.docNameInput.value = stem;
               refreshAll();
-              updateMapVectors(true);
-              showToast(`Loaded ${pts.length} waypoints from ${file.name}.`, 'success');
+              updateLeafletVectors(true);
+              trackEvent('import_flight_log', {
+                file_name: file.name,
+                points_count: pts.length,
+              });
+              showToast(`Loaded ${pts.length} telemetry samples from ${file.name}.`, 'success');
             } catch (err) {
               showToast('Error parsing log file: ' + err.message, 'error');
             } finally {
@@ -2484,18 +3497,27 @@ ${gxCoordTags}
           reader.readAsText(file);
         });
 
-        // Responsive redraws
         window.addEventListener('resize', () => {
-          if (map) map.invalidateSize();
+          if (leafletMap && state.mapProvider !== 'gmaps') leafletMap.invalidateSize();
+          if (state.mapProvider === 'gmaps' && !state.gmapsApiKey) renderGoogleFallbackCanvas();
           render3DView();
-          renderProfileChart();
+          renderAllSensorGraphs();
         });
       }
 
-      // Initialize application on DOM ready
       window.addEventListener('DOMContentLoaded', () => {
+        try {
+          const savedKey = localStorage.getItem(GMAPS_KEY_STORAGE) || '';
+          if (savedKey) {
+            state.gmapsApiKey = savedKey;
+            dom.googleMapsApiKeyInput.value = savedKey;
+          }
+        } catch (_) {}
+
         bindEvents();
-        initMap();
+        buildAllSensorGraphs();
+        initLeafletMap();
+
         if (!('serial' in navigator)) {
           updateSerialUi(
             'error',
@@ -2504,7 +3526,9 @@ ${gxCoordTags}
         } else {
           updateSerialUi('idle');
         }
+
         refreshAll();
+        trackEvent('app_loaded', { initial_points: state.points.length });
       });
     })();
   </script>
