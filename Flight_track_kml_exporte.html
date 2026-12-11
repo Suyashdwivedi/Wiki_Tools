@@ -369,6 +369,41 @@
       </div>
     </section>
 
+    <!-- Altitude reference and flight analytics -->
+    <section class="rounded-2xl border border-emerald-500/30 bg-slate-900/85 p-4 shadow-sm" aria-label="Altitude reference and flight analytics">
+      <div class="flex flex-wrap items-start justify-between gap-3">
+        <div><h2 class="text-xs font-semibold uppercase tracking-wider text-slate-100">Altitude Source (GPS / BMP280) &amp; Flight Analytics</h2>
+          <p class="mt-1 max-w-3xl text-[11px] leading-relaxed text-slate-400">Choose GPS or BMP280 altitude explicitly. The BMP280 option uses the CSV column bmp_altitude_m. Relative modes set the first valid reading from that sensor to 0 m; launch elevation converts the relative climb into an estimated altitude above sea level for 3D KML.</p></div>
+        <span class="rounded-md bg-emerald-500/10 px-2 py-1 text-[10px] text-emerald-200">GPS + BMP280</span>
+      </div>
+      <div class="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <div><label for="altitudeReferenceSelect" class="mb-1 block text-[11px] font-medium text-slate-400">Altitude source + reference</label>
+          <select id="altitudeReferenceSelect" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-slate-100">
+            <option value="gps_relative" selected>GPS — launch point = 0 m</option>
+            <option value="bmp_relative">BMP280 BAROMETRIC — launch point = 0 m</option>
+            <option value="gps_msl">GPS — absolute altitude (MSL)</option>
+            <option value="gps_ground">GPS — launch elevation + relative climb</option>
+            <option value="bmp_ground">BMP280 BAROMETRIC — 495 m launch elevation + climb</option>
+          </select>
+        </div>
+        <div><label for="launchElevationInput" class="mb-1 block text-[11px] font-medium text-slate-400">Launch point elevation above sea level (m)</label>
+          <input id="launchElevationInput" type="number" step="1" value="495" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 font-mono text-xs text-emerald-200" />
+        </div>
+        <div class="flex items-end"><p id="altitudeReferenceNote" class="rounded-lg border border-slate-800 bg-slate-950/70 p-2 text-[10px] leading-relaxed text-slate-400">GPS altitude will be zeroed to the first valid GPS fix.</p></div>
+      </div>
+      <div class="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4 lg:grid-cols-8">
+        <div class="rounded-lg bg-slate-950/80 p-2"><div class="text-[10px] text-slate-500">Launch altitude</div><div id="anaLaunchAlt" class="mt-1 font-mono text-sm text-sky-300">—</div></div>
+        <div class="rounded-lg bg-slate-950/80 p-2"><div class="text-[10px] text-slate-500">Maximum height gained</div><div id="anaMaxGain" class="mt-1 font-mono text-sm text-emerald-300">—</div></div>
+        <div class="rounded-lg bg-slate-950/80 p-2"><div class="text-[10px] text-slate-500">Minimum relative height</div><div id="anaMinGain" class="mt-1 font-mono text-sm text-amber-300">—</div></div>
+        <div class="rounded-lg bg-slate-950/80 p-2"><div class="text-[10px] text-slate-500">Net climb</div><div id="anaNetGain" class="mt-1 font-mono text-sm text-indigo-300">—</div></div>
+        <div class="rounded-lg bg-slate-950/80 p-2"><div class="text-[10px] text-slate-500">Max climb rate</div><div id="anaMaxClimb" class="mt-1 font-mono text-sm text-teal-300">—</div></div>
+        <div class="rounded-lg bg-slate-950/80 p-2"><div class="text-[10px] text-slate-500">Max descent rate</div><div id="anaMaxDescent" class="mt-1 font-mono text-sm text-rose-300">—</div></div>
+        <div class="rounded-lg bg-slate-950/80 p-2"><div class="text-[10px] text-slate-500">Total ascent</div><div id="anaTotalAscent" class="mt-1 font-mono text-sm text-cyan-300">—</div></div>
+        <div class="rounded-lg bg-slate-950/80 p-2"><div class="text-[10px] text-slate-500">Total descent</div><div id="anaTotalDescent" class="mt-1 font-mono text-sm text-orange-300">—</div></div>
+      </div>
+      <p id="anaDataQuality" class="mt-2 text-[10px] text-slate-500">Analytics will use the available altitude samples in the imported flight log.</p>
+    </section>
+
     <!-- Primary Stage: 2D Map (Leaflet + Google Maps) / 3D Extruded View + KML Inspector -->
     <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
       <!-- Left 8 Columns: Viewport, Scrubber, Live Sensor Inspector & All Sensor Graphs -->
@@ -603,7 +638,7 @@
               <div>
                 <div class="mb-1 flex items-center justify-between">
                   <label for="terrainOffsetInput" class="text-[11px] font-medium text-slate-400">
-                    Terrain Clearance (m)
+                    3D KML Terrain Offset (m)
                   </label>
                   <span class="font-mono text-[10px] text-amber-300">+3 m default</span>
                 </div>
@@ -620,8 +655,8 @@
                 <label class="mb-1 block text-[11px] font-medium text-slate-400">
                   Altitude Mode
                 </label>
-                <div class="rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 font-mono text-[11px] text-emerald-300">
-                  relativeToGround
+                <div id="altitudeModeDisplay" class="rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 font-mono text-[11px] text-emerald-300">
+                  absolute (MSL estimate)
                 </div>
               </div>
             </div>
@@ -630,13 +665,14 @@
               <span>2D Ground: <code class="text-sky-300">clampToGround</code> · <code class="text-sky-300">tessellate=1</code></span>
               <span>3D Extrude: <code class="text-indigo-300">extrude=1</code></span>
             </div>
+            <p class="mt-2 text-[10px] leading-relaxed text-slate-500">Terrain offset is only a small visual clearance added to the exported 3D KML altitude. It is not the launch-point altitude reference. Relative climb is converted to an estimated MSL altitude using the launch elevation setting.</p>
           </div>
         </section>
 
         <section class="rounded-2xl border border-sky-500/30 bg-slate-900/90 p-4 shadow-sm">
           <div class="mb-2">
             <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-100">KML Export Options</h2>
-            <p class="mt-1 text-[11px] leading-relaxed text-slate-400">Export separate 2D ground, 3D relative-altitude, GPS-altitude, or combined KML files. Interval markers always include the first and last fixes.</p>
+            <p class="mt-1 text-[11px] leading-relaxed text-slate-400">Export 2D ground, 3D BMP280 barometric-altitude, GPS-altitude, or combined KML files. 3D relative climb is placed at estimated MSL using the launch elevation; GPS MSL mode preserves GPS altitude. Interval markers include the first and last fixes.</p>
           </div>
           <div class="mb-3 grid grid-cols-2 gap-2">
             <div>
@@ -653,7 +689,8 @@
             <div>
               <label for="kmlMarkerMode" class="mb-1 block text-[11px] font-medium text-slate-400">Point markers</label>
               <select id="kmlMarkerMode" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-slate-100">
-                <option value="interval" selected>Interval + start/end</option>
+                <option value="none" selected>Continuous track only (no point markers)</option>
+                <option value="interval">Interval + start/end</option>
                 <option value="all">All GPS fixes</option>
                 <option value="ends">Start and end only</option>
               </select>
@@ -661,11 +698,11 @@
           </div>
           <div class="grid grid-cols-2 gap-2">
             <button id="export2dKmlBtn" type="button" class="rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-2.5 text-xs font-semibold text-sky-200 hover:bg-sky-500/25">Download 2D KML</button>
-            <button id="export3dKmlBtn" type="button" class="rounded-lg border border-indigo-500/40 bg-indigo-500/15 px-3 py-2.5 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/25">Download 3D KML</button>
-            <button id="exportGpsKmlBtn" type="button" class="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-2.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25">Download GPS Altitude KML</button>
+            <button id="export3dKmlBtn" type="button" class="rounded-lg border border-indigo-500/40 bg-indigo-500/15 px-3 py-2.5 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/25">Download 3D KML (selected source)</button>
+            <button id="exportGpsKmlBtn" type="button" class="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-2.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25">Download Selected-Reference KML</button>
             <button id="exportFullKmlBtn" type="button" class="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-2.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/25">Download Full KML</button>
           </div>
-          <p id="kmlExportStatus" class="mt-2 text-[10px] text-slate-500">Markers: every 10 samples, plus start and finish.</p>
+          <p id="kmlExportStatus" class="mt-2 text-[10px] text-slate-500">Default: one continuous track line, without individual point markers.</p>
         </section>
 
         <section class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 shadow-sm">
@@ -1155,6 +1192,9 @@
         copyKmlBtn: document.getElementById('copyKmlBtn'),
         docNameInput: document.getElementById('docNameInput'),
         terrainOffsetInput: document.getElementById('terrainOffsetInput'),
+        altitudeReferenceSelect: document.getElementById('altitudeReferenceSelect'),
+        launchElevationInput: document.getElementById('launchElevationInput'),
+        altitudeReferenceNote: document.getElementById('altitudeReferenceNote'),
         mode2dBtn: document.getElementById('mode2dBtn'),
         mode3dBtn: document.getElementById('mode3dBtn'),
         mapLayerControls: document.getElementById('mapLayerControls'),
@@ -2068,7 +2108,8 @@ ${gxCoordTags}
           const offset = ui.startZero && Number.isFinite(firstVal) ? firstVal : 0;
           const vals = [];
           for (let i = startIdx; i <= endIdx; i++) {
-            const raw = Number(pts[i]?.[s.key]);
+            let raw = Number(pts[i]?.[s.key]);
+            if (def.id === 'altitude') raw = getAltitudeForAnalysis(pts[i], s.key, i);
             vals.push(Number.isFinite(raw) ? raw - offset : NaN);
           }
           return { defSeries: s, vals };
@@ -2182,6 +2223,94 @@ ${gxCoordTags}
         ctx.restore();
       }
 
+      function getAltitudeReference() {
+        return dom.altitudeReferenceSelect?.value || 'gps_relative';
+      }
+
+      function getFirstValidAltitude(key) {
+        const pts = state.points || [];
+        const found = pts.find(p => Number.isFinite(Number(p[key])));
+        return found ? Number(found[key]) : NaN;
+      }
+
+      function getAltitudeForAnalysis(point, seriesKey, index, forceReferenceSource = false) {
+        const ref = getAltitudeReference();
+        const useBmp = forceReferenceSource ? ref.startsWith('bmp') : seriesKey === 'bmp_altitude_m';
+        const key = useBmp ? 'bmp_altitude_m' : 'gps_alt_m';
+        const raw = Number(point?.[key]);
+        const base = getFirstValidAltitude(key);
+        if (!Number.isFinite(raw)) return NaN;
+        if (ref === 'gps_msl' && !useBmp) return raw;
+        if (!Number.isFinite(base)) return NaN;
+        const delta = raw - base;
+        if (ref.endsWith('_ground')) {
+          const launchElevation = Number(dom.launchElevationInput?.value ?? 495);
+          return Number.isFinite(launchElevation) ? launchElevation + delta : NaN;
+        }
+        return delta;
+      }
+
+      function getAltitudeAnalytics() {
+        const pts = state.points || [];
+        const sourceKey = getAltitudeReference().startsWith('bmp') ? 'bmp_altitude_m' : 'gps_alt_m';
+        const values = pts.map((p, i) => getAltitudeForAnalysis(p, sourceKey, i, true));
+        const valid = values.filter(Number.isFinite);
+        if (!valid.length) return null;
+        let maxClimb = 0, maxDescent = 0, totalAscent = 0, totalDescent = 0;
+        for (let i = 1; i < pts.length; i++) {
+          if (!Number.isFinite(values[i]) || !Number.isFinite(values[i - 1])) continue;
+          const t0 = Date.parse(pts[i - 1].time), t1 = Date.parse(pts[i].time);
+          const dt = Number.isFinite(t0) && Number.isFinite(t1) ? (t1 - t0) / 1000 : 0;
+          if (dt <= 0) continue;
+          const delta = values[i] - values[i - 1];
+          const rate = delta / dt * 60;
+          if (delta > 0) totalAscent += delta;
+          if (delta < 0) totalDescent += Math.abs(delta);
+          maxClimb = Math.max(maxClimb, rate);
+          maxDescent = Math.min(maxDescent, rate);
+        }
+        const first = values.find(Number.isFinite);
+        const last = [...values].reverse().find(Number.isFinite);
+        const ref = getAltitudeReference();
+        const source = ref.startsWith('bmp') ? 'BMP280' : 'GPS';
+        const launch = ref === 'gps_msl' ? getFirstValidAltitude('gps_alt_m') : (ref.includes('ground') ? Number(dom.launchElevationInput.value) : 0);
+        return { min: Math.min(...valid), max: Math.max(...valid), net: last - first, maxClimb, maxDescent, totalAscent, totalDescent, launch, count: valid.length, source };
+      }
+
+      function updateAltitudeAnalytics() {
+        const a = getAltitudeAnalytics();
+        const ref = getAltitudeReference();
+        const notes = {
+          gps_relative: 'GPS altitude is zeroed to the first valid GPS fix. This shows height gained above the launch point.',
+          bmp_relative: 'BMP280 altitude is zeroed to its first valid reading. This shows barometric height change, not surveyed MSL altitude.',
+          gps_msl: 'Original GPS altitude is retained as reported by the GPS receiver (typically referenced to mean sea level).',
+          gps_ground: 'Estimated MSL altitude = entered launch elevation + GPS altitude change from the first fix.',
+          bmp_ground: 'Estimated MSL altitude = entered launch elevation + BMP280 altitude change from its first reading.'
+        };
+        if (dom.altitudeReferenceNote) dom.altitudeReferenceNote.textContent = notes[ref] || '';
+        const modeDisplay = document.getElementById('altitudeModeDisplay');
+        if (modeDisplay) {
+          modeDisplay.textContent = ref === 'gps_msl'
+            ? 'absolute (GPS altitude)'
+            : 'absolute (launch elevation + climb)';
+        }
+        const maxLabel = document.querySelector('#anaMaxGain')?.previousElementSibling;
+        const minLabel = document.querySelector('#anaMinGain')?.previousElementSibling;
+        if (maxLabel) maxLabel.textContent = ref.endsWith('_relative') ? 'Maximum height gained' : 'Maximum altitude';
+        if (minLabel) minLabel.textContent = ref.endsWith('_relative') ? 'Minimum relative height' : 'Minimum altitude';
+        if (!a) return;
+        const fmt = n => Number.isFinite(n) ? `${n.toFixed(1)} m` : '—';
+        document.getElementById('anaLaunchAlt').textContent = fmt(a.launch);
+        document.getElementById('anaMaxGain').textContent = fmt(a.max);
+        document.getElementById('anaMinGain').textContent = fmt(a.min);
+        document.getElementById('anaNetGain').textContent = fmt(a.net);
+        document.getElementById('anaMaxClimb').textContent = `${a.maxClimb.toFixed(1)} m/min`;
+        document.getElementById('anaMaxDescent').textContent = `${Math.abs(a.maxDescent).toFixed(1)} m/min`;
+        document.getElementById('anaTotalAscent').textContent = fmt(a.totalAscent);
+        document.getElementById('anaTotalDescent').textContent = fmt(a.totalDescent);
+        document.getElementById('anaDataQuality').textContent = `${a.source}: ${a.count} valid altitude samples. Relative modes use the first valid sensor reading as 0 m. Rates are calculated between timestamped samples; noisy GPS/barometric readings can affect peak rates.`;
+      }
+
       function renderAllSensorGraphs() {
         GRAPH_DEFS.forEach((def) => renderSingleGraph(def));
       }
@@ -2189,6 +2318,7 @@ ${gxCoordTags}
       // ==================== REFRESH ALL VIEWS ====================
 
       function refreshAll() {
+        updateAltitudeAnalytics();
         const pts = state.points;
         const metrics = computeMetrics(pts);
         const { startIdx, endIdx } = getVisibleIndexBounds();
@@ -2235,7 +2365,8 @@ ${gxCoordTags}
           })
           .join('');
 
-        dom.kmlPreviewCode.textContent = buildKmlString(pts, metrics, state.docName, state.terrainOffset);
+        dom.kmlPreviewCode.textContent = buildTrackKml(pts, 'full', 'preview');
+
 
         renderSensorInspector();
         renderAllSensorGraphs();
@@ -2244,10 +2375,10 @@ ${gxCoordTags}
       }
 
       function getKmlMarkerIndices(points) {
-        const mode = dom.kmlMarkerMode ? dom.kmlMarkerMode.value : 'interval';
+        const mode = dom.kmlMarkerMode ? dom.kmlMarkerMode.value : 'none';
         const interval = Math.max(1, Number(dom.kmlPointInterval?.value) || 10);
         const last = points.length - 1;
-        if (!points.length) return [];
+        if (!points.length || mode === 'none') return [];
         if (mode === 'all') return points.map((_, i) => i);
         if (mode === 'ends') return [...new Set([0, last])];
         const indices = [];
@@ -2263,15 +2394,36 @@ ${gxCoordTags}
         const offset = Number.isFinite(state.terrainOffset) ? state.terrainOffset : 0;
         const indices = getKmlMarkerIndices(points);
         const is2d = mode === '2d';
-        const isGps = mode === 'gps';
-        const altitudeMode = is2d ? 'clampToGround' : (isGps ? 'absolute' : 'relativeToGround');
+        const selectedRef = getAltitudeReference();
+        // Every non-2D export follows the currently selected altitude source and reference.
+        const sourceKey = selectedRef.startsWith('bmp') ? 'bmp_altitude_m' : 'gps_alt_m';
+        const sourceLabel = sourceKey === 'bmp_altitude_m' ? 'BMP280 barometric' : 'GPS';
+        const rawBase = getFirstValidAltitude(sourceKey);
+        const launchElevation = Number(dom.launchElevationInput?.value ?? 495);
+        const isAbsoluteGps = sourceKey === 'gps_alt_m' && selectedRef === 'gps_msl' && mode !== 'gps';
+        const altitudeMode = is2d ? 'clampToGround' : 'absolute';
+
         const altitudeFor = (p) => {
           if (is2d) return 0;
-          if (isGps) return Number(p.gps_alt_m ?? p.alt ?? 0);
-          return Math.max(0, Number(p.bmp_altitude_m ?? p.alt ?? 0) + offset);
+          const raw = Number(p?.[sourceKey]);
+          if (!Number.isFinite(raw)) return NaN;
+          let altitude;
+          if (isAbsoluteGps) {
+            altitude = raw;
+          } else {
+            if (!Number.isFinite(rawBase)) return NaN;
+            const delta = raw - rawBase;
+            // Relative-to-launch is displayed as 0 m in analytics. KML needs a geographic
+            // altitude, so position the launch point at the entered launch elevation (MSL).
+            altitude = (Number.isFinite(launchElevation) ? launchElevation : 0) + delta;
+          }
+          return altitude + offset;
         };
-        const coord = (p) => `${p.lon.toFixed(7)},${p.lat.toFixed(7)},${altitudeFor(p).toFixed(2)}`;
-        const lineCoords = points.map(coord).join('\n          ');
+        const coord = (p) => {
+          const alt = altitudeFor(p);
+          return `${Number(p.lon).toFixed(7)},${Number(p.lat).toFixed(7)},${(Number.isFinite(alt) ? alt : 0).toFixed(2)}`;
+        };
+        const lineCoords = points.map(p => coord(p)).join('\n          ');
         const markerPlacemarks = indices.map((idx) => {
           const p = points[idx];
           const desc = [
@@ -2279,6 +2431,8 @@ ${gxCoordTags}
             `Time: ${p.time || 'Unknown'}`,
             `GPS altitude: ${Number(p.gps_alt_m ?? p.alt ?? 0).toFixed(2)} m`,
             `BMP280 altitude: ${Number(p.bmp_altitude_m ?? p.alt ?? 0).toFixed(2)} m`,
+            `Export altitude source: ${sourceLabel}`,
+            `Export altitude: ${altitudeFor(p).toFixed(2)} m`,
             `Speed: ${Number(p.speed_kmh ?? 0).toFixed(2)} km/h`,
             `Course: ${Number(p.course_deg ?? 0).toFixed(1)}°`,
             `Satellites: ${Number(p.sats_used ?? 0)}`,
@@ -2296,15 +2450,18 @@ ${gxCoordTags}
 
         const centerLon = (Math.min(...points.map(p => p.lon)) + Math.max(...points.map(p => p.lon))) / 2;
         const centerLat = (Math.min(...points.map(p => p.lat)) + Math.max(...points.map(p => p.lat))) / 2;
-        const typeLabel = is2d ? '2D Ground Track' : (isGps ? 'GPS Altitude Track' : '3D BMP280 Relative Altitude Track');
-        const markerFolder = `Interval waypoints (${indices.length} markers; ${intervalLabel})`;
-        const lineColor = is2d ? 'ff38bdf8' : (isGps ? 'ff10b981' : 'ffff8822');
+        const typeLabel = is2d ? '2D Ground Track' : `${sourceLabel} ${selectedRef} Continuous Track`;
+        const markerFolder = indices.length
+          ? `<Folder><name>Optional waypoint markers (${indices.length}; ${escapeXml(intervalLabel)})</name>${markerPlacemarks}</Folder>`
+          : '';
+        const lineColor = is2d ? 'ff38bdf8' : (sourceKey === 'gps_alt_m' ? 'ff10b981' : 'ffff8822');
+        const description = `${typeLabel} | ${points.length} fixes | Distance ${metrics.groundLength.toFixed(1)} m | Continuous LineString${indices.length ? ` | ${indices.length} optional markers` : ' | no point markers'}`;
 
         return `<?xml version="1.0" encoding="UTF-8"?>
 <kml xmlns="http://www.opengis.net/kml/2.2">
   <Document>
     <name>${escapeXml(safeName)}_${mode}</name>
-    <description>${escapeXml(typeLabel)} | ${points.length} fixes | Distance ${metrics.groundLength.toFixed(1)} m | Markers: ${indices.length}</description>
+    <description>${escapeXml(description)}</description>
     <LookAt><longitude>${centerLon.toFixed(7)}</longitude><latitude>${centerLat.toFixed(7)}</latitude><altitude>0</altitude><heading>0</heading><tilt>${is2d ? 0 : 55}</tilt><range>500</range></LookAt>
     <Style id="track"><LineStyle><color>${lineColor}</color><width>4</width></LineStyle></Style>
     <Style id="waypoint"><IconStyle><scale>0.55</scale><Icon><href>http://maps.google.com/mapfiles/kml/shapes/placemark_circle.png</href></Icon></IconStyle><LabelStyle><scale>0.65</scale></LabelStyle></Style>
@@ -2316,15 +2473,12 @@ ${gxCoordTags}
           ${lineCoords}
       </coordinates></LineString></Placemark>
     </Folder>
-    <Folder>
-      <name>${escapeXml(markerFolder)}</name>
-${markerPlacemarks}
-    </Folder>
+    ${markerFolder}
   </Document>
 </kml>`;
       }
 
-      function downloadKmlVariant(mode) {
+            function downloadKmlVariant(mode) {
         try {
           const points = state.points;
           const interval = Math.max(1, Number(dom.kmlPointInterval?.value) || 10);
@@ -2332,7 +2486,7 @@ ${markerPlacemarks}
           const markerLabel = markerMode === 'all' ? 'all points' : (markerMode === 'ends' ? 'start/end only' : `every ${interval} points`);
           const xml = buildTrackKml(points, mode, markerLabel);
           const stem = (state.docName || 'pico_flight_track').trim().replace(/[^a-zA-Z0-9._-]/g, '_') || 'pico_flight_track';
-          const suffix = mode === '2d' ? '2D' : mode === '3d' ? '3D' : 'GPS_Altitude';
+          const suffix = mode === '2d' ? '2D' : `${mode === '3d' ? '3D_BMP280' : 'GPS'}_${getAltitudeReference()}`;
           const filename = `${stem}_${suffix}.kml`;
           const blob = new Blob([xml], { type: 'application/vnd.google-earth.kml+xml;charset=utf-8' });
           const url = URL.createObjectURL(blob);
@@ -2344,8 +2498,8 @@ ${markerPlacemarks}
           link.remove();
           setTimeout(() => URL.revokeObjectURL(url), 1500);
           const count = getKmlMarkerIndices(points).length;
-          if (dom.kmlExportStatus) dom.kmlExportStatus.textContent = `Downloaded ${filename} · ${points.length} track fixes · ${count} waypoint markers.`;
-          showToast(`Downloaded ${filename} with ${count} waypoint markers.`, 'success');
+          if (dom.kmlExportStatus) dom.kmlExportStatus.textContent = `Downloaded ${filename} · ${points.length} fixes in one continuous track · ${count} optional markers.`;
+          showToast(`Downloaded ${filename}: one continuous track${count ? ` plus ${count} optional markers` : ''}.`, 'success');
           trackEvent('export_kml_variant', { mode, filename, points_count: points.length, marker_count: count, interval });
         } catch (err) {
           showToast('KML export failed: ' + err.message, 'error');
@@ -2376,7 +2530,7 @@ ${markerPlacemarks}
             points_count: state.points.length,
             terrain_offset_m: state.terrainOffset,
           });
-          showToast(`Downloaded ${filename} (${state.points.length} waypoints, relativeToGround).`, 'success');
+          showToast(`Downloaded ${filename}: one continuous track using the selected altitude reference.`, 'success');
         } catch (err) {
           showToast('Failed to generate KML file: ' + err.message, 'error');
         }
@@ -3205,6 +3359,8 @@ ${markerPlacemarks}
           state.terrainOffset = Number.isFinite(val) ? val : 0;
           refreshAll();
         });
+        dom.altitudeReferenceSelect.addEventListener('change', refreshAll);
+        dom.launchElevationInput.addEventListener('input', refreshAll);
 
         dom.exagSlider.addEventListener('input', (e) => {
           state.zScale = parseFloat(e.target.value) || 2.5;
@@ -3272,7 +3428,7 @@ ${markerPlacemarks}
         const updateKmlExportHint = () => {
           const interval = Math.max(1, Number(dom.kmlPointInterval.value) || 10);
           const mode = dom.kmlMarkerMode.value;
-          const modeText = mode === 'all' ? 'all GPS fixes' : mode === 'ends' ? 'start and finish only' : `every ${interval} points plus start and finish`;
+          const modeText = mode === 'none' ? 'continuous track only (no point markers)' : mode === 'all' ? 'all GPS fixes' : mode === 'ends' ? 'start and finish only' : `every ${interval} points plus start and finish`;
           dom.kmlExportStatus.textContent = `Waypoint markers: ${modeText}.`;
         };
         dom.kmlPointInterval.addEventListener('change', updateKmlExportHint);
