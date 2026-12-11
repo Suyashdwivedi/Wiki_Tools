@@ -209,7 +209,7 @@
           <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0l-4-4m4 4l4-4M4 20h16" />
           </svg>
-          <span>Download 3D KML (.kml)</span>
+          <span>Download Full KML (.kml)</span>
         </button>
       </div>
     </div>
@@ -633,6 +633,41 @@
           </div>
         </section>
 
+        <section class="rounded-2xl border border-sky-500/30 bg-slate-900/90 p-4 shadow-sm">
+          <div class="mb-2">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-100">KML Export Options</h2>
+            <p class="mt-1 text-[11px] leading-relaxed text-slate-400">Export separate 2D ground, 3D relative-altitude, GPS-altitude, or combined KML files. Interval markers always include the first and last fixes.</p>
+          </div>
+          <div class="mb-3 grid grid-cols-2 gap-2">
+            <div>
+              <label for="kmlPointInterval" class="mb-1 block text-[11px] font-medium text-slate-400">Waypoint interval</label>
+              <select id="kmlPointInterval" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-slate-100">
+                <option value="1">Every point</option>
+                <option value="5">Every 5 points</option>
+                <option value="10" selected>Every 10 points</option>
+                <option value="20">Every 20 points</option>
+                <option value="50">Every 50 points</option>
+                <option value="100">Every 100 points</option>
+              </select>
+            </div>
+            <div>
+              <label for="kmlMarkerMode" class="mb-1 block text-[11px] font-medium text-slate-400">Point markers</label>
+              <select id="kmlMarkerMode" class="w-full rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-2 text-xs text-slate-100">
+                <option value="interval" selected>Interval + start/end</option>
+                <option value="all">All GPS fixes</option>
+                <option value="ends">Start and end only</option>
+              </select>
+            </div>
+          </div>
+          <div class="grid grid-cols-2 gap-2">
+            <button id="export2dKmlBtn" type="button" class="rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-2.5 text-xs font-semibold text-sky-200 hover:bg-sky-500/25">Download 2D KML</button>
+            <button id="export3dKmlBtn" type="button" class="rounded-lg border border-indigo-500/40 bg-indigo-500/15 px-3 py-2.5 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/25">Download 3D KML</button>
+            <button id="exportGpsKmlBtn" type="button" class="rounded-lg border border-emerald-500/40 bg-emerald-500/15 px-3 py-2.5 text-xs font-semibold text-emerald-200 hover:bg-emerald-500/25">Download GPS Altitude KML</button>
+            <button id="exportFullKmlBtn" type="button" class="rounded-lg border border-amber-500/40 bg-amber-500/15 px-3 py-2.5 text-xs font-semibold text-amber-200 hover:bg-amber-500/25">Download Full KML</button>
+          </div>
+          <p id="kmlExportStatus" class="mt-2 text-[10px] text-slate-500">Markers: every 10 samples, plus start and finish.</p>
+        </section>
+
         <section class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 shadow-sm">
           <div class="mb-2.5 flex items-center justify-between">
             <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-200">
@@ -659,7 +694,7 @@
           <div class="mb-2 flex items-center justify-between gap-2">
             <div class="flex items-center gap-2">
               <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-200">
-                Generated KML Preview
+                Generated Full KML Preview
               </h2>
               <span class="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
                 Valid XML
@@ -670,7 +705,7 @@
               type="button"
               class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:border-sky-500/50 hover:text-sky-300"
             >
-              Copy KML
+              Copy Full KML
             </button>
           </div>
           <pre
@@ -1110,6 +1145,13 @@
         fileImportInput: document.getElementById('fileImportInput'),
         resetSampleBtn: document.getElementById('resetSampleBtn'),
         downloadKmlBtn: document.getElementById('downloadKmlBtn'),
+        kmlPointInterval: document.getElementById('kmlPointInterval'),
+        kmlMarkerMode: document.getElementById('kmlMarkerMode'),
+        export2dKmlBtn: document.getElementById('export2dKmlBtn'),
+        export3dKmlBtn: document.getElementById('export3dKmlBtn'),
+        exportGpsKmlBtn: document.getElementById('exportGpsKmlBtn'),
+        exportFullKmlBtn: document.getElementById('exportFullKmlBtn'),
+        kmlExportStatus: document.getElementById('kmlExportStatus'),
         copyKmlBtn: document.getElementById('copyKmlBtn'),
         docNameInput: document.getElementById('docNameInput'),
         terrainOffsetInput: document.getElementById('terrainOffsetInput'),
@@ -2201,6 +2243,115 @@ ${gxCoordTags}
         render3DView();
       }
 
+      function getKmlMarkerIndices(points) {
+        const mode = dom.kmlMarkerMode ? dom.kmlMarkerMode.value : 'interval';
+        const interval = Math.max(1, Number(dom.kmlPointInterval?.value) || 10);
+        const last = points.length - 1;
+        if (!points.length) return [];
+        if (mode === 'all') return points.map((_, i) => i);
+        if (mode === 'ends') return [...new Set([0, last])];
+        const indices = [];
+        for (let i = 0; i < points.length; i += interval) indices.push(i);
+        if (indices[indices.length - 1] !== last) indices.push(last);
+        return indices;
+      }
+
+      function buildTrackKml(points, mode, intervalLabel) {
+        if (!points || !points.length) throw new Error('There are no GPS points to export.');
+        const safeName = (state.docName || 'pico_flight_track').trim() || 'pico_flight_track';
+        const metrics = computeMetrics(points);
+        const offset = Number.isFinite(state.terrainOffset) ? state.terrainOffset : 0;
+        const indices = getKmlMarkerIndices(points);
+        const is2d = mode === '2d';
+        const isGps = mode === 'gps';
+        const altitudeMode = is2d ? 'clampToGround' : (isGps ? 'absolute' : 'relativeToGround');
+        const altitudeFor = (p) => {
+          if (is2d) return 0;
+          if (isGps) return Number(p.gps_alt_m ?? p.alt ?? 0);
+          return Math.max(0, Number(p.bmp_altitude_m ?? p.alt ?? 0) + offset);
+        };
+        const coord = (p) => `${p.lon.toFixed(7)},${p.lat.toFixed(7)},${altitudeFor(p).toFixed(2)}`;
+        const lineCoords = points.map(coord).join('\n          ');
+        const markerPlacemarks = indices.map((idx) => {
+          const p = points[idx];
+          const desc = [
+            `Sample: ${idx + 1} / ${points.length}`,
+            `Time: ${p.time || 'Unknown'}`,
+            `GPS altitude: ${Number(p.gps_alt_m ?? p.alt ?? 0).toFixed(2)} m`,
+            `BMP280 altitude: ${Number(p.bmp_altitude_m ?? p.alt ?? 0).toFixed(2)} m`,
+            `Speed: ${Number(p.speed_kmh ?? 0).toFixed(2)} km/h`,
+            `Course: ${Number(p.course_deg ?? 0).toFixed(1)}°`,
+            `Satellites: ${Number(p.sats_used ?? 0)}`,
+            `HDOP: ${Number(p.hdop ?? 0).toFixed(2)}`
+          ].join(' | ');
+          const label = idx === 0 ? 'START' : (idx === points.length - 1 ? 'FINISH' : `Point ${idx + 1}`);
+          const style = idx === 0 ? '#startpin' : (idx === points.length - 1 ? '#endpin' : '#waypoint');
+          return `      <Placemark>
+        <name>${escapeXml(label)}</name>
+        <description>${escapeXml(desc)}</description>
+        <styleUrl>${style}</styleUrl>
+        <Point><altitudeMode>${altitudeMode}</altitudeMode><coordinates>${coord(p)}</coordinates></Point>
+      </Placemark>`;
+        }).join('\n');
+
+        const centerLon = (Math.min(...points.map(p => p.lon)) + Math.max(...points.map(p => p.lon))) / 2;
+        const centerLat = (Math.min(...points.map(p => p.lat)) + Math.max(...points.map(p => p.lat))) / 2;
+        const typeLabel = is2d ? '2D Ground Track' : (isGps ? 'GPS Altitude Track' : '3D BMP280 Relative Altitude Track');
+        const markerFolder = `Interval waypoints (${indices.length} markers; ${intervalLabel})`;
+        const lineColor = is2d ? 'ff38bdf8' : (isGps ? 'ff10b981' : 'ffff8822');
+
+        return `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2">
+  <Document>
+    <name>${escapeXml(safeName)}_${mode}</name>
+    <description>${escapeXml(typeLabel)} | ${points.length} fixes | Distance ${metrics.groundLength.toFixed(1)} m | Markers: ${indices.length}</description>
+    <LookAt><longitude>${centerLon.toFixed(7)}</longitude><latitude>${centerLat.toFixed(7)}</latitude><altitude>0</altitude><heading>0</heading><tilt>${is2d ? 0 : 55}</tilt><range>500</range></LookAt>
+    <Style id="track"><LineStyle><color>${lineColor}</color><width>4</width></LineStyle></Style>
+    <Style id="waypoint"><IconStyle><scale>0.55</scale><Icon><href>http://maps.google.com/mapfiles/kml/shapes/placemark_circle.png</href></Icon></IconStyle><LabelStyle><scale>0.65</scale></LabelStyle></Style>
+    <Style id="startpin"><IconStyle><color>ff10b981</color><scale>1.15</scale><Icon><href>http://maps.google.com/mapfiles/kml/paddle/grn-circle.png</href></Icon></IconStyle></Style>
+    <Style id="endpin"><IconStyle><color>ff3f43f4</color><scale>1.15</scale><Icon><href>http://maps.google.com/mapfiles/kml/paddle/red-circle.png</href></Icon></IconStyle></Style>
+    <Folder>
+      <name>${escapeXml(typeLabel)}</name>
+      <Placemark><name>${escapeXml(typeLabel)}</name><styleUrl>#track</styleUrl><LineString><tessellate>1</tessellate><altitudeMode>${altitudeMode}</altitudeMode><coordinates>
+          ${lineCoords}
+      </coordinates></LineString></Placemark>
+    </Folder>
+    <Folder>
+      <name>${escapeXml(markerFolder)}</name>
+${markerPlacemarks}
+    </Folder>
+  </Document>
+</kml>`;
+      }
+
+      function downloadKmlVariant(mode) {
+        try {
+          const points = state.points;
+          const interval = Math.max(1, Number(dom.kmlPointInterval?.value) || 10);
+          const markerMode = dom.kmlMarkerMode?.value || 'interval';
+          const markerLabel = markerMode === 'all' ? 'all points' : (markerMode === 'ends' ? 'start/end only' : `every ${interval} points`);
+          const xml = buildTrackKml(points, mode, markerLabel);
+          const stem = (state.docName || 'pico_flight_track').trim().replace(/[^a-zA-Z0-9._-]/g, '_') || 'pico_flight_track';
+          const suffix = mode === '2d' ? '2D' : mode === '3d' ? '3D' : 'GPS_Altitude';
+          const filename = `${stem}_${suffix}.kml`;
+          const blob = new Blob([xml], { type: 'application/vnd.google-earth.kml+xml;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = filename;
+          document.body.appendChild(link);
+          link.click();
+          link.remove();
+          setTimeout(() => URL.revokeObjectURL(url), 1500);
+          const count = getKmlMarkerIndices(points).length;
+          if (dom.kmlExportStatus) dom.kmlExportStatus.textContent = `Downloaded ${filename} · ${points.length} track fixes · ${count} waypoint markers.`;
+          showToast(`Downloaded ${filename} with ${count} waypoint markers.`, 'success');
+          trackEvent('export_kml_variant', { mode, filename, points_count: points.length, marker_count: count, interval });
+        } catch (err) {
+          showToast('KML export failed: ' + err.message, 'error');
+        }
+      }
+
       function triggerKmlDownload() {
         try {
           const metrics = computeMetrics(state.points);
@@ -3113,7 +3264,19 @@ ${gxCoordTags}
           setActiveIndex(Number(tr.dataset.rowIdx));
         });
 
-        dom.downloadKmlBtn.addEventListener('click', triggerKmlDownload);
+        dom.downloadKmlBtn.addEventListener('click', () => downloadKmlVariant('3d'));
+        dom.export2dKmlBtn.addEventListener('click', () => downloadKmlVariant('2d'));
+        dom.export3dKmlBtn.addEventListener('click', () => downloadKmlVariant('3d'));
+        dom.exportGpsKmlBtn.addEventListener('click', () => downloadKmlVariant('gps'));
+        dom.exportFullKmlBtn.addEventListener('click', triggerKmlDownload);
+        const updateKmlExportHint = () => {
+          const interval = Math.max(1, Number(dom.kmlPointInterval.value) || 10);
+          const mode = dom.kmlMarkerMode.value;
+          const modeText = mode === 'all' ? 'all GPS fixes' : mode === 'ends' ? 'start and finish only' : `every ${interval} points plus start and finish`;
+          dom.kmlExportStatus.textContent = `Waypoint markers: ${modeText}.`;
+        };
+        dom.kmlPointInterval.addEventListener('change', updateKmlExportHint);
+        dom.kmlMarkerMode.addEventListener('change', updateKmlExportHint);
 
         dom.copyKmlBtn.addEventListener('click', () => {
           const text = dom.kmlPreviewCode.textContent || '';
