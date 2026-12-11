@@ -1,0 +1,2512 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>Pico 3D Flight Track &amp; KML Exporter</title>
+
+  <!-- Crisp Custom Inline SVG Favicon: 3D Flight Path & Elevation Pin -->
+  <link
+    rel="icon"
+    type="image/svg+xml"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g1' x1='0%25' y1='0%25' x2='100%25' y2='100%25'%3E%3Cstop offset='0%25' stop-color='%2338bdf8'/%3E%3Cstop offset='100%25' stop-color='%23818cf8'/%3E%3C/linearGradient%3E%3ClinearGradient id='g2' x1='0%25' y1='100%25' x2='0%25' y2='0%25'%3E%3Cstop offset='0%25' stop-color='%230ea5e9' stop-opacity='0.15'/%3E%3Cstop offset='100%25' stop-color='%2338bdf8' stop-opacity='0.65'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='%23090d16'/%3E%3Cpath d='M10 47 Q24 22 36 28 T54 15 L54 44 Q42 36 32 43 T10 47 Z' fill='url(%23g2)'/%3E%3Cpath d='M10 47 Q24 22 36 28 T54 15' fill='none' stroke='url(%23g1)' stroke-width='3.5' stroke-linecap='round'/%3E%3Cpath d='M10 51 Q28 45 54 48' fill='none' stroke='%23475569' stroke-width='2' stroke-dasharray='3 3' stroke-linecap='round'/%3E%3Ccircle cx='12' cy='47' r='4.5' fill='%2310b981' stroke='%23090d16' stroke-width='1.5'/%3E%3Cpath d='M52 7c-4.4 0-8 3.5-8 7.8 0 5.9 8 14.2 8 14.2s8-8.3 8-14.2C60 10.5 56.4 7 52 7zm0 10.8a3 3 0 1 1 0-6 3 3 0 0 1 0 6z' fill='%23f43f5e'/%3E%3C/svg%3E"
+  />
+
+  <!-- Inter & JetBrains Mono Typography -->
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace'],
+          },
+          colors: {
+            slate: {
+              925: '#0c1220',
+              950: '#070b14',
+            },
+          },
+        },
+      },
+    };
+  </script>
+
+  <!-- Leaflet CSS & JS for 2D Open Map -->
+  <link
+    rel="stylesheet"
+    href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css"
+    integrity="sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="
+    crossorigin=""
+  />
+  <script
+    src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"
+    integrity="sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="
+    crossorigin=""
+  ></script>
+
+  <style>
+    /* Custom scrollbar & telemetry range slider styling */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: rgba(15, 23, 42, 0.5);
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(71, 85, 105, 0.65);
+      border-radius: 9999px;
+    }
+    ::-webkit-scrollbar-thumb:hover {
+      background: rgba(100, 116, 139, 0.85);
+    }
+
+    input[type="range"].telemetry-slider {
+      -webkit-appearance: none;
+      appearance: none;
+      background: transparent;
+      cursor: pointer;
+    }
+    input[type="range"].telemetry-slider::-webkit-slider-runnable-track {
+      height: 7px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #0ea5e9 0%, #6366f1 55%, #f43f5e 100%);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+    }
+    input[type="range"].telemetry-slider::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 18px;
+      height: 18px;
+      margin-top: -6.5px;
+      border-radius: 9999px;
+      background: #f8fafc;
+      border: 3px solid #38bdf8;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.7);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"].telemetry-slider::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+
+    /* Leaflet dark map polish */
+    .leaflet-container {
+      background: #090e1a;
+      font-family: 'Inter', system-ui, sans-serif;
+    }
+    .leaflet-control-attribution {
+      background: rgba(9, 14, 26, 0.82) !important;
+      color: #94a3b8 !important;
+      border-top-left-radius: 8px;
+      font-size: 10px !important;
+    }
+    .leaflet-control-attribution a {
+      color: #38bdf8 !important;
+    }
+    .leaflet-bar a {
+      background-color: #0f172a !important;
+      color: #e2e8f0 !important;
+      border-color: #334155 !important;
+    }
+    .leaflet-bar a:hover {
+      background-color: #1e293b !important;
+    }
+
+    #canvas3d {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: none;
+      cursor: grab;
+    }
+    #canvas3d:active {
+      cursor: grabbing;
+    }
+  </style>
+</head>
+<body class="bg-slate-950 text-slate-100 font-sans antialiased selection:bg-sky-500/30 selection:text-sky-200 overflow-x-hidden">
+  <!-- Non-blocking Toast Banner -->
+  <div
+    id="statusToast"
+    role="status"
+    aria-live="polite"
+    class="fixed bottom-4 right-4 z-50 hidden max-w-md rounded-xl border border-sky-500/40 bg-slate-900/95 px-4 py-3 text-xs text-slate-100 shadow-2xl backdrop-blur-md transition-all"
+  >
+    <div class="flex items-start gap-2.5">
+      <span id="toastIcon" class="mt-0.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full bg-sky-400"></span>
+      <div id="toastMessage" class="leading-relaxed"></div>
+    </div>
+  </div>
+
+  <!-- Top Navigation & Action Header -->
+  <header class="sticky top-0 z-30 border-b border-slate-800/80 bg-slate-950/90 backdrop-blur-md">
+    <div class="mx-auto flex max-w-[1600px] flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
+      <!-- Brand Identity -->
+      <div class="flex items-center gap-3">
+        <div class="flex h-10 w-10 items-center justify-center rounded-xl border border-sky-500/30 bg-gradient-to-br from-sky-500/20 to-indigo-500/20 shadow-inner">
+          <svg class="h-6 w-6" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M10 47 Q24 22 36 28 T54 15 L54 44 Q42 36 32 43 T10 47 Z" fill="rgba(56,189,248,0.22)" />
+            <path d="M10 47 Q24 22 36 28 T54 15" stroke="#38bdf8" stroke-width="4" stroke-linecap="round" />
+            <path d="M10 51 Q28 45 54 48" stroke="#64748b" stroke-width="2.5" stroke-dasharray="3 3" stroke-linecap="round" />
+            <circle cx="12" cy="47" r="5" fill="#10b981" />
+            <circle cx="53" cy="15" r="5.5" fill="#f43f5e" />
+          </svg>
+        </div>
+        <div>
+          <div class="flex flex-wrap items-center gap-2">
+            <h1 class="text-sm font-semibold tracking-tight text-white sm:text-base">
+              Pico 3D Flight Track &amp; KML Exporter
+            </h1>
+            <span class="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-medium text-emerald-300">
+              KML 2.2 + gx:Track
+            </span>
+          </div>
+          <p class="font-mono text-[11px] text-slate-400">
+            pico_flight_track_2026-12-11.kml · relativeToGround &amp; clampToGround
+          </p>
+        </div>
+      </div>
+
+      <!-- Primary Actions -->
+      <div class="flex flex-wrap items-center gap-2">
+        <label
+          for="fileImportInput"
+          class="inline-flex cursor-pointer items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-slate-500 hover:bg-slate-800 active:scale-[0.99]"
+          title="Import CSV, GPX, JSON, or KML flight log"
+        >
+          <svg class="h-4 w-4 text-sky-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12" />
+          </svg>
+          <span>Import Log</span>
+        </label>
+        <input id="fileImportInput" type="file" accept=".csv,.gpx,.json,.kml,.txt" class="hidden" />
+
+        <button
+          id="resetSampleBtn"
+          type="button"
+          class="inline-flex items-center gap-1.5 rounded-xl border border-slate-700/80 bg-slate-900/70 px-3 py-2 text-xs font-medium text-slate-300 transition hover:border-slate-500 hover:bg-slate-800 hover:text-white active:scale-[0.99]"
+        >
+          <svg class="h-3.5 w-3.5 text-indigo-400" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15" />
+          </svg>
+          <span>Sample Track</span>
+        </button>
+
+        <button
+          id="downloadKmlBtn"
+          type="button"
+          class="inline-flex items-center gap-2 rounded-xl bg-gradient-to-r from-sky-500 via-blue-500 to-indigo-500 px-3.5 py-2 text-xs font-semibold text-white shadow-lg shadow-sky-500/25 transition hover:brightness-110 active:scale-[0.99]"
+        >
+          <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 4v12m0 0l-4-4m4 4l4-4M4 20h16" />
+          </svg>
+          <span>Download 3D KML (.kml)</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="mx-auto max-w-[1600px] space-y-4 px-4 py-4 sm:px-6">
+    <!-- Web Serial USB Control & Telemetry Stream Bar -->
+    <section
+      id="serialControlPanel"
+      aria-label="Web Serial USB Port Connection"
+      class="rounded-2xl border border-slate-800/90 bg-slate-900/80 p-3.5 shadow-sm"
+    >
+      <div class="flex flex-wrap items-center justify-between gap-3">
+        <!-- Prominent Connect USB Serial Port & Serial Controls -->
+        <div class="flex flex-wrap items-center gap-2">
+          <button
+            id="connectSerialBtn"
+            type="button"
+            class="inline-flex items-center gap-2 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 shadow-lg shadow-emerald-500/20 transition hover:bg-emerald-400 active:scale-[0.99]"
+            title="Prompt browser to select a USB serial port via Web Serial API"
+          >
+            <svg class="h-4 w-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8 7h8m-8 4h8m-5 4h2M7 3h10a2 2 0 012 2v11a4 4 0 01-4 4H9a4 4 0 01-4-4V5a2 2 0 012-2z" />
+            </svg>
+            <span id="connectSerialLabel">Connect USB Serial Port</span>
+          </button>
+
+          <button
+            id="disconnectSerialBtn"
+            type="button"
+            disabled
+            class="inline-flex items-center gap-1.5 rounded-xl border border-rose-500/35 bg-rose-500/10 px-3 py-2 text-xs font-medium text-rose-300 transition hover:bg-rose-500/20 disabled:cursor-not-allowed disabled:opacity-45 active:scale-[0.99]"
+          >
+            <span>Disconnect</span>
+          </button>
+
+          <button
+            id="ctrlCBtn"
+            type="button"
+            class="inline-flex items-center gap-1.5 rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 font-mono text-xs font-medium text-amber-300 transition hover:border-amber-500/50 active:scale-[0.99]"
+            title="Send Ctrl-C interrupt to pause a running MicroPython loop"
+          >
+            <span>Send Ctrl-C</span>
+          </button>
+
+          <button
+            id="rawReplCsvBtn"
+            type="button"
+            disabled
+            class="inline-flex items-center gap-1.5 rounded-xl border border-sky-500/35 bg-sky-500/10 px-3 py-2 text-xs font-medium text-sky-300 transition hover:bg-sky-500/20 disabled:cursor-not-allowed disabled:opacity-45 active:scale-[0.99]"
+            title="Enter MicroPython raw REPL on the open port and download flight_log_mpu_oled.csv"
+          >
+            <span>Download Pico CSV (Raw REPL)</span>
+          </button>
+
+          <!-- Baud Rate Selector -->
+          <div class="flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-xs">
+            <label for="serialBaudSelect" class="text-[11px] text-slate-400">Baud</label>
+            <select
+              id="serialBaudSelect"
+              aria-label="Serial baud rate"
+              class="cursor-pointer bg-transparent font-mono text-xs font-medium text-sky-300 outline-none"
+            >
+              <option value="9600" class="bg-slate-900">9600</option>
+              <option value="19200" class="bg-slate-900">19200</option>
+              <option value="38400" class="bg-slate-900">38400</option>
+              <option value="57600" class="bg-slate-900">57600</option>
+              <option value="115200" selected class="bg-slate-900">115200</option>
+              <option value="230400" class="bg-slate-900">230400</option>
+              <option value="460800" class="bg-slate-900">460800</option>
+              <option value="921600" class="bg-slate-900">921600</option>
+            </select>
+          </div>
+
+          <!-- Filter Pico 0x2E8A only checkbox (defaults to UNCHECKED so all USB/COM ports appear) -->
+          <label
+            for="filterPicoVendorChk"
+            class="inline-flex cursor-pointer items-center gap-2 rounded-xl border border-slate-800 bg-slate-950/90 px-3 py-2 text-xs text-slate-300 transition hover:border-slate-700"
+            title="When unchecked, all USB and COM serial ports appear in the browser chooser"
+          >
+            <input
+              id="filterPicoVendorChk"
+              type="checkbox"
+              class="h-3.5 w-3.5 rounded border-slate-600 bg-slate-900 text-emerald-400 focus:ring-emerald-500"
+            />
+            <span>Filter Pico <code class="font-mono text-[11px] text-emerald-300">0x2E8A</code> only</span>
+          </label>
+        </div>
+
+        <!-- Serial Status Badge -->
+        <div class="flex flex-wrap items-center gap-2.5 text-xs">
+          <span
+            id="serialStatusBadge"
+            class="inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-1 font-mono text-[11px] font-medium text-slate-300"
+          >
+            <span id="serialStatusDot" class="h-2 w-2 rounded-full bg-slate-500"></span>
+            <span id="serialStatusText">Serial Ready</span>
+          </span>
+          <span id="serialPacketReadout" class="font-mono text-[11px] text-slate-400">
+            Live fixes: 0
+          </span>
+        </div>
+      </div>
+
+      <!-- Download Progress Bar (shown during Raw REPL CSV transfer) -->
+      <div id="serialProgressWrap" class="mt-2.5 hidden">
+        <div class="h-2 w-full overflow-hidden rounded-full bg-slate-800">
+          <div id="serialProgressBar" class="h-full w-0 bg-gradient-to-r from-emerald-400 to-sky-400 transition-all duration-150"></div>
+        </div>
+        <div id="serialProgressText" class="mt-1 font-mono text-[11px] text-slate-400"></div>
+      </div>
+
+      <!-- Serial Status & Last Line Readout -->
+      <div class="mt-2.5 flex flex-col justify-between gap-1.5 border-t border-slate-800/70 pt-2 text-[11px] sm:flex-row sm:items-center">
+        <div id="serialStatusMessage" class="text-slate-300">
+          Click <strong class="text-white">Connect USB Serial Port</strong> to open the browser port picker. All USB/COM serial ports are shown unless <span class="font-mono text-emerald-300">Filter Pico 0x2E8A only</span> is checked.
+        </div>
+        <div class="flex min-w-0 items-center gap-1.5 sm:max-w-md">
+          <span class="shrink-0 text-slate-500">Stream:</span>
+          <code id="serialLastLine" class="truncate rounded bg-slate-950 px-2 py-0.5 font-mono text-sky-200/90">
+            CSV (lat,lon,alt,time) · NMEA ($GGA/$RMC) · JSON
+          </code>
+        </div>
+      </div>
+    </section>
+
+    <!-- Telemetry KPI Cards Row -->
+    <section aria-label="Flight Telemetry Summary" class="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+      <div class="rounded-2xl border border-slate-800/90 bg-slate-900/75 p-3.5 shadow-sm">
+        <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Path Length</div>
+        <div id="statPathLen" class="mt-1 font-mono text-lg font-semibold text-sky-400">—</div>
+        <div class="mt-0.5 text-[11px] text-slate-500">3D slant cumulative</div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800/90 bg-slate-900/75 p-3.5 shadow-sm">
+        <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Farthest From Start</div>
+        <div id="statFarthest" class="mt-1 font-mono text-lg font-semibold text-indigo-400">—</div>
+        <div id="statFarthestPt" class="mt-0.5 font-mono text-[11px] text-slate-500">Pt —</div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800/90 bg-slate-900/75 p-3.5 shadow-sm">
+        <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Finish Distance</div>
+        <div id="statFinishDist" class="mt-1 font-mono text-lg font-semibold text-rose-400">—</div>
+        <div class="mt-0.5 text-[11px] text-slate-500">Start to final fix</div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800/90 bg-slate-900/75 p-3.5 shadow-sm">
+        <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Altitude AGL</div>
+        <div id="statAltRange" class="mt-1 font-mono text-lg font-semibold text-emerald-400">—</div>
+        <div class="mt-0.5 text-[11px] text-slate-500">relativeToGround</div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800/90 bg-slate-900/75 p-3.5 shadow-sm">
+        <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Waypoints</div>
+        <div id="statPoints" class="mt-1 font-mono text-lg font-semibold text-white">—</div>
+        <div id="statDuration" class="mt-0.5 font-mono text-[11px] text-slate-500">2026-12-11</div>
+      </div>
+
+      <div class="rounded-2xl border border-slate-800/90 bg-slate-900/75 p-3.5 shadow-sm">
+        <div class="text-[11px] font-medium uppercase tracking-wider text-slate-400">Active Fix</div>
+        <div id="statActiveAlt" class="mt-1 font-mono text-lg font-semibold text-amber-300">—</div>
+        <div id="statActiveTime" class="mt-0.5 truncate font-mono text-[11px] text-slate-500">—</div>
+      </div>
+    </section>
+
+    <!-- Primary Interactive Stage: 2D Map / 3D Extruded Viewport + Controls & KML Inspector -->
+    <div class="grid grid-cols-1 gap-4 lg:grid-cols-12">
+      <!-- Left / Center 8 Columns: Interactive Viewport & Time Scrubber -->
+      <div class="space-y-4 lg:col-span-8">
+        <!-- Viewport Card -->
+        <section class="overflow-hidden rounded-2xl border border-slate-800 bg-slate-900/80 shadow-xl">
+          <!-- Viewport Toolbar -->
+          <div class="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/90 bg-slate-900 px-3.5 py-2.5">
+            <!-- View Mode Toggle: 2D Leaflet Map vs 3D Extruded Flight & Terrain -->
+            <div class="inline-flex rounded-xl border border-slate-800 bg-slate-950 p-1" role="tablist" aria-label="Viewport Mode">
+              <button
+                id="mode2dBtn"
+                type="button"
+                role="tab"
+                aria-selected="true"
+                class="flex items-center gap-1.5 rounded-lg bg-sky-500/20 px-3 py-1.5 text-xs font-semibold text-sky-300 ring-1 ring-sky-500/40 transition"
+              >
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M9 20l-5.447-2.724A1 1 0 013 16.382V5.618a1 1 0 011.447-.894L9 7m0 13l6-3m-6 3V7m6 10l4.553 2.276A1 1 0 0021 18.382V7.618a1 1 0 00-.553-.894L15 4m0 13V4m0 0L9 7" />
+                </svg>
+                <span>2D Open Map</span>
+              </button>
+              <button
+                id="mode3dBtn"
+                type="button"
+                role="tab"
+                aria-selected="false"
+                class="flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-400 transition hover:text-slate-200"
+              >
+                <svg class="h-3.5 w-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                  <path stroke-linecap="round" stroke-linejoin="round" d="M20 7l-8-4-8 4m16 0l-8 4m8-4v10l-8 4m0-10L4 7m8 4v10M4 7v10l8 4" />
+                </svg>
+                <span>3D Extruded View</span>
+              </button>
+            </div>
+
+            <!-- Tile Layer Switcher (for 2D Map) or 3D Camera Helpers -->
+            <div id="mapLayerControls" class="flex flex-wrap items-center gap-1.5">
+              <span class="hidden text-[11px] font-medium text-slate-400 sm:inline">Tiles:</span>
+              <button data-layer="osm" type="button" class="tile-btn rounded-lg border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 text-[11px] font-medium text-sky-300 transition">
+                OSM
+              </button>
+              <button data-layer="topo" type="button" class="tile-btn rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:border-slate-500">
+                OpenTopoMap
+              </button>
+              <button data-layer="positron" type="button" class="tile-btn rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:border-slate-500">
+                Carto Light
+              </button>
+              <button data-layer="dark" type="button" class="tile-btn rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:border-slate-500">
+                Carto Dark
+              </button>
+            </div>
+
+            <div id="view3dControls" class="hidden flex-wrap items-center gap-1.5">
+              <button id="reset3dCamBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:border-sky-500/50 hover:text-sky-300">
+                Reset Orbit
+              </button>
+              <button id="topDown3dBtn" type="button" class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:border-sky-500/50 hover:text-sky-300">
+                Oblique / Top
+              </button>
+              <span class="hidden font-mono text-[11px] text-slate-400 md:inline">Drag to orbit · Scroll to zoom</span>
+            </div>
+          </div>
+
+          <!-- Viewport Container -->
+          <div class="relative h-[410px] w-full sm:h-[470px]">
+            <!-- 2D Leaflet Map Pane -->
+            <div id="map2d" class="h-full w-full"></div>
+
+            <!-- 2D Map Tile Fallback Notice -->
+            <div
+              id="tileFallbackNotice"
+              class="pointer-events-none absolute bottom-3 left-3 z-[400] hidden max-w-sm rounded-xl border border-amber-500/40 bg-slate-950/90 px-3 py-2 text-[11px] text-amber-200 shadow-lg backdrop-blur-md"
+            >
+              <span id="tileFallbackText">Tile server issue detected; switched to fallback basemap.</span>
+            </div>
+
+            <!-- 3D Extruded Flight & Terrain Canvas Pane -->
+            <div id="view3d" class="relative hidden h-full w-full bg-gradient-to-b from-slate-950 via-slate-900 to-slate-950">
+              <canvas id="canvas3d"></canvas>
+
+              <!-- 3D Legend & Telemetry Overlay -->
+              <div class="pointer-events-none absolute left-3 top-3 flex flex-col gap-1.5 rounded-xl border border-slate-800/90 bg-slate-950/80 p-2.5 text-[11px] backdrop-blur-md">
+                <div class="flex items-center gap-2">
+                  <span class="h-2.5 w-2.5 rounded-full bg-emerald-400"></span>
+                  <span class="text-slate-300">Start Pin (Ground)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="h-2.5 w-2.5 rounded-full bg-rose-500"></span>
+                  <span class="text-slate-300">Finish Pin (Ground)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="h-0.5 w-3.5 bg-sky-400"></span>
+                  <span class="text-slate-300">3D Path (relativeToGround)</span>
+                </div>
+                <div class="flex items-center gap-2">
+                  <span class="h-0.5 w-3.5 border-t border-dashed border-amber-400"></span>
+                  <span class="text-slate-300">2D Ground (clampToGround)</span>
+                </div>
+              </div>
+
+              <!-- 3D Vertical Exaggeration Slider -->
+              <div class="absolute bottom-3 right-3 flex items-center gap-2 rounded-xl border border-slate-800/90 bg-slate-950/85 px-3 py-1.5 text-[11px] backdrop-blur-md">
+                <label for="exagSlider" class="text-slate-400">Z-Scale:</label>
+                <input id="exagSlider" type="range" min="1" max="8" step="0.5" value="2.5" class="w-20 accent-sky-400" />
+                <span id="exagValue" class="w-8 text-right font-mono font-semibold text-sky-300">2.5x</span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Timeline Scrubber & Playback Bar -->
+          <div class="border-t border-slate-800/90 bg-slate-900/95 px-4 py-3">
+            <div class="flex flex-wrap items-center gap-3">
+              <button
+                id="playPauseBtn"
+                type="button"
+                class="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-xl border border-sky-500/40 bg-sky-500/15 text-sky-300 transition hover:bg-sky-500/25 active:scale-95"
+                title="Play / Pause gx:Track timeline"
+                aria-label="Play or pause timeline"
+              >
+                <svg id="playIcon" class="h-4 w-4 translate-x-0.5" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M8 5v14l11-7z" />
+                </svg>
+                <svg id="pauseIcon" class="hidden h-4 w-4" viewBox="0 0 24 24" fill="currentColor">
+                  <path d="M6 19h4V5H6v14zm8-14v14h4V5h-4z" />
+                </svg>
+              </button>
+
+              <div class="min-w-[160px] flex-1">
+                <div class="mb-1 flex items-center justify-between text-[11px]">
+                  <span class="font-medium text-slate-400">gx:Track Timeline</span>
+                  <span id="scrubberReadout" class="font-mono text-sky-300">Point 1 / 1</span>
+                </div>
+                <input
+                  id="timeSlider"
+                  type="range"
+                  min="0"
+                  max="0"
+                  value="0"
+                  class="telemetry-slider w-full"
+                  aria-label="Flight timeline scrubber"
+                />
+              </div>
+
+              <div class="flex items-center gap-1.5 rounded-xl border border-slate-800 bg-slate-950 px-2.5 py-1.5 text-[11px]">
+                <span class="text-slate-500">Speed:</span>
+                <button data-speed="1" type="button" class="speed-btn rounded bg-sky-500/15 px-1.5 py-0.5 font-mono font-semibold text-sky-300">1x</button>
+                <button data-speed="2" type="button" class="speed-btn rounded px-1.5 py-0.5 font-mono text-slate-400 hover:text-white">2x</button>
+                <button data-speed="4" type="button" class="speed-btn rounded px-1.5 py-0.5 font-mono text-slate-400 hover:text-white">4x</button>
+              </div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Altitude & AGL Profile Chart Card -->
+        <section class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 shadow-sm">
+          <div class="mb-2.5 flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-200">
+                Altitude Profile (relativeToGround + Terrain Offset)
+              </h2>
+              <p class="text-[11px] text-slate-400">
+                Click any point along the profile to jump the live 2D/3D marker and gx:Track timestamp
+              </p>
+            </div>
+            <div class="flex items-center gap-3 font-mono text-[11px]">
+              <span class="flex items-center gap-1.5 text-sky-300">
+                <span class="h-2 w-2 rounded-full bg-sky-400"></span> Flight AGL
+              </span>
+              <span class="flex items-center gap-1.5 text-amber-300">
+                <span class="h-2 w-2 rounded-full bg-amber-400"></span> Clearance Offset
+              </span>
+            </div>
+          </div>
+          <div class="relative h-36 w-full">
+            <canvas id="profileCanvas" class="h-full w-full cursor-crosshair rounded-xl bg-slate-950/75"></canvas>
+          </div>
+        </section>
+      </div>
+
+      <!-- Right 4 Columns: KML Parameters, Waypoint Table & Live KML XML Preview -->
+      <div class="space-y-4 lg:col-span-4">
+        <!-- KML Export Configuration Card -->
+        <section class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 shadow-sm">
+          <div class="mb-3 flex items-center justify-between">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-200">
+              3D KML Export Parameters
+            </h2>
+            <span class="rounded-md bg-slate-800 px-2 py-0.5 font-mono text-[10px] text-slate-300">
+              WGS84 · meters
+            </span>
+          </div>
+
+          <div class="space-y-3 text-xs">
+            <div>
+              <label for="docNameInput" class="mb-1 block text-[11px] font-medium text-slate-400">
+                Document &amp; File Stem
+              </label>
+              <input
+                id="docNameInput"
+                type="text"
+                value="pico_flight_track_2026-12-11"
+                class="w-full rounded-xl border border-slate-700/90 bg-slate-950 px-3 py-2 font-mono text-xs text-slate-100 outline-none transition focus:border-sky-500"
+              />
+            </div>
+
+            <div class="grid grid-cols-2 gap-2.5">
+              <div>
+                <div class="mb-1 flex items-center justify-between">
+                  <label for="terrainOffsetInput" class="text-[11px] font-medium text-slate-400">
+                    Terrain Clearance (m)
+                  </label>
+                  <span class="font-mono text-[10px] text-amber-300">+3 m default</span>
+                </div>
+                <input
+                  id="terrainOffsetInput"
+                  type="number"
+                  step="0.5"
+                  value="3"
+                  class="w-full rounded-xl border border-slate-700/90 bg-slate-950 px-3 py-2 font-mono text-xs text-amber-300 outline-none transition focus:border-amber-400"
+                />
+              </div>
+
+              <div>
+                <label class="mb-1 block text-[11px] font-medium text-slate-400">
+                  Altitude Mode
+                </label>
+                <div class="rounded-xl border border-slate-800 bg-slate-950/70 px-3 py-2 font-mono text-[11px] text-emerald-300">
+                  relativeToGround
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-slate-800/90 bg-slate-950/60 px-3 py-2 text-[11px] text-slate-400">
+              <span>2D Ground: <code class="text-sky-300">clampToGround</code> · <code class="text-sky-300">tessellate=1</code></span>
+              <span>3D Extrude: <code class="text-indigo-300">extrude=1</code></span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Waypoints Inspector Table -->
+        <section class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 shadow-sm">
+          <div class="mb-2.5 flex items-center justify-between">
+            <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-200">
+              Telemetry Fixes (gx:coord)
+            </h2>
+            <span id="waypointBadge" class="font-mono text-[11px] text-slate-400">0 pts</span>
+          </div>
+          <div class="max-h-48 overflow-y-auto rounded-xl border border-slate-800/90 bg-slate-950/70">
+            <table class="w-full text-left font-mono text-[11px]">
+              <thead class="sticky top-0 bg-slate-900 text-[10px] uppercase text-slate-400">
+                <tr>
+                  <th class="px-2.5 py-2">#</th>
+                  <th class="px-2.5 py-2">Lon, Lat</th>
+                  <th class="px-2.5 py-2 text-right">Alt (m)</th>
+                  <th class="px-2.5 py-2 text-right">Time (UTC)</th>
+                </tr>
+              </thead>
+              <tbody id="waypointTableBody" class="divide-y divide-slate-800/60 text-slate-300"></tbody>
+            </table>
+          </div>
+        </section>
+
+        <!-- Live KML XML Preview & Copy -->
+        <section class="rounded-2xl border border-slate-800 bg-slate-900/80 p-4 shadow-sm">
+          <div class="mb-2 flex items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-200">
+                Generated KML Preview
+              </h2>
+              <span class="rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] text-emerald-300">
+                Valid XML
+              </span>
+            </div>
+            <button
+              id="copyKmlBtn"
+              type="button"
+              class="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-slate-200 transition hover:border-sky-500/50 hover:text-sky-300"
+            >
+              Copy KML
+            </button>
+          </div>
+          <pre
+            id="kmlPreviewCode"
+            class="max-h-60 overflow-auto rounded-xl border border-slate-800/90 bg-slate-950 p-3 font-mono text-[10.5px] leading-relaxed text-sky-200/90"
+          ></pre>
+        </section>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    /**
+     * Pico 3D Flight Track & KML Exporter with Web Serial USB Support
+     * Self-contained client-side telemetry visualizer, Web Serial stream/REPL client,
+     * 2D Leaflet map, 3D extruded flight view, timeline scrubber, and KML 2.2 + gx:Track exporter.
+     */
+    (function () {
+      'use strict';
+
+      const sleep = (ms) => new Promise((resolve) => setTimeout(resolve, ms));
+
+      // Realistic default flight dataset loaded immediately on startup
+      const DEFAULT_FLIGHT_POINTS = [
+        { lon: 77.4332590, lat: 23.2052090, alt: 4.5,  time: '2026-12-11T08:15:00Z', label: 'Launch / Start' },
+        { lon: 77.4332180, lat: 23.2051920, alt: 9.2,  time: '2026-12-11T08:15:12Z' },
+        { lon: 77.4331720, lat: 23.2051760, alt: 14.8, time: '2026-12-11T08:15:24Z' },
+        { lon: 77.4331240, lat: 23.2051580, alt: 18.4, time: '2026-12-11T08:15:36Z' },
+        { lon: 77.4330790, lat: 23.2051360, alt: 22.1, time: '2026-12-11T08:15:48Z' },
+        { lon: 77.4330410, lat: 23.2051120, alt: 24.6, time: '2026-12-11T08:16:00Z' },
+        { lon: 77.4330080, lat: 23.2050860, alt: 19.3, time: '2026-12-11T08:16:12Z' },
+        { lon: 77.4329860, lat: 23.2050680, alt: 12.7, time: '2026-12-11T08:16:24Z' },
+        { lon: 77.4329710, lat: 23.2050530, alt: 6.2,  time: '2026-12-11T08:16:36Z', label: 'Landing / Finish' },
+      ];
+
+      // MicroPython raw REPL CSV transfer script
+      const PY_READ_CSV = [
+        'import os,sys',
+        "p=globals().get('CSV_FILE','flight_log_mpu_oled.csv')",
+        'def fd():',
+        ' try:',
+        '  wdt.feed()',
+        ' except:',
+        '  pass',
+        'fd()',
+        'n=os.stat(p)[6]',
+        "sys.stdout.write('SIZE:%d\\n'%n)",
+        "f=open(p,'rb')",
+        'while True:',
+        ' b=f.read(2048)',
+        ' if not b:',
+        '  break',
+        ' sys.stdout.write(b.decode())',
+        ' fd()',
+        'f.close()',
+        '',
+      ].join('\n');
+
+      function clonePoints(pts) {
+        return pts.map((p, idx) => ({
+          lon: Number(p.lon),
+          lat: Number(p.lat),
+          alt: Number(p.alt),
+          time: p.time || new Date(Date.parse('2026-12-11T08:15:00Z') + idx * 12000).toISOString(),
+          label: p.label || '',
+        }));
+      }
+
+      // Application State
+      const state = {
+        points: clonePoints(DEFAULT_FLIGHT_POINTS),
+        activeIndex: 0,
+        playing: false,
+        playSpeed: 1,
+        playTimer: null,
+        viewMode: '2d',
+        tileLayerKey: 'osm',
+        docName: 'pico_flight_track_2026-12-11',
+        terrainOffset: 3,
+        zScale: 2.5,
+        camYaw: -0.65,
+        camPitch: 0.52,
+        camZoom: 1.05,
+        dragging3d: false,
+        lastPointer: { x: 0, y: 0 },
+        // Web Serial state
+        serialPort: null,
+        serialStreamActive: false,
+        serialBusy: false,
+        serialLiveCount: 0,
+        serialLineBuffer: '',
+        serialAbortController: null,
+      };
+
+      // DOM References
+      const dom = {
+        toast: document.getElementById('statusToast'),
+        toastIcon: document.getElementById('toastIcon'),
+        toastMessage: document.getElementById('toastMessage'),
+        connectSerialBtn: document.getElementById('connectSerialBtn'),
+        connectSerialLabel: document.getElementById('connectSerialLabel'),
+        disconnectSerialBtn: document.getElementById('disconnectSerialBtn'),
+        ctrlCBtn: document.getElementById('ctrlCBtn'),
+        rawReplCsvBtn: document.getElementById('rawReplCsvBtn'),
+        serialBaudSelect: document.getElementById('serialBaudSelect'),
+        filterPicoVendorChk: document.getElementById('filterPicoVendorChk'),
+        serialStatusBadge: document.getElementById('serialStatusBadge'),
+        serialStatusDot: document.getElementById('serialStatusDot'),
+        serialStatusText: document.getElementById('serialStatusText'),
+        serialPacketReadout: document.getElementById('serialPacketReadout'),
+        serialStatusMessage: document.getElementById('serialStatusMessage'),
+        serialLastLine: document.getElementById('serialLastLine'),
+        serialProgressWrap: document.getElementById('serialProgressWrap'),
+        serialProgressBar: document.getElementById('serialProgressBar'),
+        serialProgressText: document.getElementById('serialProgressText'),
+        fileImportInput: document.getElementById('fileImportInput'),
+        resetSampleBtn: document.getElementById('resetSampleBtn'),
+        downloadKmlBtn: document.getElementById('downloadKmlBtn'),
+        copyKmlBtn: document.getElementById('copyKmlBtn'),
+        docNameInput: document.getElementById('docNameInput'),
+        terrainOffsetInput: document.getElementById('terrainOffsetInput'),
+        mode2dBtn: document.getElementById('mode2dBtn'),
+        mode3dBtn: document.getElementById('mode3dBtn'),
+        mapLayerControls: document.getElementById('mapLayerControls'),
+        view3dControls: document.getElementById('view3dControls'),
+        map2dEl: document.getElementById('map2d'),
+        view3dEl: document.getElementById('view3d'),
+        canvas3d: document.getElementById('canvas3d'),
+        profileCanvas: document.getElementById('profileCanvas'),
+        tileFallbackNotice: document.getElementById('tileFallbackNotice'),
+        tileFallbackText: document.getElementById('tileFallbackText'),
+        reset3dCamBtn: document.getElementById('reset3dCamBtn'),
+        topDown3dBtn: document.getElementById('topDown3dBtn'),
+        exagSlider: document.getElementById('exagSlider'),
+        exagValue: document.getElementById('exagValue'),
+        playPauseBtn: document.getElementById('playPauseBtn'),
+        playIcon: document.getElementById('playIcon'),
+        pauseIcon: document.getElementById('pauseIcon'),
+        timeSlider: document.getElementById('timeSlider'),
+        scrubberReadout: document.getElementById('scrubberReadout'),
+        waypointTableBody: document.getElementById('waypointTableBody'),
+        waypointBadge: document.getElementById('waypointBadge'),
+        kmlPreviewCode: document.getElementById('kmlPreviewCode'),
+        statPathLen: document.getElementById('statPathLen'),
+        statFarthest: document.getElementById('statFarthest'),
+        statFarthestPt: document.getElementById('statFarthestPt'),
+        statFinishDist: document.getElementById('statFinishDist'),
+        statAltRange: document.getElementById('statAltRange'),
+        statPoints: document.getElementById('statPoints'),
+        statDuration: document.getElementById('statDuration'),
+        statActiveAlt: document.getElementById('statActiveAlt'),
+        statActiveTime: document.getElementById('statActiveTime'),
+      };
+
+      // Leaflet map & vector layers
+      let map = null;
+      let activeTileLayer = null;
+      const vectorGroup = L.layerGroup();
+
+      const TILE_CONFIGS = {
+        osm: {
+          label: 'OpenStreetMap',
+          url: 'https://tile.openstreetmap.org/{z}/{x}/{y}.png',
+          options: {
+            maxZoom: 19,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors',
+          },
+        },
+        topo: {
+          label: 'OpenTopoMap',
+          url: 'https://tile.opentopomap.org/{z}/{x}/{y}.png',
+          options: {
+            maxZoom: 17,
+            attribution: 'Map data: &copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a>, SRTM | Style: &copy; <a href="https://opentopomap.org">OpenTopoMap</a>',
+          },
+        },
+        positron: {
+          label: 'Carto Light',
+          url: 'https://basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png',
+          options: {
+            maxZoom: 20,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+          },
+        },
+        dark: {
+          label: 'Carto Dark',
+          url: 'https://basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png',
+          options: {
+            maxZoom: 20,
+            attribution: '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> &copy; <a href="https://carto.com/attributions">CARTO</a>',
+          },
+        },
+      };
+
+      function showToast(msg, variant = 'info') {
+        const colors = {
+          info: 'bg-sky-400',
+          success: 'bg-emerald-400',
+          error: 'bg-rose-500',
+        };
+        dom.toastIcon.className = `mt-0.5 inline-block h-2.5 w-2.5 shrink-0 rounded-full ${colors[variant] || colors.info}`;
+        dom.toastMessage.textContent = msg;
+        dom.toast.classList.remove('hidden');
+        clearTimeout(showToast._timer);
+        showToast._timer = setTimeout(() => {
+          dom.toast.classList.add('hidden');
+        }, 3800);
+      }
+
+      function escapeXml(str) {
+        return String(str ?? '')
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&apos;');
+      }
+
+      function haversineMeters(lat1, lon1, lat2, lon2) {
+        const R = 6371000;
+        const toRad = (deg) => (deg * Math.PI) / 180;
+        const dLat = toRad(lat2 - lat1);
+        const dLon = toRad(lon2 - lon1);
+        const a =
+          Math.sin(dLat / 2) * Math.sin(dLat / 2) +
+          Math.cos(toRad(lat1)) * Math.cos(toRad(lat2)) * Math.sin(dLon / 2) * Math.sin(dLon / 2);
+        return 2 * R * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
+      }
+
+      function formatDistance(meters) {
+        if (!Number.isFinite(meters)) return '0.0 m';
+        return meters >= 1000 ? `${(meters / 1000).toFixed(2)} km` : `${meters.toFixed(1)} m`;
+      }
+
+      function computeMetrics(points) {
+        if (!points.length) {
+          return {
+            groundLength: 0,
+            path3dLength: 0,
+            farthestDist: 0,
+            farthestIndex: 0,
+            finishDist: 0,
+            minAlt: 0,
+            maxAlt: 0,
+            durationSec: 0,
+          };
+        }
+
+        const start = points[0];
+        const end = points[points.length - 1];
+        let groundLength = 0;
+        let path3dLength = 0;
+        let farthestDist = 0;
+        let farthestIndex = 0;
+        let minAlt = Infinity;
+        let maxAlt = -Infinity;
+
+        points.forEach((pt, i) => {
+          if (pt.alt < minAlt) minAlt = pt.alt;
+          if (pt.alt > maxAlt) maxAlt = pt.alt;
+
+          const dStart = haversineMeters(start.lat, start.lon, pt.lat, pt.lon);
+          if (dStart > farthestDist) {
+            farthestDist = dStart;
+            farthestIndex = i;
+          }
+
+          if (i > 0) {
+            const prev = points[i - 1];
+            const segGround = haversineMeters(prev.lat, prev.lon, pt.lat, pt.lon);
+            const dAlt = pt.alt - prev.alt;
+            groundLength += segGround;
+            path3dLength += Math.sqrt(segGround * segGround + dAlt * dAlt);
+          }
+        });
+
+        const finishDist = haversineMeters(start.lat, start.lon, end.lat, end.lon);
+        const t0 = Date.parse(start.time);
+        const t1 = Date.parse(end.time);
+        const durationSec = Number.isFinite(t0) && Number.isFinite(t1) ? Math.max(0, Math.round((t1 - t0) / 1000)) : 0;
+
+        return {
+          groundLength,
+          path3dLength,
+          farthestDist,
+          farthestIndex,
+          finishDist,
+          minAlt: Number.isFinite(minAlt) ? minAlt : 0,
+          maxAlt: Number.isFinite(maxAlt) ? maxAlt : 0,
+          durationSec,
+        };
+      }
+
+      // Generate KML 2.2 + gx:Track XML
+      function buildKmlString(points, metrics, docName, terrainOffset) {
+        const safeDocName = (docName || 'pico_flight_track_2026-12-11').trim() || 'pico_flight_track_2026-12-11';
+        const offset = Number.isFinite(terrainOffset) ? terrainOffset : 3;
+
+        const startPt = points[0];
+        const endPt = points[points.length - 1];
+        const centerLon = ((Math.min(...points.map((p) => p.lon)) + Math.max(...points.map((p) => p.lon))) / 2).toFixed(7);
+        const centerLat = ((Math.min(...points.map((p) => p.lat)) + Math.max(...points.map((p) => p.lat))) / 2).toFixed(7);
+
+        const groundCoords = points
+          .map((p) => `${p.lon.toFixed(7)},${p.lat.toFixed(7)},0`)
+          .join('\n            ');
+
+        const flight3dCoords = points
+          .map((p) => {
+            const relAlt = Math.max(0, Number((p.alt + offset).toFixed(2)));
+            return `${p.lon.toFixed(7)},${p.lat.toFixed(7)},${relAlt}`;
+          })
+          .join('\n            ');
+
+        const startRelAlt = Math.max(0, Number((startPt.alt + offset).toFixed(2)));
+        const endRelAlt = Math.max(0, Number((endPt.alt + offset).toFixed(2)));
+
+        const whenTags = points
+          .map((p) => `          <when>${escapeXml(p.time)}</when>`)
+          .join('\n');
+
+        const gxCoordTags = points
+          .map((p) => {
+            const relAlt = Math.max(0, Number((p.alt + offset).toFixed(2)));
+            return `          <gx:coord>${p.lon.toFixed(7)} ${p.lat.toFixed(7)} ${relAlt}</gx:coord>`;
+          })
+          .join('\n');
+
+        const descriptionText = [
+          `Pico GPS Flight Track (${safeDocName})`,
+          `Points: ${points.length} | Ground path: ${metrics.groundLength.toFixed(1)} m (3D slant: ${metrics.path3dLength.toFixed(1)} m)`,
+          `Farthest point from start: ${metrics.farthestDist.toFixed(1)} m (#${metrics.farthestIndex + 1}) | Finish distance from start: ${metrics.finishDist.toFixed(1)} m`,
+          `Altitude range (AGL): ${metrics.minAlt.toFixed(1)} m to ${metrics.maxAlt.toFixed(1)} m (+${offset} m terrain clearance offset applied to 3D relativeToGround)`,
+        ].join(' | ');
+
+        return `<?xml version="1.0" encoding="UTF-8"?>
+<kml xmlns="http://www.opengis.net/kml/2.2" xmlns:gx="http://www.google.com/kml/ext/2.2">
+  <Document>
+    <name>${escapeXml(safeDocName)}</name>
+    <description>${escapeXml(descriptionText)}</description>
+    <LookAt>
+      <longitude>${centerLon}</longitude>
+      <latitude>${centerLat}</latitude>
+      <altitude>0</altitude>
+      <heading>35</heading>
+      <tilt>55</tilt>
+      <range>160</range>
+      <altitudeMode>relativeToGround</altitudeMode>
+    </LookAt>
+
+    <Style id="ground">
+      <LineStyle>
+        <color>ff38bdf8</color>
+        <width>3</width>
+      </LineStyle>
+    </Style>
+
+    <Style id="flight">
+      <LineStyle>
+        <color>ffff8822</color>
+        <width>4</width>
+      </LineStyle>
+      <PolyStyle>
+        <color>6638bdf8</color>
+        <fill>1</fill>
+        <outline>1</outline>
+      </PolyStyle>
+    </Style>
+
+    <Style id="startpin">
+      <IconStyle>
+        <color>ff10b981</color>
+        <scale>1.15</scale>
+        <Icon>
+          <href>http://maps.google.com/mapfiles/kml/paddle/grn-circle.png</href>
+        </Icon>
+      </IconStyle>
+    </Style>
+
+    <Style id="endpin">
+      <IconStyle>
+        <color>ff3f43f4</color>
+        <scale>1.15</scale>
+        <Icon>
+          <href>http://maps.google.com/mapfiles/kml/paddle/red-circle.png</href>
+        </Icon>
+      </IconStyle>
+    </Style>
+
+    <Folder>
+      <name>2D ground path</name>
+      <Placemark>
+        <name>Ground Track (clampToGround)</name>
+        <styleUrl>#ground</styleUrl>
+        <LineString>
+          <tessellate>1</tessellate>
+          <altitudeMode>clampToGround</altitudeMode>
+          <coordinates>
+            ${groundCoords}
+          </coordinates>
+        </LineString>
+      </Placemark>
+    </Folder>
+
+    <Folder>
+      <name>3D path (height above ground)</name>
+      <Placemark>
+        <name>3D Extruded Flight Path</name>
+        <styleUrl>#flight</styleUrl>
+        <LineString>
+          <extrude>1</extrude>
+          <tessellate>1</tessellate>
+          <altitudeMode>relativeToGround</altitudeMode>
+          <coordinates>
+            ${flight3dCoords}
+          </coordinates>
+        </LineString>
+      </Placemark>
+      <Placemark>
+        <name>Start</name>
+        <description>Launch fix · ${escapeXml(startPt.time)}</description>
+        <styleUrl>#startpin</styleUrl>
+        <Point>
+          <extrude>1</extrude>
+          <altitudeMode>relativeToGround</altitudeMode>
+          <coordinates>${startPt.lon.toFixed(7)},${startPt.lat.toFixed(7)},${startRelAlt}</coordinates>
+        </Point>
+      </Placemark>
+      <Placemark>
+        <name>Finish</name>
+        <description>Final fix · ${escapeXml(endPt.time)}</description>
+        <styleUrl>#endpin</styleUrl>
+        <Point>
+          <extrude>1</extrude>
+          <altitudeMode>relativeToGround</altitudeMode>
+          <coordinates>${endPt.lon.toFixed(7)},${endPt.lat.toFixed(7)},${endRelAlt}</coordinates>
+        </Point>
+      </Placemark>
+    </Folder>
+
+    <Folder>
+      <name>Time slider</name>
+      <Placemark>
+        <name>Pico Telemetry Timeline</name>
+        <styleUrl>#flight</styleUrl>
+        <gx:Track>
+          <altitudeMode>relativeToGround</altitudeMode>
+${whenTags}
+${gxCoordTags}
+        </gx:Track>
+      </Placemark>
+    </Folder>
+  </Document>
+</kml>
+`;
+      }
+
+      // Initialize 2D Leaflet Map with tile error fallback support
+      function initMap() {
+        try {
+          const initialPt = state.points[0] || { lat: 23.205209, lon: 77.433259 };
+          map = L.map('map2d', {
+            center: [initialPt.lat, initialPt.lon],
+            zoom: 18,
+            zoomControl: true,
+          });
+          setMapTileLayer(state.tileLayerKey, false);
+          vectorGroup.addTo(map);
+          updateMapVectors(true);
+        } catch (err) {
+          showToast('Map initialization notice: ' + err.message, 'error');
+        }
+      }
+
+      function setMapTileLayer(key, isFallback = false) {
+        if (!map || !TILE_CONFIGS[key]) return;
+        if (activeTileLayer) {
+          map.removeLayer(activeTileLayer);
+        }
+        const cfg = TILE_CONFIGS[key];
+        let errorCount = 0;
+        const layer = L.tileLayer(cfg.url, cfg.options);
+
+        layer.on('tileerror', () => {
+          errorCount += 1;
+          // If OSM or Topo fails (e.g., 403 or blocked), automatically fall back to Carto Dark/Light once
+          if (errorCount >= 3 && (key === 'osm' || key === 'topo')) {
+            const fallbackKey = key === 'osm' ? 'dark' : 'positron';
+            dom.tileFallbackText.textContent = `${cfg.label} tiles failed/blocked; switched to ${TILE_CONFIGS[fallbackKey].label}.`;
+            dom.tileFallbackNotice.classList.remove('hidden');
+            setMapTileLayer(fallbackKey, true);
+          }
+        });
+
+        layer.on('tileload', () => {
+          if (!isFallback && errorCount === 0) {
+            dom.tileFallbackNotice.classList.add('hidden');
+          }
+        });
+
+        layer.addTo(map);
+        activeTileLayer = layer;
+        state.tileLayerKey = key;
+
+        document.querySelectorAll('.tile-btn').forEach((btn) => {
+          const active = btn.dataset.layer === key;
+          btn.className = active
+            ? 'tile-btn rounded-lg border border-sky-500/40 bg-sky-500/15 px-2.5 py-1 text-[11px] font-medium text-sky-300 transition'
+            : 'tile-btn rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:border-slate-500';
+        });
+      }
+
+      function updateMapVectors(fitBounds = false) {
+        if (!map) return;
+        vectorGroup.clearLayers();
+        if (!state.points.length) return;
+
+        const latLngs = state.points.map((p) => [p.lat, p.lon]);
+
+        L.polyline(latLngs, {
+          color: '#38bdf8',
+          weight: 4,
+          opacity: 0.92,
+        }).addTo(vectorGroup);
+
+        const activeSlice = latLngs.slice(0, state.activeIndex + 1);
+        if (activeSlice.length > 1) {
+          L.polyline(activeSlice, {
+            color: '#f59e0b',
+            weight: 3,
+            dashArray: '5 5',
+            opacity: 0.9,
+          }).addTo(vectorGroup);
+        }
+
+        const startPt = state.points[0];
+        const endPt = state.points[state.points.length - 1];
+
+        L.circleMarker([startPt.lat, startPt.lon], {
+          radius: 7,
+          color: '#064e3b',
+          weight: 2,
+          fillColor: '#10b981',
+          fillOpacity: 1,
+        })
+          .bindTooltip(`Start (${startPt.alt.toFixed(1)}m AGL)`, { direction: 'top' })
+          .addTo(vectorGroup);
+
+        L.circleMarker([endPt.lat, endPt.lon], {
+          radius: 7,
+          color: '#4c0519',
+          weight: 2,
+          fillColor: '#f43f5e',
+          fillOpacity: 1,
+        })
+          .bindTooltip(`Finish (${endPt.alt.toFixed(1)}m AGL)`, { direction: 'top' })
+          .addTo(vectorGroup);
+
+        const curPt = state.points[state.activeIndex] || startPt;
+        L.circleMarker([curPt.lat, curPt.lon], {
+          radius: 8,
+          color: '#ffffff',
+          weight: 2.5,
+          fillColor: '#6366f1',
+          fillOpacity: 1,
+        })
+          .bindTooltip(`Fix #${state.activeIndex + 1}: ${(curPt.alt + state.terrainOffset).toFixed(1)}m rel`, {
+            permanent: false,
+            direction: 'right',
+          })
+          .addTo(vectorGroup);
+
+        if (fitBounds && latLngs.length > 1) {
+          map.fitBounds(L.latLngBounds(latLngs).pad(0.25));
+        } else if (fitBounds && latLngs.length === 1) {
+          map.setView(latLngs[0], 18);
+        }
+      }
+
+      // Interactive 3D Extruded Flight & Terrain Renderer
+      function render3DView() {
+        if (state.viewMode !== '3d') return;
+        const canvas = dom.canvas3d;
+        const parent = dom.view3dEl;
+        const dpr = window.devicePixelRatio || 1;
+        const width = parent.clientWidth;
+        const height = parent.clientHeight;
+        if (width <= 0 || height <= 0) return;
+
+        if (canvas.width !== Math.floor(width * dpr) || canvas.height !== Math.floor(height * dpr)) {
+          canvas.width = Math.floor(width * dpr);
+          canvas.height = Math.floor(height * dpr);
+        }
+
+        const ctx = canvas.getContext('2d');
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, width, height);
+
+        const pts = state.points;
+        if (!pts.length) {
+          ctx.restore();
+          return;
+        }
+
+        const lats = pts.map((p) => p.lat);
+        const lons = pts.map((p) => p.lon);
+        const meanLat = (Math.min(...lats) + Math.max(...lats)) / 2;
+        const meanLon = (Math.min(...lons) + Math.max(...lons)) / 2;
+        const metersPerDegLat = 111132.92;
+        const metersPerDegLon = 111319.49 * Math.cos((meanLat * Math.PI) / 180);
+
+        const localPts = pts.map((p, idx) => ({
+          x: (p.lon - meanLon) * metersPerDegLon,
+          z: (p.lat - meanLat) * metersPerDegLat,
+          y: Math.max(0.2, (p.alt + state.terrainOffset) * state.zScale),
+          rawAlt: p.alt + state.terrainOffset,
+          idx,
+        }));
+
+        const maxSpan = Math.max(25, ...localPts.map((p) => Math.hypot(p.x, p.z)));
+        const scale = (Math.min(width, height) * 0.34 * state.camZoom) / maxSpan;
+
+        const cosY = Math.cos(state.camYaw);
+        const sinY = Math.sin(state.camYaw);
+        const cosP = Math.cos(state.camPitch);
+        const sinP = Math.sin(state.camPitch);
+
+        const project = (x, y, z) => {
+          const rx = x * cosY - z * sinY;
+          const rz = x * sinY + z * cosY;
+          const py = y * cosP - rz * sinP;
+          const pz = y * sinP + rz * cosP;
+          const perspective = 420 / (420 + pz * scale * 0.45 + 160);
+          return {
+            sx: width * 0.5 + rx * scale * perspective,
+            sy: height * 0.58 - py * scale * perspective,
+            depth: pz,
+          };
+        };
+
+        // Ground reference grid
+        ctx.strokeStyle = 'rgba(51, 65, 85, 0.35)';
+        ctx.lineWidth = 1;
+        const gridStep = Math.max(5, Math.ceil((maxSpan * 1.4) / 6 / 5) * 5);
+        const gridExtent = gridStep * 4;
+        for (let g = -gridExtent; g <= gridExtent; g += gridStep) {
+          const pA = project(-gridExtent, 0, g);
+          const pB = project(gridExtent, 0, g);
+          ctx.beginPath();
+          ctx.moveTo(pA.sx, pA.sy);
+          ctx.lineTo(pB.sx, pB.sy);
+          ctx.stroke();
+
+          const pC = project(g, 0, -gridExtent);
+          const pD = project(g, 0, gridExtent);
+          ctx.beginPath();
+          ctx.moveTo(pC.sx, pC.sy);
+          ctx.lineTo(pD.sx, pD.sy);
+          ctx.stroke();
+        }
+
+        // Extruded curtain panels
+        for (let i = 0; i < localPts.length - 1; i++) {
+          const a = localPts[i];
+          const b = localPts[i + 1];
+          const gA = project(a.x, 0, a.z);
+          const gB = project(b.x, 0, b.z);
+          const fB = project(b.x, b.y, b.z);
+          const fA = project(a.x, a.y, a.z);
+
+          ctx.beginPath();
+          ctx.moveTo(gA.sx, gA.sy);
+          ctx.lineTo(gB.sx, gB.sy);
+          ctx.lineTo(fB.sx, fB.sy);
+          ctx.lineTo(fA.sx, fA.sy);
+          ctx.closePath();
+
+          ctx.fillStyle = i < state.activeIndex ? 'rgba(99, 102, 241, 0.24)' : 'rgba(56, 189, 248, 0.16)';
+          ctx.fill();
+
+          ctx.strokeStyle = 'rgba(148, 163, 184, 0.32)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(gA.sx, gA.sy);
+          ctx.lineTo(fA.sx, fA.sy);
+          ctx.stroke();
+        }
+
+        // 2D ground shadow path (clampToGround)
+        ctx.save();
+        ctx.setLineDash([5, 5]);
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        localPts.forEach((p, idx) => {
+          const gp = project(p.x, 0, p.z);
+          if (idx === 0) ctx.moveTo(gp.sx, gp.sy);
+          else ctx.lineTo(gp.sx, gp.sy);
+        });
+        ctx.stroke();
+        ctx.restore();
+
+        // 3D flight path (relativeToGround)
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 3.2;
+        ctx.beginPath();
+        localPts.forEach((p, idx) => {
+          const fp = project(p.x, p.y, p.z);
+          if (idx === 0) ctx.moveTo(fp.sx, fp.sy);
+          else ctx.lineTo(fp.sx, fp.sy);
+        });
+        ctx.stroke();
+
+        const drawPin3D = (pt, color, label) => {
+          const base = project(pt.x, 0, pt.z);
+          const top = project(pt.x, pt.y, pt.z);
+          ctx.strokeStyle = color;
+          ctx.lineWidth = 2;
+          ctx.beginPath();
+          ctx.moveTo(base.sx, base.sy);
+          ctx.lineTo(top.sx, top.sy);
+          ctx.stroke();
+
+          ctx.fillStyle = color;
+          ctx.beginPath();
+          ctx.arc(base.sx, base.sy, 5.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(top.sx, top.sy, 4.5, 0, Math.PI * 2);
+          ctx.fill();
+
+          ctx.font = '600 11px Inter, sans-serif';
+          ctx.fillStyle = '#f8fafc';
+          ctx.fillText(label, top.sx + 8, top.sy - 4);
+        };
+
+        drawPin3D(localPts[0], '#10b981', 'Start');
+        if (localPts.length > 1) {
+          drawPin3D(localPts[localPts.length - 1], '#f43f5e', 'Finish');
+        }
+
+        const cur = localPts[state.activeIndex] || localPts[0];
+        const curBase = project(cur.x, 0, cur.z);
+        const curTop = project(cur.x, cur.y, cur.z);
+
+        ctx.strokeStyle = '#a5b4fc';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.moveTo(curBase.sx, curBase.sy);
+        ctx.lineTo(curTop.sx, curTop.sy);
+        ctx.stroke();
+
+        ctx.fillStyle = '#6366f1';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(curTop.sx, curTop.sy, 7, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.font = '600 11px "JetBrains Mono", monospace';
+        ctx.fillStyle = '#e0e7ff';
+        ctx.fillText(`#${cur.idx + 1} · ${cur.rawAlt.toFixed(1)}m`, curTop.sx + 10, curTop.sy + 4);
+
+        ctx.restore();
+      }
+
+      // Altitude Profile Chart
+      function renderProfileChart() {
+        const canvas = dom.profileCanvas;
+        const dpr = window.devicePixelRatio || 1;
+        const w = canvas.clientWidth;
+        const h = canvas.clientHeight;
+        if (w <= 0 || h <= 0) return;
+
+        if (canvas.width !== Math.floor(w * dpr) || canvas.height !== Math.floor(h * dpr)) {
+          canvas.width = Math.floor(w * dpr);
+          canvas.height = Math.floor(h * dpr);
+        }
+
+        const ctx = canvas.getContext('2d');
+        ctx.save();
+        ctx.scale(dpr, dpr);
+        ctx.clearRect(0, 0, w, h);
+
+        const pts = state.points;
+        if (!pts.length) {
+          ctx.restore();
+          return;
+        }
+
+        const pad = { top: 14, right: 16, bottom: 24, left: 40 };
+        const plotW = Math.max(10, w - pad.left - pad.right);
+        const plotH = Math.max(10, h - pad.top - pad.bottom);
+
+        const alts = pts.map((p) => p.alt + state.terrainOffset);
+        const minA = Math.min(0, ...alts);
+        const maxA = Math.max(5, ...alts);
+        const spanA = Math.max(1, maxA - minA);
+
+        const getX = (i) =>
+          pts.length === 1 ? pad.left + plotW / 2 : pad.left + (i / (pts.length - 1)) * plotW;
+        const getY = (val) => pad.top + plotH - ((val - minA) / spanA) * plotH;
+
+        ctx.font = '10px "JetBrains Mono", monospace';
+        ctx.textAlign = 'right';
+        ctx.textBaseline = 'middle';
+        for (let t = 0; t <= 3; t++) {
+          const v = minA + (spanA * t) / 3;
+          const y = getY(v);
+          ctx.strokeStyle = 'rgba(51, 65, 85, 0.45)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(pad.left, y);
+          ctx.lineTo(w - pad.right, y);
+          ctx.stroke();
+
+          ctx.fillStyle = '#64748b';
+          ctx.fillText(`${v.toFixed(0)}m`, pad.left - 6, y);
+        }
+
+        const offY = getY(state.terrainOffset);
+        ctx.save();
+        ctx.setLineDash([4, 4]);
+        ctx.strokeStyle = 'rgba(251, 191, 36, 0.55)';
+        ctx.beginPath();
+        ctx.moveTo(pad.left, offY);
+        ctx.lineTo(w - pad.right, offY);
+        ctx.stroke();
+        ctx.restore();
+
+        const grad = ctx.createLinearGradient(0, pad.top, 0, pad.top + plotH);
+        grad.addColorStop(0, 'rgba(56, 189, 248, 0.35)');
+        grad.addColorStop(1, 'rgba(56, 189, 248, 0.02)');
+
+        ctx.beginPath();
+        pts.forEach((p, i) => {
+          const x = getX(i);
+          const y = getY(p.alt + state.terrainOffset);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.lineTo(getX(pts.length - 1), pad.top + plotH);
+        ctx.lineTo(getX(0), pad.top + plotH);
+        ctx.closePath();
+        ctx.fillStyle = grad;
+        ctx.fill();
+
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 2.2;
+        ctx.beginPath();
+        pts.forEach((p, i) => {
+          const x = getX(i);
+          const y = getY(p.alt + state.terrainOffset);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        });
+        ctx.stroke();
+
+        const curPt = pts[state.activeIndex] || pts[0];
+        const curX = getX(state.activeIndex);
+        const curY = getY(curPt.alt + state.terrainOffset);
+
+        ctx.strokeStyle = 'rgba(129, 140, 248, 0.5)';
+        ctx.lineWidth = 1;
+        ctx.beginPath();
+        ctx.moveTo(curX, pad.top);
+        ctx.lineTo(curX, pad.top + plotH);
+        ctx.stroke();
+
+        ctx.fillStyle = '#6366f1';
+        ctx.strokeStyle = '#ffffff';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(curX, curY, 5.5, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+
+        ctx.fillStyle = '#64748b';
+        ctx.textAlign = 'left';
+        ctx.textBaseline = 'top';
+        ctx.fillText(pts[0].time.slice(11, 19) + 'Z', pad.left, pad.top + plotH + 6);
+        ctx.textAlign = 'right';
+        ctx.fillText(pts[pts.length - 1].time.slice(11, 19) + 'Z', w - pad.right, pad.top + plotH + 6);
+
+        ctx.restore();
+      }
+
+      // Refresh KPIs, waypoint table, scrubber, and KML preview
+      function refreshAll() {
+        const pts = state.points;
+        const metrics = computeMetrics(pts);
+
+        dom.statPathLen.textContent = formatDistance(metrics.path3dLength);
+        dom.statFarthest.textContent = formatDistance(metrics.farthestDist);
+        dom.statFarthestPt.textContent = `Pt #${metrics.farthestIndex + 1} · ground ${formatDistance(metrics.groundLength)}`;
+        dom.statFinishDist.textContent = formatDistance(metrics.finishDist);
+        dom.statAltRange.textContent = `${metrics.minAlt.toFixed(1)}–${metrics.maxAlt.toFixed(1)} m`;
+        dom.statPoints.textContent = String(pts.length);
+        dom.statDuration.textContent = `2026-12-11 · ${metrics.durationSec}s`;
+
+        const activePt = pts[state.activeIndex] || pts[0];
+        if (activePt) {
+          const relAlt = (activePt.alt + state.terrainOffset).toFixed(1);
+          dom.statActiveAlt.textContent = `${relAlt} m rel`;
+          dom.statActiveTime.textContent = `#${state.activeIndex + 1} · ${activePt.time}`;
+          dom.scrubberReadout.textContent = `Point ${state.activeIndex + 1} / ${pts.length} · ${activePt.time.slice(11, 19)}Z`;
+        }
+
+        dom.timeSlider.max = Math.max(0, pts.length - 1);
+        dom.timeSlider.value = String(state.activeIndex);
+        dom.waypointBadge.textContent = `${pts.length} pts`;
+
+        dom.waypointTableBody.innerHTML = pts
+          .map((p, idx) => {
+            const isActive = idx === state.activeIndex;
+            const rowClass = isActive
+              ? 'bg-sky-500/15 text-sky-200 cursor-pointer'
+              : 'hover:bg-slate-900/90 cursor-pointer';
+            return `
+              <tr data-row-idx="${idx}" class="${rowClass}">
+                <td class="px-2.5 py-1.5 font-semibold">${idx + 1}</td>
+                <td class="px-2.5 py-1.5">${p.lon.toFixed(5)}, ${p.lat.toFixed(5)}</td>
+                <td class="px-2.5 py-1.5 text-right text-emerald-300">${(p.alt + state.terrainOffset).toFixed(1)}</td>
+                <td class="px-2.5 py-1.5 text-right text-slate-400">${p.time.slice(11, 19)}</td>
+              </tr>
+            `;
+          })
+          .join('');
+
+        const kmlString = buildKmlString(pts, metrics, state.docName, state.terrainOffset);
+        dom.kmlPreviewCode.textContent = kmlString;
+
+        updateMapVectors(false);
+        render3DView();
+        renderProfileChart();
+      }
+
+      function triggerKmlDownload() {
+        try {
+          const metrics = computeMetrics(state.points);
+          const kmlContent = buildKmlString(state.points, metrics, state.docName, state.terrainOffset);
+          const stem = (state.docName || 'pico_flight_track_2026-12-11')
+            .trim()
+            .replace(/[^a-zA-Z0-9._-]/g, '_') || 'pico_flight_track_2026-12-11';
+          const filename = stem.endsWith('.kml') ? stem : `${stem}.kml`;
+
+          const blob = new Blob([kmlContent], { type: 'application/vnd.google-earth.kml+xml;charset=utf-8' });
+          const url = URL.createObjectURL(blob);
+          const link = document.createElement('a');
+          link.href = url;
+          link.download = filename;
+          document.body.appendChild(link);
+          link.click();
+          document.body.removeChild(link);
+          setTimeout(() => URL.revokeObjectURL(url), 1200);
+
+          showToast(`Downloaded ${filename} (${state.points.length} waypoints, relativeToGround).`, 'success');
+        } catch (err) {
+          showToast('Failed to generate KML file: ' + err.message, 'error');
+        }
+      }
+
+      // Parse imported CSV, GPX, JSON, or KML log files
+      function parseImportedFlightLog(text, fileName) {
+        const lower = (fileName || '').toLowerCase();
+        const parsed = [];
+
+        if (lower.endsWith('.json') || text.trim().startsWith('{') || text.trim().startsWith('[')) {
+          const data = JSON.parse(text);
+          const arr = Array.isArray(data) ? data : data.points || data.coordinates || [];
+          arr.forEach((item, i) => {
+            const lon = Number(item.lon ?? item.lng ?? item.longitude ?? item[0]);
+            const lat = Number(item.lat ?? item.latitude ?? item[1]);
+            const alt = Number(item.alt ?? item.altitude ?? item.agl ?? item[2] ?? 5);
+            const time = item.time || item.timestamp || new Date(Date.parse('2026-12-11T08:15:00Z') + i * 10000).toISOString();
+            if (Number.isFinite(lat) && Number.isFinite(lon)) {
+              parsed.push({ lon, lat, alt: Number.isFinite(alt) ? alt : 5, time });
+            }
+          });
+          if (parsed.length) return parsed;
+        }
+
+        if (text.includes('<kml') || text.includes('<gpx') || text.includes('gx:coord') || text.includes('<trkpt')) {
+          const doc = new DOMParser().parseFromString(text, 'application/xml');
+          const gxCoords = Array.from(doc.getElementsByTagNameNS('*', 'coord'));
+          const whens = Array.from(doc.getElementsByTagNameNS('*', 'when'));
+          if (gxCoords.length) {
+            gxCoords.forEach((el, i) => {
+              const parts = el.textContent.trim().split(/[\s,]+/).map(Number);
+              if (parts.length >= 2 && Number.isFinite(parts[0]) && Number.isFinite(parts[1])) {
+                parsed.push({
+                  lon: parts[0],
+                  lat: parts[1],
+                  alt: Number.isFinite(parts[2]) ? parts[2] : 5,
+                  time: whens[i]?.textContent?.trim() || new Date(Date.parse('2026-12-11T08:15:00Z') + i * 10000).toISOString(),
+                });
+              }
+            });
+            if (parsed.length) return parsed;
+          }
+
+          const trkpts = Array.from(doc.getElementsByTagName('trkpt'));
+          if (trkpts.length) {
+            trkpts.forEach((pt, i) => {
+              const lat = Number(pt.getAttribute('lat'));
+              const lon = Number(pt.getAttribute('lon'));
+              const eleEl = pt.getElementsByTagName('ele')[0];
+              const timeEl = pt.getElementsByTagName('time')[0];
+              const alt = eleEl ? Number(eleEl.textContent) : 5;
+              if (Number.isFinite(lat) && Number.isFinite(lon)) {
+                parsed.push({
+                  lon,
+                  lat,
+                  alt: Number.isFinite(alt) ? alt : 5,
+                  time: timeEl?.textContent?.trim() || new Date(Date.parse('2026-12-11T08:15:00Z') + i * 10000).toISOString(),
+                });
+              }
+            });
+            if (parsed.length) return parsed;
+          }
+        }
+
+        const lines = text
+          .split(/\r?\n/)
+          .map((l) => l.trim())
+          .filter((l) => l && !l.startsWith('#'));
+
+        lines.forEach((line, i) => {
+          const cols = line.split(/[,\t;]+/).map((c) => c.trim());
+          if (cols.length < 2) return;
+          const c0 = Number(cols[0]);
+          const c1 = Number(cols[1]);
+          if (!Number.isFinite(c0) || !Number.isFinite(c1)) return;
+
+          let lat = c0;
+          let lon = c1;
+          if (Math.abs(c0) > 90 && Math.abs(c1) <= 90) {
+            lon = c0;
+            lat = c1;
+          }
+          const alt = cols.length > 2 && Number.isFinite(Number(cols[2])) ? Number(cols[2]) : 5;
+          const time = cols[3] || new Date(Date.parse('2026-12-11T08:15:00Z') + i * 10000).toISOString();
+          parsed.push({ lon, lat, alt, time });
+        });
+
+        return parsed;
+      }
+
+      // ==================== WEB SERIAL USB INTEGRATION ====================
+
+      function updateSerialUi(status, detailMsg, lastLineText) {
+        const hasPort = Boolean(state.serialPort);
+        dom.disconnectSerialBtn.disabled = !hasPort || state.serialBusy;
+        dom.rawReplCsvBtn.disabled = !hasPort || state.serialBusy;
+        dom.connectSerialBtn.disabled = state.serialBusy;
+
+        if (typeof detailMsg === 'string') {
+          dom.serialStatusMessage.textContent = detailMsg;
+        }
+        if (typeof lastLineText === 'string') {
+          dom.serialLastLine.textContent = lastLineText;
+        }
+        dom.serialPacketReadout.textContent = `Live fixes: ${state.serialLiveCount}`;
+
+        if (status === 'connected') {
+          dom.connectSerialLabel.textContent = 'USB Port Connected';
+          dom.serialStatusText.textContent = 'USB Connected';
+          dom.serialStatusDot.className = 'h-2 w-2 rounded-full bg-emerald-400 animate-pulse';
+          dom.serialStatusBadge.className =
+            'inline-flex items-center gap-1.5 rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2.5 py-1 font-mono text-[11px] font-medium text-emerald-300';
+        } else if (status === 'error') {
+          dom.connectSerialLabel.textContent = 'Connect USB Serial Port';
+          dom.serialStatusText.textContent = 'Serial Notice';
+          dom.serialStatusDot.className = 'h-2 w-2 rounded-full bg-rose-500';
+          dom.serialStatusBadge.className =
+            'inline-flex items-center gap-1.5 rounded-full border border-rose-500/40 bg-rose-500/15 px-2.5 py-1 font-mono text-[11px] font-medium text-rose-300';
+        } else {
+          dom.connectSerialLabel.textContent = 'Connect USB Serial Port';
+          dom.serialStatusText.textContent = 'Serial Ready';
+          dom.serialStatusDot.className = 'h-2 w-2 rounded-full bg-slate-500';
+          dom.serialStatusBadge.className =
+            'inline-flex items-center gap-1.5 rounded-full border border-slate-700 bg-slate-950 px-2.5 py-1 font-mono text-[11px] font-medium text-slate-300';
+        }
+      }
+
+      // Convert NMEA ddmm.mmmm / dddmm.mmmm to signed decimal degrees
+      function nmeaCoordToDeg(raw, hemi) {
+        if (!raw || !hemi) return NaN;
+        const val = parseFloat(raw);
+        if (!Number.isFinite(val)) return NaN;
+        const deg = Math.floor(val / 100);
+        const min = val - deg * 100;
+        let dec = deg + min / 60;
+        if (hemi === 'S' || hemi === 'W') dec = -dec;
+        return Number.isFinite(dec) ? dec : NaN;
+      }
+
+      // Parse incoming serial line: CSV row, NMEA $GGA/$RMC sentence, or JSON telemetry object
+      function parseSerialLine(line) {
+        const trimmed = String(line || '').trim();
+        if (!trimmed) return null;
+        const nowIso = new Date().toISOString();
+
+        // 1. JSON telemetry object
+        if (trimmed.startsWith('{') && trimmed.endsWith('}')) {
+          try {
+            const obj = JSON.parse(trimmed);
+            const lat = Number(obj.lat ?? obj.latitude);
+            const lon = Number(obj.lon ?? obj.lng ?? obj.longitude);
+            const alt = Number(obj.alt ?? obj.altitude ?? obj.agl ?? 0);
+            const time = obj.time || obj.timestamp || nowIso;
+            if (Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+              return { lon, lat, alt: Number.isFinite(alt) ? alt : 0, time };
+            }
+          } catch (_) {
+            // Ignore partial/malformed JSON
+          }
+          return null;
+        }
+
+        // 2. NMEA 0183 ($GPGGA / $GNGGA and $GPRMC / $GNRMC)
+        if (trimmed.startsWith('$')) {
+          const starIdx = trimmed.indexOf('*');
+          const body = starIdx >= 0 ? trimmed.slice(0, starIdx) : trimmed;
+          const fields = body.split(',');
+          const type = (fields[0] || '').toUpperCase();
+
+          if (type.endsWith('GGA') && fields.length >= 10) {
+            const lat = nmeaCoordToDeg(fields[2], fields[3]);
+            const lon = nmeaCoordToDeg(fields[4], fields[5]);
+            const fix = parseInt(fields[6], 10);
+            const alt = parseFloat(fields[9]);
+            if (Number.isFinite(lat) && Number.isFinite(lon) && (!Number.isFinite(fix) || fix > 0)) {
+              return { lon, lat, alt: Number.isFinite(alt) ? alt : 0, time: nowIso };
+            }
+          } else if (type.endsWith('RMC') && fields.length >= 7) {
+            const status = (fields[2] || '').toUpperCase();
+            const lat = nmeaCoordToDeg(fields[3], fields[4]);
+            const lon = nmeaCoordToDeg(fields[5], fields[6]);
+            if (status === 'A' && Number.isFinite(lat) && Number.isFinite(lon)) {
+              return { lon, lat, alt: 0, time: nowIso };
+            }
+          }
+          return null;
+        }
+
+        // 3. CSV / delimited telemetry line: lat,lon,alt[,timestamp]
+        const cols = trimmed.split(/[,\t;]+/).map((c) => c.trim());
+        if (cols.length >= 2) {
+          const lat = Number(cols[0]);
+          const lon = Number(cols[1]);
+          if (Number.isFinite(lat) && Number.isFinite(lon) && Math.abs(lat) <= 90 && Math.abs(lon) <= 180) {
+            const alt = cols.length >= 3 && Number.isFinite(Number(cols[2])) ? Number(cols[2]) : 0;
+            const time = cols[3] && cols[3].length >= 8 ? cols[3] : nowIso;
+            return { lon, lat, alt, time };
+          }
+        }
+
+        return null;
+      }
+
+      // Append live telemetry point from serial stream and update map/3D/scrubber/KML
+      function ingestLiveSerialPoint(fix, rawLine) {
+        if (state.serialLiveCount === 0) {
+          // Replace startup sample track with real incoming live stream on first live point
+          state.points = [fix];
+        } else {
+          state.points.push(fix);
+        }
+        state.serialLiveCount += 1;
+        state.activeIndex = state.points.length - 1;
+        refreshAll();
+        if (map) {
+          map.panTo([fix.lat, fix.lon], { animate: true, duration: 0.25 });
+        }
+        updateSerialUi('connected', `Streaming live telemetry (${state.points.length} total fixes)`, rawLine);
+      }
+
+      // Stop any active stream reader cleanly
+      async function stopLiveStreamReader() {
+        state.serialStreamActive = false;
+        if (state.serialAbortController) {
+          try {
+            state.serialAbortController.abort();
+          } catch (_) {}
+          state.serialAbortController = null;
+        }
+        await sleep(60);
+      }
+
+      // Background live line stream loop on the currently opened port
+      async function startLiveStreamLoop(port) {
+        if (!port || !port.readable || state.serialStreamActive) return;
+        state.serialStreamActive = true;
+        const controller = new AbortController();
+        state.serialAbortController = controller;
+
+        try {
+          const decoder = new TextDecoderStream();
+          const pipePromise = port.readable.pipeTo(decoder.writable, { signal: controller.signal }).catch(() => {});
+          const reader = decoder.readable.getReader();
+
+          while (state.serialStreamActive && port.readable) {
+            const { value, done } = await reader.read();
+            if (done) break;
+            if (value) {
+              state.serialLineBuffer += value;
+              const parts = state.serialLineBuffer.split(/\r?\n/);
+              state.serialLineBuffer = parts.pop() ?? '';
+              for (const raw of parts) {
+                const line = raw.trim();
+                if (!line) continue;
+                const fix = parseSerialLine(line);
+                if (fix) {
+                  ingestLiveSerialPoint(fix, line);
+                } else {
+                  updateSerialUi('connected', 'Connected · Reading serial lines', line);
+                }
+              }
+            }
+          }
+
+          try {
+            reader.releaseLock();
+          } catch (_) {}
+          await pipePromise;
+        } catch (err) {
+          if (state.serialStreamActive && err && err.name !== 'AbortError') {
+            updateSerialUi('error', 'Serial stream interrupted: ' + err.message);
+          }
+        } finally {
+          state.serialStreamActive = false;
+          if (state.serialAbortController === controller) {
+            state.serialAbortController = null;
+          }
+        }
+      }
+
+      // Immediately call navigator.serial.requestPort(...) and open the selected port
+      async function connectUsbSerialPort() {
+        if (!('serial' in navigator)) {
+          const msg = 'Web Serial (navigator.serial) is not available in this browser. Use Chrome or Edge over http://localhost or https://.';
+          updateSerialUi('error', msg, msg);
+          showToast(msg, 'error');
+          return;
+        }
+
+        if (state.serialBusy) return;
+        state.serialBusy = true;
+
+        try {
+          stopPlayback();
+          if (state.serialPort) {
+            await disconnectUsbSerialPort();
+          }
+
+          // Pass filters ONLY when "Filter Pico 0x2E8A only" is checked; otherwise pass no filters so all USB/COM ports appear
+          const requestOptions = dom.filterPicoVendorChk.checked
+            ? { filters: [{ usbVendorId: 0x2e8a }] }
+            : undefined;
+
+          updateSerialUi('idle', 'Opening browser USB/COM port chooser...');
+          const port = requestOptions
+            ? await navigator.serial.requestPort(requestOptions)
+            : await navigator.serial.requestPort();
+
+          const baudRate = Number(dom.serialBaudSelect.value) || 115200;
+          await port.open({ baudRate, bufferSize: 262144 });
+
+          state.serialPort = port;
+          state.serialLineBuffer = '';
+          state.serialBusy = false;
+
+          updateSerialUi('connected', `Connected @ ${baudRate} baud · Listening for CSV, NMEA, or JSON telemetry`, `Port open @ ${baudRate} baud`);
+          showToast(`Connected to USB serial port @ ${baudRate} baud.`, 'success');
+
+          startLiveStreamLoop(port);
+        } catch (err) {
+          state.serialBusy = false;
+          const isCancel = err && (err.name === 'NotFoundError' || err.name === 'AbortError');
+          const msg = isCancel
+            ? 'No USB serial port selected.'
+            : 'Could not open serial port: ' + ((err && err.message) || String(err));
+          updateSerialUi(isCancel ? 'idle' : 'error', msg);
+          showToast(msg, isCancel ? 'info' : 'error');
+        }
+      }
+
+      async function disconnectUsbSerialPort() {
+        if (state.serialBusy) return;
+        state.serialBusy = true;
+        try {
+          await stopLiveStreamReader();
+          if (state.serialPort) {
+            try {
+              await state.serialPort.close();
+            } catch (_) {}
+            state.serialPort = null;
+          }
+          updateSerialUi('idle', 'Disconnected from USB serial port.');
+          showToast('Disconnected from USB serial port.', 'info');
+        } catch (err) {
+          updateSerialUi('error', 'Disconnect error: ' + err.message);
+        } finally {
+          state.serialBusy = false;
+        }
+      }
+
+      async function sendCtrlCInterrupt() {
+        if (!('serial' in navigator)) {
+          showToast('Web Serial is not supported in this browser.', 'error');
+          return;
+        }
+        try {
+          let targetPort = state.serialPort;
+          let openedTemporary = false;
+
+          if (targetPort) {
+            await stopLiveStreamReader();
+          } else {
+            const requestOptions = dom.filterPicoVendorChk.checked
+              ? { filters: [{ usbVendorId: 0x2e8a }] }
+              : undefined;
+            targetPort = requestOptions
+              ? await navigator.serial.requestPort(requestOptions)
+              : await navigator.serial.requestPort();
+            const baudRate = Number(dom.serialBaudSelect.value) || 115200;
+            await targetPort.open({ baudRate });
+            openedTemporary = true;
+          }
+
+          if (targetPort.writable) {
+            const writer = targetPort.writable.getWriter();
+            await writer.write(new TextEncoder().encode('\x03\x03\x03'));
+            await sleep(120);
+            try {
+              writer.releaseLock();
+            } catch (_) {}
+          }
+
+          if (openedTemporary) {
+            try {
+              await targetPort.close();
+            } catch (_) {}
+            showToast('Sent Ctrl-C interrupt to selected serial port.', 'success');
+          } else {
+            showToast('Sent Ctrl-C interrupt to connected port.', 'success');
+            startLiveStreamLoop(targetPort);
+          }
+        } catch (err) {
+          if (err && err.name === 'NotFoundError') {
+            showToast('No serial port selected.', 'info');
+          } else {
+            showToast('Ctrl-C failed: ' + ((err && err.message) || err), 'error');
+          }
+        }
+      }
+
+      // MicroPython raw REPL CSV download on an open port
+      async function downloadPicoCsvViaRawRepl() {
+        if (!state.serialPort || !state.serialPort.readable || !state.serialPort.writable) {
+          showToast('Connect a USB serial port first.', 'error');
+          return;
+        }
+        if (state.serialBusy) return;
+        state.serialBusy = true;
+
+        const port = state.serialPort;
+        dom.serialProgressWrap.classList.remove('hidden');
+        dom.serialProgressBar.style.width = '0%';
+        dom.serialProgressText.textContent = 'Preparing raw REPL transfer...';
+
+        await stopLiveStreamReader();
+
+        const reader = port.readable.getReader();
+        const writer = port.writable.getWriter();
+        const enc = new TextEncoder();
+        const chunks = [];
+        let wake = null;
+        let closed = false;
+
+        const pump = (async () => {
+          try {
+            for (;;) {
+              const r = await reader.read();
+              if (r.done) break;
+              if (r.value && r.value.length) {
+                chunks.push(r.value);
+                if (wake) wake();
+              }
+            }
+          } catch (_) {}
+          closed = true;
+          if (wake) wake();
+        })();
+
+        const send = (s) => writer.write(enc.encode(s));
+        const waitData = (ms) =>
+          new Promise((resolve) => {
+            let done = false;
+            const finish = (v) => {
+              if (done) return;
+              done = true;
+              clearTimeout(timer);
+              if (wake === notify) wake = null;
+              resolve(v);
+            };
+            const notify = () => finish(true);
+            const timer = setTimeout(() => finish(false), ms);
+            wake = notify;
+          });
+
+        const allBytes = () => {
+          let total = 0;
+          for (const c of chunks) total += c.length;
+          const out = new Uint8Array(total);
+          let off = 0;
+          for (const c of chunks) {
+            out.set(c, off);
+            off += c.length;
+          }
+          return out;
+        };
+
+        const latin = (b) => {
+          let s = '';
+          for (let i = 0; i < b.length; i++) s += String.fromCharCode(b[i]);
+          return s;
+        };
+
+        const expectMarker = async (marker, ms) => {
+          const deadline = Date.now() + ms;
+          for (;;) {
+            if (latin(allBytes()).includes(marker)) return true;
+            if (closed) return false;
+            const rem = deadline - Date.now();
+            if (rem <= 0) return false;
+            await waitData(rem);
+          }
+        };
+
+        try {
+          updateSerialUi('connected', 'Entering MicroPython raw REPL (Ctrl-C then Ctrl-A)...');
+          let rawReady = false;
+          for (let attempt = 1; attempt <= 3 && !rawReady; attempt++) {
+            chunks.length = 0;
+            await send('\x03\x03\x03');
+            await sleep(180);
+            chunks.length = 0;
+            await send('\x01');
+            rawReady = await expectMarker('raw REPL; CTRL-B to exit', 1800);
+            if (!rawReady && attempt < 3) await sleep(250);
+          }
+
+          if (!rawReady) {
+            throw new Error('Could not enter MicroPython raw REPL. Ensure MicroPython is running and no other monitor holds the port.');
+          }
+
+          chunks.length = 0;
+          await send(PY_READ_CSV + '\x04');
+
+          const t0 = performance.now();
+          let eotCount = 0;
+          let scanned = 0;
+          let totalBytes = 0;
+          let expectedSize = 0;
+
+          for (;;) {
+            while (scanned < chunks.length) {
+              const c = chunks[scanned++];
+              totalBytes += c.length;
+              for (let i = 0; i < c.length; i++) {
+                if (c[i] === 4) eotCount += 1;
+              }
+            }
+            if (!expectedSize) {
+              const m = /SIZE:(\d+)/.exec(latin(allBytes().slice(0, 512)));
+              if (m) expectedSize = Number(m[1]);
+            }
+            const pct = expectedSize ? Math.min(100, (totalBytes / expectedSize) * 100) : 15;
+            const kbps = totalBytes / 1024 / Math.max(0.05, (performance.now() - t0) / 1000);
+            dom.serialProgressBar.style.width = pct.toFixed(1) + '%';
+            dom.serialProgressText.textContent = `${(totalBytes / 1024).toFixed(1)} KB${
+              expectedSize ? ` / ${(expectedSize / 1024).toFixed(1)} KB` : ''
+            } · ${kbps.toFixed(1)} KB/s`;
+
+            if (eotCount >= 2) break;
+            if (closed) throw new Error('USB serial connection closed during CSV transfer.');
+            if (!(await waitData(15000))) throw new Error('Timed out waiting for CSV data from Pico.');
+          }
+
+          const rawBuf = allBytes();
+          if (rawBuf[0] !== 79 || rawBuf[1] !== 75) {
+            throw new Error('Unexpected raw REPL response.');
+          }
+          let e1 = -1;
+          for (let i = 2; i < rawBuf.length; i++) {
+            if (rawBuf[i] === 4) {
+              e1 = i;
+              break;
+            }
+          }
+          let e2 = -1;
+          for (let i = e1 + 1; i < rawBuf.length; i++) {
+            if (rawBuf[i] === 4) {
+              e2 = i;
+              break;
+            }
+          }
+          if (e1 < 0 || e2 < 0) throw new Error('Incomplete raw REPL output.');
+
+          const stderrText = latin(rawBuf.slice(e1 + 1, e2)).trim();
+          if (stderrText) {
+            throw new Error('MicroPython error: ' + stderrText.split('\n').slice(-2).join(' '));
+          }
+
+          const payload = rawBuf.slice(2, e1);
+          const nlIdx = payload.indexOf(10);
+          const headerLine = nlIdx >= 0 ? latin(payload.slice(0, nlIdx)) : '';
+          const declaredSize = Number((/SIZE:(\d+)/.exec(headerLine) || [])[1]);
+          const csvBody = nlIdx >= 0 ? payload.slice(nlIdx + 1) : payload;
+          if (!declaredSize) throw new Error('CSV file size not reported on Pico.');
+          if (csvBody.length !== declaredSize) {
+            throw new Error(`Incomplete CSV download: ${csvBody.length} of ${declaredSize} bytes.`);
+          }
+
+          const csvText = new TextDecoder().decode(csvBody).replace(/\r/g, '');
+          const importedPts = parseImportedFlightLog(csvText, 'pico_flight_log.csv');
+          if (!importedPts.length) {
+            throw new Error('Downloaded CSV contained no valid GPS coordinates.');
+          }
+
+          state.points = importedPts;
+          state.activeIndex = 0;
+          refreshAll();
+          updateMapVectors(true);
+
+          // Restart Pico so logging resumes cleanly
+          await send('\x03\x03');
+          await sleep(100);
+          await send('import machine; machine.reset()\n\x04');
+          await sleep(250);
+
+          showToast(`Downloaded ${importedPts.length} flight fixes from Pico via raw REPL.`, 'success');
+          updateSerialUi('idle', `Downloaded ${importedPts.length} fixes; Pico rebooted.`);
+        } catch (err) {
+          updateSerialUi('error', err.message || String(err));
+          showToast('Raw REPL CSV download failed: ' + ((err && err.message) || err), 'error');
+        } finally {
+          try {
+            await reader.cancel();
+          } catch (_) {}
+          try {
+            reader.releaseLock();
+          } catch (_) {}
+          try {
+            writer.releaseLock();
+          } catch (_) {}
+          await pump;
+          try {
+            await port.close();
+          } catch (_) {}
+          state.serialPort = null;
+          state.serialBusy = false;
+          dom.serialProgressWrap.classList.add('hidden');
+          updateSerialUi(state.serialPort ? 'connected' : 'idle');
+        }
+      }
+
+      // ==================== PLAYBACK & EVENT BINDINGS ====================
+
+      function stopPlayback() {
+        state.playing = false;
+        if (state.playTimer) {
+          clearInterval(state.playTimer);
+          state.playTimer = null;
+        }
+        dom.playIcon.classList.remove('hidden');
+        dom.pauseIcon.classList.add('hidden');
+      }
+
+      function togglePlayback() {
+        if (state.playing) {
+          stopPlayback();
+          return;
+        }
+        if (state.points.length <= 1) return;
+        state.playing = true;
+        dom.playIcon.classList.add('hidden');
+        dom.pauseIcon.classList.remove('hidden');
+
+        const intervalMs = Math.max(120, Math.round(650 / state.playSpeed));
+        state.playTimer = setInterval(() => {
+          state.activeIndex = (state.activeIndex + 1) % state.points.length;
+          refreshAll();
+        }, intervalMs);
+      }
+
+      function setActiveIndex(idx) {
+        state.activeIndex = Math.max(0, Math.min(state.points.length - 1, idx));
+        refreshAll();
+      }
+
+      function bindEvents() {
+        // Web Serial controls
+        dom.connectSerialBtn.addEventListener('click', connectUsbSerialPort);
+        dom.disconnectSerialBtn.addEventListener('click', disconnectUsbSerialPort);
+        dom.ctrlCBtn.addEventListener('click', sendCtrlCInterrupt);
+        dom.rawReplCsvBtn.addEventListener('click', downloadPicoCsvViaRawRepl);
+
+        dom.serialBaudSelect.addEventListener('change', async () => {
+          if (state.serialPort && !state.serialBusy) {
+            const baudRate = Number(dom.serialBaudSelect.value) || 115200;
+            showToast(`Reopening serial port at ${baudRate} baud...`, 'info');
+            await disconnectUsbSerialPort();
+            await connectUsbSerialPort();
+          }
+        });
+
+        // 2D / 3D mode switch
+        dom.mode2dBtn.addEventListener('click', () => {
+          state.viewMode = '2d';
+          dom.mode2dBtn.className =
+            'flex items-center gap-1.5 rounded-lg bg-sky-500/20 px-3 py-1.5 text-xs font-semibold text-sky-300 ring-1 ring-sky-500/40 transition';
+          dom.mode3dBtn.className =
+            'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-400 transition hover:text-slate-200';
+          dom.map2dEl.classList.remove('hidden');
+          dom.view3dEl.classList.add('hidden');
+          dom.mapLayerControls.classList.remove('hidden');
+          dom.view3dControls.classList.add('hidden');
+          if (map) {
+            setTimeout(() => map.invalidateSize(), 60);
+          }
+        });
+
+        dom.mode3dBtn.addEventListener('click', () => {
+          state.viewMode = '3d';
+          dom.mode3dBtn.className =
+            'flex items-center gap-1.5 rounded-lg bg-indigo-500/20 px-3 py-1.5 text-xs font-semibold text-indigo-300 ring-1 ring-indigo-500/40 transition';
+          dom.mode2dBtn.className =
+            'flex items-center gap-1.5 rounded-lg px-3 py-1.5 text-xs font-medium text-slate-400 transition hover:text-slate-200';
+          dom.view3dEl.classList.remove('hidden');
+          dom.map2dEl.classList.add('hidden');
+          dom.mapLayerControls.classList.add('hidden');
+          dom.view3dControls.classList.remove('hidden');
+          render3DView();
+        });
+
+        document.querySelectorAll('.tile-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            dom.tileFallbackNotice.classList.add('hidden');
+            setMapTileLayer(btn.dataset.layer, false);
+          });
+        });
+
+        // Timeline scrubber & speed
+        dom.timeSlider.addEventListener('input', (e) => {
+          stopPlayback();
+          setActiveIndex(Number(e.target.value));
+        });
+
+        dom.playPauseBtn.addEventListener('click', togglePlayback);
+
+        document.querySelectorAll('.speed-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            state.playSpeed = Number(btn.dataset.speed) || 1;
+            document.querySelectorAll('.speed-btn').forEach((b) => {
+              const active = Number(b.dataset.speed) === state.playSpeed;
+              b.className = active
+                ? 'speed-btn rounded bg-sky-500/15 px-1.5 py-0.5 font-mono font-semibold text-sky-300'
+                : 'speed-btn rounded px-1.5 py-0.5 font-mono text-slate-400 hover:text-white';
+            });
+            if (state.playing) {
+              stopPlayback();
+              togglePlayback();
+            }
+          });
+        });
+
+        // KML parameters
+        dom.docNameInput.addEventListener('input', (e) => {
+          state.docName = e.target.value;
+          refreshAll();
+        });
+
+        dom.terrainOffsetInput.addEventListener('input', (e) => {
+          const val = parseFloat(e.target.value);
+          state.terrainOffset = Number.isFinite(val) ? val : 0;
+          refreshAll();
+        });
+
+        // 3D exaggeration & orbit camera
+        dom.exagSlider.addEventListener('input', (e) => {
+          state.zScale = parseFloat(e.target.value) || 2.5;
+          dom.exagValue.textContent = `${state.zScale.toFixed(1)}x`;
+          render3DView();
+        });
+
+        dom.reset3dCamBtn.addEventListener('click', () => {
+          state.camYaw = -0.65;
+          state.camPitch = 0.52;
+          state.camZoom = 1.05;
+          render3DView();
+        });
+
+        dom.topDown3dBtn.addEventListener('click', () => {
+          state.camPitch = state.camPitch > 1.0 ? 0.45 : 1.28;
+          render3DView();
+        });
+
+        dom.canvas3d.addEventListener('pointerdown', (e) => {
+          state.dragging3d = true;
+          state.lastPointer = { x: e.clientX, y: e.clientY };
+          dom.canvas3d.setPointerCapture(e.pointerId);
+        });
+
+        dom.canvas3d.addEventListener('pointermove', (e) => {
+          if (!state.dragging3d) return;
+          const dx = e.clientX - state.lastPointer.x;
+          const dy = e.clientY - state.lastPointer.y;
+          state.lastPointer = { x: e.clientX, y: e.clientY };
+          state.camYaw += dx * 0.01;
+          state.camPitch = Math.max(0.12, Math.min(1.42, state.camPitch + dy * 0.008));
+          render3DView();
+        });
+
+        const end3dDrag = () => {
+          state.dragging3d = false;
+        };
+        dom.canvas3d.addEventListener('pointerup', end3dDrag);
+        dom.canvas3d.addEventListener('pointercancel', end3dDrag);
+
+        dom.canvas3d.addEventListener(
+          'wheel',
+          (e) => {
+            e.preventDefault();
+            const factor = e.deltaY < 0 ? 1.1 : 0.9;
+            state.camZoom = Math.max(0.45, Math.min(3.2, state.camZoom * factor));
+            render3DView();
+          },
+          { passive: false }
+        );
+
+        // Profile chart & waypoint table selection
+        dom.profileCanvas.addEventListener('click', (e) => {
+          if (state.points.length <= 1) return;
+          const rect = dom.profileCanvas.getBoundingClientRect();
+          const padLeft = 40;
+          const padRight = 16;
+          const plotW = Math.max(10, rect.width - padLeft - padRight);
+          const relX = Math.max(0, Math.min(1, (e.clientX - rect.left - padLeft) / plotW));
+          stopPlayback();
+          setActiveIndex(Math.round(relX * (state.points.length - 1)));
+        });
+
+        dom.waypointTableBody.addEventListener('click', (e) => {
+          const tr = e.target.closest('tr[data-row-idx]');
+          if (!tr) return;
+          stopPlayback();
+          setActiveIndex(Number(tr.dataset.rowIdx));
+        });
+
+        // KML download & copy
+        dom.downloadKmlBtn.addEventListener('click', triggerKmlDownload);
+
+        dom.copyKmlBtn.addEventListener('click', () => {
+          const text = dom.kmlPreviewCode.textContent || '';
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          document.body.appendChild(ta);
+          ta.select();
+          try {
+            document.execCommand('copy');
+            showToast('Copied generated 3D KML XML to clipboard.', 'success');
+          } catch (err) {
+            showToast('Could not copy automatically: ' + err.message, 'error');
+          } finally {
+            document.body.removeChild(ta);
+          }
+        });
+
+        // Reset sample flight
+        dom.resetSampleBtn.addEventListener('click', () => {
+          stopPlayback();
+          state.points = clonePoints(DEFAULT_FLIGHT_POINTS);
+          state.activeIndex = 0;
+          state.docName = 'pico_flight_track_2026-12-11';
+          dom.docNameInput.value = state.docName;
+          refreshAll();
+          updateMapVectors(true);
+          showToast('Restored realistic Pico flight track (2026-12-11).', 'info');
+        });
+
+        // File import
+        dom.fileImportInput.addEventListener('change', (e) => {
+          const file = e.target.files && e.target.files[0];
+          if (!file) return;
+          const reader = new FileReader();
+          reader.onload = (ev) => {
+            try {
+              const pts = parseImportedFlightLog(String(ev.target.result || ''), file.name);
+              if (!pts.length) {
+                showToast('No valid latitude/longitude coordinates found in log.', 'error');
+                return;
+              }
+              stopPlayback();
+              state.points = pts;
+              state.activeIndex = 0;
+              const stem = file.name.replace(/\.[^.]+$/, '');
+              state.docName = stem;
+              dom.docNameInput.value = stem;
+              refreshAll();
+              updateMapVectors(true);
+              showToast(`Loaded ${pts.length} waypoints from ${file.name}.`, 'success');
+            } catch (err) {
+              showToast('Error parsing log file: ' + err.message, 'error');
+            } finally {
+              dom.fileImportInput.value = '';
+            }
+          };
+          reader.readAsText(file);
+        });
+
+        // Responsive redraws
+        window.addEventListener('resize', () => {
+          if (map) map.invalidateSize();
+          render3DView();
+          renderProfileChart();
+        });
+      }
+
+      // Initialize application on DOM ready
+      window.addEventListener('DOMContentLoaded', () => {
+        bindEvents();
+        initMap();
+        if (!('serial' in navigator)) {
+          updateSerialUi(
+            'error',
+            'Web Serial (navigator.serial) is not available in this browser. Use Chrome or Edge over http://localhost or https://.'
+          );
+        } else {
+          updateSerialUi('idle');
+        }
+        refreshAll();
+      });
+    })();
+  </script>
+</body>
+</html>
