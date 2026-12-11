@@ -454,6 +454,10 @@
               <button data-layer="hot" type="button" class="tile-btn rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-slate-300 transition hover:border-slate-500">
                 OSM Humanitarian
               </button>
+              <label class="ml-1 inline-flex items-center gap-1.5 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] font-medium text-slate-200 cursor-pointer select-none" title="Keep the active aircraft marker centered while the map follows the flight path">
+                <input id="followAircraftToggle" type="checkbox" class="accent-sky-500" />
+                <span>Follow aircraft · center map</span>
+              </label>
               <button
                 id="openExternalGmapsBtn"
                 type="button"
@@ -1144,6 +1148,7 @@
         playTimer: null,
         viewMode: '2d',
         mapProvider: 'osm',
+        followAircraft: false,
         docName: 'pico_flight_track_2026-12-11',
         terrainOffset: 3,
         zScale: 2.5,
@@ -1657,6 +1662,10 @@ ${gxCoordTags}
           leafletMap.fitBounds(L.latLngBounds(latLngs).pad(0.25));
         } else if (fitBounds && latLngs.length === 1) {
           leafletMap.setView(latLngs[0], 18);
+        } else if (state.followAircraft && curPt) {
+          // Follow mode keeps the active aircraft marker at the exact map centre.
+          // Disable Leaflet's pan animation so high-speed playback cannot lag behind.
+          leafletMap.panTo([curPt.lat, curPt.lon], { animate: false });
         }
       }
 
@@ -3344,6 +3353,18 @@ ${gxCoordTags}
         });
 
         dom.openExternalGmapsBtn.addEventListener('click', openPointInGoogleMaps);
+
+        const followAircraftToggle = document.getElementById('followAircraftToggle');
+        if (followAircraftToggle) {
+          followAircraftToggle.addEventListener('change', () => {
+            state.followAircraft = followAircraftToggle.checked;
+            if (state.followAircraft && state.points.length) {
+              const pt = state.points[state.hoverIndex >= 0 ? state.hoverIndex : state.activeIndex] || state.points[0];
+              if (leafletMap && pt) leafletMap.setView([pt.lat, pt.lon], leafletMap.getZoom(), { animate: false });
+            }
+            updateLeafletVectors(false);
+          });
+        }
 
         dom.resetAllZoomBtn.addEventListener('click', () => {
           state.zoomRange = null;
