@@ -424,7 +424,7 @@
             <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/250px-Wiki_s_Lazy_Coders_logo_small_transparent.png?utm_source=meta.wikimedia.org&utm_campaign=index&utm_content=thumbnail" alt="Logo">
             <div class="header-content">
                 <h1>🔗 Links finder validator & Reporting Tool</h1>
-                <p>Paste statements, check links, count keywords, and export a validation report. | Updated on: 01 December 2026</p>
+                <p>Paste statements, check links, count keywords, and export a validation report. | Updated on: 15 December 2026</p>
             </div>
         </div>
         
@@ -462,7 +462,7 @@
         </div>
 
         <div class="footer">
-            <p>Created by <a href="https://meta.wikimedia.org/wiki/User:Suyash.dwivedi" target="_blank">Suyash Dwivedi</a> | Updated on: 01 December 2026</p>
+            <p>Created by <a href="https://meta.wikimedia.org/wiki/User:Suyash.dwivedi" target="_blank">Suyash Dwivedi</a> | Updated on: 15 December 2026</p>
             👁 Views: <span id="tc-views"></span>
             👤 Unique: <span id="tc-sessions"></span>
             <script src="https://toolcounter.toolforge.org/embed.js.php?tool=YOUR_TOOL&page=index"></script>
@@ -529,7 +529,18 @@
             while ((linkMatch = linkRegex.exec(text)) !== null) {
                 let url = linkMatch[0].replace(/[.,;:!?]+$/, '');
                 while (url.endsWith(')') && (url.match(/\(/g)||[]).length < (url.match(/\)/g)||[]).length) url = url.slice(0, -1); 
+                // Normalise http w.wiki short links to https so duplicates collapse
+                url = url.replace(/^http:\/\/w\.wiki\//i, 'https://w.wiki/');
                 links.push(url);
+            }
+
+            // Also catch short links typed without a scheme, e.g. "w.wiki/F34G".
+            // The leading group stops us re-matching ones already found above
+            // (those are preceded by "/") or hosts like "foo.w.wiki".
+            const shortRegex = /(^|[^\w.\/@-])(w\.wiki\/[A-Za-z0-9$_-]+)/g;
+            let shortMatch;
+            while ((shortMatch = shortRegex.exec(text)) !== null) {
+                links.push('https://' + shortMatch[2]);
             }
 
             if (keyword) {
@@ -585,6 +596,8 @@
             const users = rawUsers.map(normUser);
             const refTerms = getApplicantRefTerms(name);
             window.__users = users;
+            // Context reused when a short link destination is pasted manually
+            window.__ctx = { users, rawUsers, refTerms, name };
             renderResults(name, searchTerm, analysis);
             runAutoChecks(analysis.links, users, name, rawUsers, refTerms);
         }
@@ -633,7 +646,7 @@
             const totalLinks = analysis.links.length;
             html += '<div class="section">';
             html += `<h4>🔗 Extracted Web Links (${totalLinks} Unique Links)</h4>`;
-            html += `<p class="status-error" style="font-weight: bold; margin-bottom: 15px;">Wikimedia links are checked automatically through the public MediaWiki API (checks username(s) and Applicant Name/ID across page content and transclusions). Other websites cannot be read by a browser (CORS), so use the buttons and comment box to log your manual verification.</p>`;
+            html += `<p class="status-error" style="font-weight: bold; margin-bottom: 15px;">Wikimedia links (including w.wiki short links, which are resolved first) are checked automatically through the public MediaWiki API (checks username(s) and Applicant Name/ID across page content and transclusions). Other websites cannot be read by a browser (CORS), so use the buttons and comment box to log your manual verification.</p>`;
             
             if (totalLinks > 0) {
                 html += '<table>';
@@ -677,7 +690,7 @@
                 });
                 html += '</tbody></table>';
             } else {
-                html += '<p class="status-info-text">No web links (http/https) were found in the statement.</p>';
+                html += '<p class="status-info-text">No web links (http/https or w.wiki short links) were found in the statement.</p>';
             }
             html += '</div>';
 
@@ -777,8 +790,117 @@
             return [...found];
         }
 
+        // --- w.wiki short link support ---
+        // w.wiki sends no CORS headers, so a browser cannot read its redirect directly
+        // (Wikimedia ticket T358049, there is no resolver API yet). We try, in order:
+        //   1. each function in SHORTLINK_RESOLVERS below
+        //   2. a manual fallback: the reviewer pastes the destination URL into the table row
+        // True when the URL is a Wikimedia short link (https://w.wiki/CODE)
+        const isShortLink = url => /^https?:\/\/w\.wiki\//i.test(url);
+
+        // Gives a promise up after ms milliseconds so the table never hangs
+        const withTimeout = (p, ms) => Promise.race([
+            p,
+            new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))
+        ]);
+
+        // Each resolver takes the short link and returns the final destination URL.
+        // Add your own (for example a small Toolforge endpoint that sends CORS headers) at the end.
+        const SHORTLINK_RESOLVERS = [
+            // Direct request: works only if w.wiki ever allows CORS; the final URL is response.url
+            async url => (await fetch(url, { method: 'HEAD', redirect: 'follow' })).url,
+            // Public CORS proxy (only the short link is sent, no applicant data); reports the final URL in status.url
+            async url => {
+                const r = await fetch('https://api.allorigins.win/get?url=' + encodeURIComponent(url));
+                const d = await r.json();
+                return d && d.status && d.status.url;
+            }
+        ];
+
+        // A usable result is a real URL that has left w.wiki
+        function usableTarget(u) {
+            try { return new URL(u).hostname.toLowerCase() !== 'w.wiki'; } catch { return false; }
+        }
+
+        // Runs the resolvers in order and returns the destination URL, or null if none worked
+        async function resolveShortLink(url) {
+            for (const resolver of SHORTLINK_RESOLVERS) {
+                try {
+                    const finalUrl = await withTimeout(resolver(url), 8000);
+                    if (usableTarget(finalUrl)) return finalUrl;
+                } catch (e) { /* try the next resolver */ }
+            }
+            return null;
+        }
+
+        // Badge labels shared by the manual check below
+        const AUTO_ICONS = { ok: '✅ Verified', warn: '⚠️ Check', bad: '❌ Not verified', na: 'ℹ️ Manual', err: '⛔ Error' };
+
+        // Resolves a short link, then runs the normal Wikimedia check on the real target.
+        // Returns the same [level, plainText, htmlText] shape as autoCheck.
+        async function checkShortLink(url, users, rawUsers, refTerms) {
+            const finalUrl = await resolveShortLink(url);
+
+            if (!finalUrl) {
+                // Nothing worked: let the reviewer paste the destination by hand
+                return [
+                    'warn',
+                    'Short link could not be resolved automatically (w.wiki blocks browser requests). Open it, then paste the destination URL into the box to check it.',
+                    'Short link could not be resolved automatically (w.wiki blocks browser requests). Open it, then paste the destination URL below to check it.<br>' +
+                    `<input type="text" class="comment-input" data-short="${esc(url)}" placeholder="Paste destination URL, press Enter" onchange="manualShortResolve(this)">`
+                ];
+            }
+
+            // Unknown codes can land on the shortener tool pages
+            if (/Special:(UrlRedirector|UrlShortener)/i.test(finalUrl)) {
+                return ['bad', 'Short link was not found or does not point anywhere (check the code for typos).'];
+            }
+
+            // Check the real destination exactly like a pasted full link
+            const inner = await autoCheck(finalUrl, users, rawUsers, refTerms);
+            const innerHtml = inner[2] || esc(inner[1]);
+            return [
+                inner[0],
+                `Short link resolves to ${finalUrl}. ${inner[1]}`,
+                `Short link resolves to <a href="${esc(finalUrl)}" target="_blank" rel="noopener noreferrer">${esc(finalUrl)}</a><br>${innerHtml}`
+            ];
+        }
+
+        // Called when the reviewer pastes a destination URL for a short link that could not be resolved
+        window.manualShortResolve = async function(input) {
+            const shortUrl = input.dataset.short;
+            const target = input.value.trim();
+            const cell = input.closest('.auto-cell');
+
+            if (!/^https?:\/\//i.test(target) || isShortLink(target)) {
+                alert('Please paste the full destination URL (starting with http:// or https://), not the short link.');
+                return;
+            }
+
+            // Context saved by analyzeStatement (usernames, reference name)
+            const ctx = window.__ctx || { users: [], rawUsers: [], refTerms: [], name: '' };
+            cell.innerHTML = '<small>Checking...</small>';
+
+            let r;
+            try { r = await autoCheck(target, ctx.users, ctx.rawUsers, ctx.refTerms); }
+            catch (e) { r = ['err', 'Check failed: ' + e.message]; }
+
+            const detailHtml = r[2] || esc(r[1]);
+            const renderedHtml = `<strong>${AUTO_ICONS[r[0]]}</strong><br><small>Short link pasted manually, destination: <a href="${esc(target)}" target="_blank" rel="noopener noreferrer">${esc(target)}</a><br>${detailHtml}</small>`;
+            cell.innerHTML = renderedHtml;
+
+            // Keep the result so it appears in the Excel and CSV exports
+            const key = `${ctx.name}|${shortUrl}`;
+            if (linkStatuses[key]) {
+                linkStatuses[key].auto = r[0] + ': Short link destination (pasted manually) ' + target + '. ' + stripTags(r[1]);
+                linkStatuses[key].autoHtml = renderedHtml;
+            }
+        };
+
         // Returns [level, plainText, htmlText]; level: ok | warn | bad | na
         async function autoCheck(url, users, rawUsers = [], refTerms = []) {
+            // Short links are resolved first, then the real target is checked
+            if (isShortLink(url)) return checkShortLink(url, users, rawUsers, refTerms);
             const w = wikiTarget(url);
             if (!w) return ['na', 'Not a Wikimedia link: a browser cannot read other sites (CORS). Check manually.'];
             const allUserCandidates = [...new Set([...users, ...rawUsers])].filter(Boolean);
