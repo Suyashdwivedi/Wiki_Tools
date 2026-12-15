@@ -13,9 +13,10 @@
     <meta name="author" content="Suyash Dwivedi">
     <meta name="twitter:image" content="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/250px-Wiki_s_Lazy_Coders_logo_small_transparent.png?utm_source=meta.wikimedia.org&utm_campaign=index&utm_content=thumbnail">
     <meta property="og:image" content="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/250px-Wiki_s_Lazy_Coders_logo_small_transparent.png?utm_source=meta.wikimedia.org&utm_campaign=index&utm_content=thumbnail">
-    <meta property="og:url" content="https://suyashdwivedi.github.io/Wiki_Tools/Links_finder.html">
-    <link rel="canonical" href="https://suyashdwivedi.github.io/Wiki_Tools/Links_finder.html">
+    <meta property="og:url" content="https://linkvalidator.toolforge.org/">
+    <link rel="canonical" href="https://linkvalidator.toolforge.org/">
     
+    <!-- Google Analytics -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-GC8PGC89NB"></script>
     <script>
         window.dataLayer = window.dataLayer || [];
@@ -23,12 +24,13 @@
         gtag('js', new Date());
         gtag('config', 'G-GC8PGC89NB');
     </script>
+    <!-- counter.dev tracker -->
     <script src="https://cdn.counter.dev/script.js"
         data-id="cc7a036d-a904-4d76-bcac-37ea4196c014"
         data-utcoffset="6">
     </script>
-    <!-- SheetJS for Google Sheets-compatible .xlsx export -->
-    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+    <!-- SheetJS bundled locally for Google Sheets-compatible .xlsx export -->
+    <script src="xlsx.full.min.js"></script>
     
     <style>
         /* General Styles */
@@ -465,7 +467,7 @@
             <p>Created by <a href="https://meta.wikimedia.org/wiki/User:Suyash.dwivedi" target="_blank">Suyash Dwivedi</a> | Updated on: 15 December 2026</p>
             👁 Views: <span id="tc-views"></span>
             👤 Unique: <span id="tc-sessions"></span>
-            <script src="https://toolcounter.toolforge.org/embed.js.php?tool=YOUR_TOOL&page=index"></script>
+            <script src="https://toolcounter.toolforge.org/embed.js.php?tool=linkvalidator&page=index"></script>
         </div>
     </div>
 
@@ -791,10 +793,9 @@
         }
 
         // --- w.wiki short link support ---
-        // w.wiki sends no CORS headers, so a browser cannot read its redirect directly
-        // (Wikimedia ticket T358049, there is no resolver API yet). We try, in order:
-        //   1. each function in SHORTLINK_RESOLVERS below
-        //   2. a manual fallback: the reviewer pastes the destination URL into the table row
+        // w.wiki sends no CORS headers, so a browser cannot read its redirect directly.
+        // resolve.php (same Toolforge tool) follows the redirect on the server instead.
+        // If that fails, a manual fallback lets the reviewer paste the destination URL.
         // True when the URL is a Wikimedia short link (https://w.wiki/CODE)
         const isShortLink = url => /^https?:\/\/w\.wiki\//i.test(url);
 
@@ -805,15 +806,13 @@
         ]);
 
         // Each resolver takes the short link and returns the final destination URL.
-        // Add your own (for example a small Toolforge endpoint that sends CORS headers) at the end.
+        // Add more resolvers to this list if you ever need a different backup.
         const SHORTLINK_RESOLVERS = [
-            // Direct request: works only if w.wiki ever allows CORS; the final URL is response.url
-            async url => (await fetch(url, { method: 'HEAD', redirect: 'follow' })).url,
-            // Public CORS proxy (only the short link is sent, no applicant data); reports the final URL in status.url
+            // Asks resolve.php on the same server, where browser CORS rules do not apply
             async url => {
-                const r = await fetch('https://api.allorigins.win/get?url=' + encodeURIComponent(url));
+                const r = await fetch('resolve.php?url=' + encodeURIComponent(url));
                 const d = await r.json();
-                return d && d.status && d.status.url;
+                return d && d.ok ? d.url : null;
             }
         ];
 
