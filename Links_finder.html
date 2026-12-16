@@ -13,8 +13,8 @@
     <meta name="author" content="Suyash Dwivedi">
     <meta name="twitter:image" content="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/250px-Wiki_s_Lazy_Coders_logo_small_transparent.png?utm_source=meta.wikimedia.org&utm_campaign=index&utm_content=thumbnail">
     <meta property="og:image" content="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/250px-Wiki_s_Lazy_Coders_logo_small_transparent.png?utm_source=meta.wikimedia.org&utm_campaign=index&utm_content=thumbnail">
-    <meta property="og:url" content="https://linkvalidator.toolforge.org/">
-    <link rel="canonical" href="https://linkvalidator.toolforge.org/">
+    <meta property="og:url" content="https://suyashdwivedi.github.io/Wiki_Tools/Links_finder.html">
+    <link rel="canonical" href="https://suyashdwivedi.github.io/Wiki_Tools/Links_finder.html">
     
     <!-- Google Analytics -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-GC8PGC89NB"></script>
@@ -29,8 +29,8 @@
         data-id="cc7a036d-a904-4d76-bcac-37ea4196c014"
         data-utcoffset="6">
     </script>
-    <!-- SheetJS bundled locally for Google Sheets-compatible .xlsx export -->
-    <script src="xlsx.full.min.js"></script>
+    <!-- SheetJS for Google Sheets-compatible .xlsx export -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
     
     <style>
         /* General Styles */
@@ -854,7 +854,8 @@
 
         // --- w.wiki short link support ---
         // w.wiki sends no CORS headers, so a browser cannot read its redirect directly.
-        // resolve.php (same Toolforge tool) follows the redirect on the server instead.
+        // The Toolforge endpoint below follows the redirect on the server instead
+        // (PHP cannot run on GitHub Pages, so the full Toolforge address is used).
         // If that fails, a manual fallback lets the reviewer paste the destination URL.
         // True when the URL is a Wikimedia short link (https://w.wiki/CODE)
         const isShortLink = url => /^https?:\/\/w\.wiki\//i.test(url);
@@ -868,9 +869,9 @@
         // Each resolver takes the short link and returns the final destination URL.
         // Add more resolvers to this list if you ever need a different backup.
         const SHORTLINK_RESOLVERS = [
-            // Asks resolve.php on the same server, where browser CORS rules do not apply
+            // Asks the Toolforge resolver, which sends CORS headers so this page may read the reply
             async url => {
-                const r = await fetch('resolve.php?url=' + encodeURIComponent(url));
+                const r = await fetch('https://linkvalidator.toolforge.org/resolve.php?url=' + encodeURIComponent(url));
                 const d = await r.json();
                 return d && d.ok ? d.url : null;
             }
