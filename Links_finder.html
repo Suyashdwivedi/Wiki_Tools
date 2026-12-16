@@ -13,8 +13,8 @@
     <meta name="author" content="Suyash Dwivedi">
     <meta name="twitter:image" content="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/250px-Wiki_s_Lazy_Coders_logo_small_transparent.png?utm_source=meta.wikimedia.org&utm_campaign=index&utm_content=thumbnail">
     <meta property="og:image" content="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/250px-Wiki_s_Lazy_Coders_logo_small_transparent.png?utm_source=meta.wikimedia.org&utm_campaign=index&utm_content=thumbnail">
-    <meta property="og:url" content="https://linkvalidator.toolforge.org/">
-    <link rel="canonical" href="https://linkvalidator.toolforge.org/">
+    <meta property="og:url" content="https://suyashdwivedi.github.io/Wiki_Tools/Links_finder.html">
+    <link rel="canonical" href="https://suyashdwivedi.github.io/Wiki_Tools/Links_finder.html">
     
     <!-- Google Analytics -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-GC8PGC89NB"></script>
@@ -29,8 +29,8 @@
         data-id="cc7a036d-a904-4d76-bcac-37ea4196c014"
         data-utcoffset="6">
     </script>
-    <!-- SheetJS bundled locally for Google Sheets-compatible .xlsx export -->
-    <script src="xlsx.full.min.js"></script>
+    <!-- SheetJS for Google Sheets-compatible .xlsx export -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
     
     <style>
         /* General Styles */
@@ -622,6 +622,8 @@
             window.__ctx = { users, rawUsers, refTerms, name };
             renderResults(name, searchTerm, analysis);
             runAutoChecks(analysis.links, users, name, rawUsers, refTerms);
+            // Search the keyword inside the linked pages too
+            if (searchTerm) runKeywordLinkChecks(analysis.links, searchTerm, name);
         }
         
         window.setLinkStatus = function(url, status, reference) {
@@ -721,7 +723,7 @@
                 html += `<h4>📝 Keyword Occurrence Analysis: "${esc(searchTerm)}"</h4>`;
                 
                 const keywordTotalCount = analysis.keywordMatches.length;
-                html += `<p><strong>Total occurrences: <span class="status-ok">${keywordTotalCount}</span></strong></p>`;
+                html += `<p><strong>Total occurrences in the statement: <span class="status-ok">${keywordTotalCount}</span></strong></p>`;
                 
                 if (keywordTotalCount > 0) {
                     analysis.keywordMatches.forEach(match => {
@@ -732,7 +734,16 @@
                         html += `<div class="line-item">Line ${match.line}: ${highlightedText}</div>`;
                     });
                 } else {
-                    html += `<p class="status-info-text">The keyword "${esc(searchTerm)}" did not appear in the statement.</p>`;
+                    html += `<p class="status-info-text">The keyword "${esc(searchTerm)}" did not appear in the statement text.</p>`;
+                }
+
+                // The keyword is also searched inside the linked Wikimedia pages
+                if (analysis.links.length) {
+                    html += '<h4 style="margin-top:18px;">🔗 Keyword in linked Wikimedia pages</h4>';
+                    html += '<p>The keyword is also searched in the text of each linked Wikimedia page (short links are resolved first).</p>';
+                    analysis.links.forEach((u, i) => {
+                        html += `<div class="line-item" id="kw-${i}"><strong>#${i + 1}</strong> ${esc(u)}<br>Checking...</div>`;
+                    });
                 }
                 
                 html += '</div>';
@@ -814,7 +825,8 @@
 
         // --- w.wiki short link support ---
         // w.wiki sends no CORS headers, so a browser cannot read its redirect directly.
-        // resolve.php (same Toolforge tool) follows the redirect on the server instead.
+        // The Toolforge endpoint below follows the redirect on the server instead
+        // (PHP cannot run on GitHub Pages, so the full Toolforge address is used).
         // If that fails, a manual fallback lets the reviewer paste the destination URL.
         // True when the URL is a Wikimedia short link (https://w.wiki/CODE)
         const isShortLink = url => /^https?:\/\/w\.wiki\//i.test(url);
@@ -828,9 +840,9 @@
         // Each resolver takes the short link and returns the final destination URL.
         // Add more resolvers to this list if you ever need a different backup.
         const SHORTLINK_RESOLVERS = [
-            // Asks resolve.php on the same server, where browser CORS rules do not apply
+            // Asks the Toolforge resolver, which sends CORS headers so this page may read the reply
             async url => {
-                const r = await fetch('resolve.php?url=' + encodeURIComponent(url));
+                const r = await fetch('https://linkvalidator.toolforge.org/resolve.php?url=' + encodeURIComponent(url));
                 const d = await r.json();
                 return d && d.ok ? d.url : null;
             }
@@ -1006,6 +1018,102 @@
             return ['bad', 'No direct edits and neither username nor Applicant Name/ID was found in page content.'];
         }
 
+        // --- Keyword search inside linked Wikimedia pages ---
+        // Converts rendered page HTML to plain text so markup and links cannot split a phrase
+        function htmlToPlainText(html) {
+            const doc = new DOMParser().parseFromString(html, 'text/html');
+            // Drop things that are not page text
+            doc.querySelectorAll('script, style, .mw-editsection').forEach(el => el.remove());
+            return (doc.body.textContent || '').replace(/\s+/g, ' ').trim();
+        }
+
+        // Fetches the visible text of the page a link points to (short links are resolved first)
+        async function fetchLinkedPageText(url) {
+            if (isShortLink(url)) {
+                const finalUrl = await resolveShortLink(url);
+                if (!finalUrl) return { status: 'unresolved' };
+                url = finalUrl;
+            }
+            let w;
+            try { w = wikiTarget(url); } catch { return { status: 'unreadable' }; }
+            // Only pages and revisions have text (not other sites or contribution lists)
+            if (!w || w.user || (!w.t && !w.rev)) return { status: 'unreadable' };
+
+            // action=parse returns the rendered page, including text that comes from templates
+            const params = { action: 'parse', prop: 'text', disableeditsection: 1 };
+            if (w.rev) params.oldid = w.rev;
+            else { params.page = w.t; params.redirects = 1; }
+            try {
+                const d = await wapi(w.host, params);
+                return { status: 'ok', text: htmlToPlainText(d.parse.text), title: d.parse.title };
+            } catch (e) {
+                return { status: 'error', message: e.message };
+            }
+        }
+
+        // Counts the keyword in text (case-insensitive, spaces match any whitespace) and builds short snippets
+        function findKeywordInText(text, keyword) {
+            const re = new RegExp(escapeRegex(keyword.trim()).replace(/\s+/g, '\\s+'), 'gi');
+            const snippets = [];
+            let count = 0, m;
+            while ((m = re.exec(text)) !== null) {
+                count++;
+                if (snippets.length < 3) {
+                    const from = Math.max(0, m.index - 70);
+                    const to = Math.min(text.length, m.index + m[0].length + 70);
+                    snippets.push(
+                        (from > 0 ? '...' : '') + esc(text.slice(from, m.index)) +
+                        '<mark>' + esc(m[0]) + '</mark>' +
+                        esc(text.slice(m.index + m[0].length, to)) + (to < text.length ? '...' : '')
+                    );
+                }
+                if (m[0].length === 0) re.lastIndex++; // safety against empty matches
+            }
+            return { count, snippets };
+        }
+
+        // Runs the keyword search on every link (4 at a time) and fills the rows made by renderResults
+        async function runKeywordLinkChecks(links, keyword, name) {
+            let i = 0;
+            await Promise.all(Array.from({ length: Math.min(4, links.length) }, async () => {
+                while (i < links.length) {
+                    const idx = i++;
+                    let plain, html;
+                    try {
+                        const res = await fetchLinkedPageText(links[idx]);
+                        if (res.status === 'ok') {
+                            const f = findKeywordInText(res.text, keyword);
+                            if (f.count) {
+                                plain = `"${keyword}" found ${f.count} time(s) on page "${res.title}"`;
+                                html = `<span class="content-match-true">Found ${f.count} time(s)</span> on "${esc(res.title)}"` +
+                                    f.snippets.map(sn => `<div style="margin-top:6px;padding-left:8px;border-left:3px solid var(--table-border);">${sn}</div>`).join('');
+                            } else {
+                                plain = `"${keyword}" not found on page "${res.title}"`;
+                                html = `<span class="status-info-text">Not found</span> on "${esc(res.title)}"`;
+                            }
+                        } else if (res.status === 'unresolved') {
+                            plain = 'Short link could not be resolved, so the page was not searched';
+                            html = esc(plain) + '.';
+                        } else if (res.status === 'unreadable') {
+                            plain = 'Not a readable Wikimedia page (other site, contributions list or similar), check manually';
+                            html = esc(plain) + '.';
+                        } else {
+                            plain = 'Page could not be read: ' + res.message;
+                            html = esc(plain);
+                        }
+                    } catch (e) {
+                        plain = 'Keyword check failed: ' + e.message;
+                        html = esc(plain);
+                    }
+                    const el = document.getElementById('kw-' + idx);
+                    if (el) el.innerHTML = `<strong>#${idx + 1}</strong> <a href="${esc(links[idx])}" target="_blank" rel="noopener noreferrer">${esc(links[idx])}</a><br>${html}`;
+                    // Keep the result for the Excel and CSV exports
+                    const k = `${name}|${links[idx]}`;
+                    if (linkStatuses[k]) linkStatuses[k].keyword = plain;
+                }
+            }));
+        }
+
         async function runAutoChecks(links, users, name, rawUsers = [], refTerms = []) {
             const icons = { ok: '✅ Verified', warn: '⚠️ Check', bad: '❌ Not verified', na: 'ℹ️ Manual', err: '⛔ Error' };
             let i = 0;
@@ -1064,6 +1172,7 @@
                 Web_Link: item.url || '',
                 Verification_Status: (item.status || 'pending').toUpperCase(),
                 Auto_Check: item.auto || '',
+                Keyword_In_Page: item.keyword || '',
                 Comment: item.comment || ''
             }));
 
@@ -1084,13 +1193,14 @@
 
             const wb = XLSX.utils.book_new();
             const wsReport = XLSX.utils.json_to_sheet(reportRows, {
-                header: ['Applicant_Reference', 'Web_Link', 'Verification_Status', 'Auto_Check', 'Comment']
+                header: ['Applicant_Reference', 'Web_Link', 'Verification_Status', 'Auto_Check', 'Keyword_In_Page', 'Comment']
             });
             wsReport['!cols'] = [
                 { wch: 24 },
                 { wch: 48 },
                 { wch: 20 },
                 { wch: 52 },
+                { wch: 40 },
                 { wch: 36 }
             ];
 
@@ -1113,7 +1223,7 @@
                 return;
             }
 
-            const headers = ['Applicant_Reference', 'Web_Link', 'Verification_Status', 'Auto_Check', 'Comment'];
+            const headers = ['Applicant_Reference', 'Web_Link', 'Verification_Status', 'Auto_Check', 'Keyword_In_Page', 'Comment'];
             let csv = headers.join(',') + '\n';
 
             sortedLinks.forEach(item => {
@@ -1122,6 +1232,7 @@
                     item.url,
                     item.status,
                     item.auto || '',
+                    item.keyword || '',
                     item.comment || ''
                 ].map(cell => {
                     const safeCell = (cell === null || cell === undefined) ? '' : String(cell).replace(/"/g, '""');
