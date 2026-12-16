@@ -53,6 +53,13 @@
             --card-shadow: 0 5px 15px rgba(0,0,0,0.1);
             --detail-text: #333;
             --primary-color: #667eea;
+            /* Text colours (separate from button backgrounds so each mode can tune contrast) */
+            --accent-text: #667eea;
+            --danger-text: #dc3545;
+            --success-text: #28a745;
+            --link-color: #1a56db;
+            --link-visited: #6b3fa0;
+            --link-hover: #0b3d91;
             --primary-hover: #5568d3;
             --secondary-text: #666;
             --footer-text: #4a5568;
@@ -73,11 +80,18 @@
         body.dark-mode {
             --bg-color: #2c3e50;
             --header-bg: #34495e;
-            --header-text: #9b59b6;
+            --header-text: #d7bde2;
             --card-bg: #34495e;
             --card-shadow: 0 5px 15px rgba(0,0,0,0.5);
             --detail-text: #ecf0f1;
             --primary-color: #9b59b6;
+            /* Lighter text colours for readability on dark backgrounds */
+            --accent-text: #d7bde2;
+            --danger-text: #ff9e94;
+            --success-text: #6ee79a;
+            --link-color: #8ec5ff;
+            --link-visited: #d2a8ff;
+            --link-hover: #cfe8ff;
             --primary-hover: #8e44ad;
             --secondary-text: #bdc3c7;
             --footer-text: #f1f5f9;
@@ -152,7 +166,7 @@
 
         .controls h3 {
             margin-bottom: 15px;
-            color: var(--primary-color);
+            color: var(--accent-text);
         }
 
         .input-group {
@@ -270,7 +284,7 @@
         }
 
         .section h4 {
-            color: var(--primary-color);
+            color: var(--accent-text);
             margin-bottom: 10px;
         }
 
@@ -337,10 +351,16 @@
         .action-cell .btn-flag { background: var(--flag); color: #333; }
 
 
-        .status-ok { color: var(--success); font-weight: bold; }
-        .status-error { color: var(--danger); font-weight: bold; }
-        .status-info-text { color: var(--primary-color); font-weight: bold; }
-        .content-match-true { color: var(--success); font-weight: bold; }
+        .status-ok { color: var(--success-text); font-weight: bold; }
+        .status-error { color: var(--danger-text); font-weight: bold; }
+        .status-info-text { color: var(--accent-text); font-weight: bold; }
+        .content-match-true { color: var(--success-text); font-weight: bold; }
+
+        /* Links inside the results (tables, notes): readable in both themes.
+           Scoped to .results so the footer and scroll buttons keep their own colours. */
+        .results a, table a { color: var(--link-color); text-decoration: underline; text-underline-offset: 2px; }
+        .results a:visited, table a:visited { color: var(--link-visited); }
+        .results a:hover, table a:hover { color: var(--link-hover); }
         
         .line-item {
             background: var(--tertiary-bg);
