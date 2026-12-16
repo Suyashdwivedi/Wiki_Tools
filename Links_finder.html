@@ -463,7 +463,7 @@
                     <input type="text" id="wikiUser" placeholder="e.g., Example user (comma separated)">
                 </div>
                 <div class="input-field" style="flex-basis: 25%;">
-                    <label for="searchTerm">Keyword / Term to search</label>
+                    <label for="searchTerm">Keyword(s) to search (comma separated)</label>
                     <input type="text" id="searchTerm" placeholder="e.g., Madura, meetup, admin">
                 </div>
                 <button onclick="analyzeStatement()" id="analyzeBtn" class="btn-analyze" style="height: 42px;">Analyze Statement</button>
@@ -541,10 +541,32 @@
             return str.replace(/[-\/\\^$*+?.()|[\]{}]/g, '\\$&');
         }
 
-        function extractAndAnalyzeText(text, keyword) {
+        // Splits the keyword box into separate keywords (comma, semicolon or new line), without blanks or repeats
+        function parseKeywords(raw) {
+            return [...new Set(String(raw || '').split(/[,;\n]+/).map(k => k.trim()).filter(Boolean))];
+        }
+
+        // Case-insensitive regex for one keyword; spaces inside the keyword match any run of whitespace
+        function keywordRegex(keyword) {
+            return new RegExp(escapeRegex(keyword.trim()).replace(/\s+/g, '\\s+'), 'gi');
+        }
+
+        // Returns safe HTML for the text with every occurrence of the keyword wrapped in <mark>
+        function highlightKeyword(text, keyword) {
+            const re = keywordRegex(keyword);
+            let out = '', last = 0, m;
+            while ((m = re.exec(text)) !== null) {
+                out += esc(text.slice(last, m.index)) + '<mark>' + esc(m[0]) + '</mark>';
+                last = m.index + m[0].length;
+                if (m[0].length === 0) re.lastIndex++; // safety against empty matches
+            }
+            return out + esc(text.slice(last));
+        }
+
+        function extractAndAnalyzeText(text, keywordRaw) {
             const lines = text.split('\n');
             const links = [];
-            const keywordMatches = [];
+            const keywordResults = [];
             
             const linkRegex = /https?:\/\/[^\s<>"'\[\]{}|\\^`]+/g; 
             let linkMatch;
@@ -565,19 +587,21 @@
                 links.push('https://' + shortMatch[2]);
             }
 
-            if (keyword) {
-                const caseInsensitiveKeyword = new RegExp(escapeRegex(keyword), 'gi');
+            // One result per keyword: total occurrences plus the lines they appear on
+            parseKeywords(keywordRaw).forEach(keyword => {
+                const lineMatches = [];
+                let count = 0;
                 lines.forEach((line, index) => {
-                    if (line.match(caseInsensitiveKeyword)) {
-                        keywordMatches.push({
-                            line: index + 1,
-                            text: line.trim()
-                        });
+                    const found = line.match(keywordRegex(keyword));
+                    if (found) {
+                        count += found.length;
+                        lineMatches.push({ line: index + 1, text: line.trim() });
                     }
                 });
-            }
+                keywordResults.push({ keyword, count, lines: lineMatches });
+            });
 
-            return { links: [...new Set(links)], keywordMatches: keywordMatches };
+            return { links: [...new Set(links)], keywordResults };
         }
 
         function getApplicantRefTerms(rawName) {
@@ -623,7 +647,8 @@
             renderResults(name, searchTerm, analysis);
             runAutoChecks(analysis.links, users, name, rawUsers, refTerms);
             // Search the keyword inside the linked pages too
-            if (searchTerm) runKeywordLinkChecks(analysis.links, searchTerm, name);
+            const keywords = parseKeywords(searchTerm);
+            if (keywords.length) runKeywordLinkChecks(analysis.links, keywords, name);
         }
         
         window.setLinkStatus = function(url, status, reference) {
@@ -718,37 +743,31 @@
             }
             html += '</div>';
 
-            if (searchTerm) {
+            if (analysis.keywordResults.length) {
+                const kwList = analysis.keywordResults.map(r => `"${esc(r.keyword)}"`).join(', ');
                 html += '<div class="section">';
-                html += `<h4>📝 Keyword Occurrence Analysis: "${esc(searchTerm)}"</h4>`;
-                
-                const keywordTotalCount = analysis.keywordMatches.length;
-                html += `<p><strong>Total occurrences in the statement: <span class="status-ok">${keywordTotalCount}</span></strong></p>`;
-                
-                if (keywordTotalCount > 0) {
-                    analysis.keywordMatches.forEach(match => {
-                        const highlightedText = match.text.replace(new RegExp(escapeRegex(searchTerm), 'gi'), function(m) {
-                            return `<mark>${m}</mark>`;
-                        });
-                        
-                        html += `<div class="line-item">Line ${match.line}: ${highlightedText}</div>`;
-                    });
-                } else {
-                    html += `<p class="status-info-text">The keyword "${esc(searchTerm)}" did not appear in the statement text.</p>`;
-                }
+                html += `<h4>📝 Keyword Occurrence Analysis: ${kwList}</h4>`;
 
-                // The keyword is also searched inside the linked Wikimedia pages
+                // Result for each keyword inside the pasted statement
+                html += '<p><strong>In the statement text:</strong></p>';
+                analysis.keywordResults.forEach(r => {
+                    html += `<p><strong>"${esc(r.keyword)}": <span class="${r.count ? 'status-ok' : 'status-info-text'}">${r.count}</span> occurrence(s)</strong></p>`;
+                    r.lines.forEach(match => {
+                        html += `<div class="line-item">Line ${match.line}: ${highlightKeyword(match.text, r.keyword)}</div>`;
+                    });
+                });
+
+                // Placeholders filled in later by runKeywordLinkChecks
                 if (analysis.links.length) {
-                    html += '<h4 style="margin-top:18px;">🔗 Keyword in linked Wikimedia pages</h4>';
-                    html += '<p>The keyword is also searched in the text of each linked Wikimedia page (short links are resolved first).</p>';
+                    html += '<h4 style="margin-top:18px;">🔗 Keywords in linked Wikimedia pages</h4>';
+                    html += '<p>Each keyword is also searched in the text of each linked Wikimedia page (short links are resolved first).</p>';
                     analysis.links.forEach((u, i) => {
                         html += `<div class="line-item" id="kw-${i}"><strong>#${i + 1}</strong> ${esc(u)}<br>Checking...</div>`;
                     });
                 }
-                
                 html += '</div>';
             }
-            
+
             resultsEl.innerHTML = document.getElementById('exportBar').outerHTML + html;
             resultsEl.style.display = 'block';
             resultsEl.scrollIntoView({ behavior: 'smooth' });
@@ -1052,13 +1071,13 @@
         }
 
         // Counts the keyword in text (case-insensitive, spaces match any whitespace) and builds short snippets
-        function findKeywordInText(text, keyword) {
-            const re = new RegExp(escapeRegex(keyword.trim()).replace(/\s+/g, '\\s+'), 'gi');
+        function findKeywordInText(text, keyword, maxSnippets = 3) {
+            const re = keywordRegex(keyword);
             const snippets = [];
             let count = 0, m;
             while ((m = re.exec(text)) !== null) {
                 count++;
-                if (snippets.length < 3) {
+                if (snippets.length < maxSnippets) {
                     const from = Math.max(0, m.index - 70);
                     const to = Math.min(text.length, m.index + m[0].length + 70);
                     snippets.push(
@@ -1072,8 +1091,9 @@
             return { count, snippets };
         }
 
-        // Runs the keyword search on every link (4 at a time) and fills the rows made by renderResults
-        async function runKeywordLinkChecks(links, keyword, name) {
+        // Runs the keyword search on every link (4 at a time) and fills the rows made by renderResults.
+        // Each page is fetched once, then every keyword is counted in it.
+        async function runKeywordLinkChecks(links, keywords, name) {
             let i = 0;
             await Promise.all(Array.from({ length: Math.min(4, links.length) }, async () => {
                 while (i < links.length) {
@@ -1082,15 +1102,20 @@
                     try {
                         const res = await fetchLinkedPageText(links[idx]);
                         if (res.status === 'ok') {
-                            const f = findKeywordInText(res.text, keyword);
-                            if (f.count) {
-                                plain = `"${keyword}" found ${f.count} time(s) on page "${res.title}"`;
-                                html = `<span class="content-match-true">Found ${f.count} time(s)</span> on "${esc(res.title)}"` +
-                                    f.snippets.map(sn => `<div style="margin-top:6px;padding-left:8px;border-left:3px solid var(--table-border);">${sn}</div>`).join('');
-                            } else {
-                                plain = `"${keyword}" not found on page "${res.title}"`;
-                                html = `<span class="status-info-text">Not found</span> on "${esc(res.title)}"`;
-                            }
+                            const plainParts = [];
+                            html = `Page "${esc(res.title)}":`;
+                            keywords.forEach(keyword => {
+                                const f = findKeywordInText(res.text, keyword, 2);
+                                if (f.count) {
+                                    plainParts.push(`"${keyword}" found ${f.count} time(s)`);
+                                    html += `<div style="margin-top:6px;"><strong>"${esc(keyword)}"</strong>: <span class="content-match-true">found ${f.count} time(s)</span>` +
+                                        f.snippets.map(sn => `<div style="margin-top:4px;padding-left:8px;border-left:3px solid var(--table-border);">${sn}</div>`).join('') + '</div>';
+                                } else {
+                                    plainParts.push(`"${keyword}" not found`);
+                                    html += `<div style="margin-top:6px;"><strong>"${esc(keyword)}"</strong>: <span class="status-info-text">not found</span></div>`;
+                                }
+                            });
+                            plain = `Page "${res.title}": ` + plainParts.join('; ');
                         } else if (res.status === 'unresolved') {
                             plain = 'Short link could not be resolved, so the page was not searched';
                             html = esc(plain) + '.';
