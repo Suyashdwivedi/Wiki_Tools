@@ -13,8 +13,8 @@
     <meta name="author" content="Suyash Dwivedi">
     <meta name="twitter:image" content="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/250px-Wiki_s_Lazy_Coders_logo_small_transparent.png?utm_source=meta.wikimedia.org&utm_campaign=index&utm_content=thumbnail">
     <meta property="og:image" content="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/250px-Wiki_s_Lazy_Coders_logo_small_transparent.png?utm_source=meta.wikimedia.org&utm_campaign=index&utm_content=thumbnail">
-    <meta property="og:url" content="https://suyashdwivedi.github.io/Wiki_Tools/Links_finder.html">
-    <link rel="canonical" href="https://suyashdwivedi.github.io/Wiki_Tools/Links_finder.html">
+    <meta property="og:url" content="https://linkvalidator.toolforge.org/">
+    <link rel="canonical" href="https://linkvalidator.toolforge.org/">
     
     <!-- Google Analytics -->
     <script async src="https://www.googletagmanager.com/gtag/js?id=G-GC8PGC89NB"></script>
@@ -29,8 +29,8 @@
         data-id="cc7a036d-a904-4d76-bcac-37ea4196c014"
         data-utcoffset="6">
     </script>
-    <!-- SheetJS for Google Sheets-compatible .xlsx export -->
-    <script src="https://cdn.sheetjs.com/xlsx-0.20.3/package/dist/xlsx.full.min.js"></script>
+    <!-- SheetJS bundled locally for Google Sheets-compatible .xlsx export -->
+    <script src="xlsx.full.min.js"></script>
     
     <style>
         /* General Styles */
@@ -644,11 +644,14 @@
             window.__users = users;
             // Context reused when a short link destination is pasted manually
             window.__ctx = { users, rawUsers, refTerms, name };
-            renderResults(name, searchTerm, analysis);
-            runAutoChecks(analysis.links, users, name, rawUsers, refTerms);
-            // Search the keyword inside the linked pages too
+            // Keyword counts: statement counts are known now, linked page counts arrive later
             const keywords = parseKeywords(searchTerm);
-            if (keywords.length) runKeywordLinkChecks(analysis.links, keywords, name);
+            window.__kwState = { keywords, statement: analysis.keywordResults.map(r => r.count), pages: keywords.map(() => 0) };
+            renderResults(name, searchTerm, analysis);
+            renderKeywordSummary(analysis.links.length === 0);
+            runAutoChecks(analysis.links, users, name, rawUsers, refTerms);
+            // Search the keywords inside the linked pages too
+            if (keywords.length && analysis.links.length) runKeywordLinkChecks(analysis.links, keywords, name);
         }
         
         window.setLinkStatus = function(url, status, reference) {
@@ -748,13 +751,20 @@
                 html += '<div class="section">';
                 html += `<h4>📝 Keyword Occurrence Analysis: ${kwList}</h4>`;
 
-                // Result for each keyword inside the pasted statement
-                html += '<p><strong>In the statement text:</strong></p>';
+                // Combined total per keyword (statement + linked pages), filled in by renderKeywordSummary
+                analysis.keywordResults.forEach((r, i) => { html += `<p id="kwsum-${i}"></p>`; });
+
+                // Details for the pasted statement
+                html += '<p><strong>Details: in the statement text</strong></p>';
                 analysis.keywordResults.forEach(r => {
-                    html += `<p><strong>"${esc(r.keyword)}": <span class="${r.count ? 'status-ok' : 'status-info-text'}">${r.count}</span> occurrence(s)</strong></p>`;
-                    r.lines.forEach(match => {
-                        html += `<div class="line-item">Line ${match.line}: ${highlightKeyword(match.text, r.keyword)}</div>`;
-                    });
+                    if (r.count) {
+                        html += `<p>"${esc(r.keyword)}": ${r.count} occurrence(s) in the statement</p>`;
+                        r.lines.forEach(match => {
+                            html += `<div class="line-item">Line ${match.line}: ${highlightKeyword(match.text, r.keyword)}</div>`;
+                        });
+                    } else {
+                        html += `<p>"${esc(r.keyword)}": not found in the statement text.</p>`;
+                    }
                 });
 
                 // Placeholders filled in later by runKeywordLinkChecks
@@ -844,8 +854,7 @@
 
         // --- w.wiki short link support ---
         // w.wiki sends no CORS headers, so a browser cannot read its redirect directly.
-        // The Toolforge endpoint below follows the redirect on the server instead
-        // (PHP cannot run on GitHub Pages, so the full Toolforge address is used).
+        // resolve.php (same Toolforge tool) follows the redirect on the server instead.
         // If that fails, a manual fallback lets the reviewer paste the destination URL.
         // True when the URL is a Wikimedia short link (https://w.wiki/CODE)
         const isShortLink = url => /^https?:\/\/w\.wiki\//i.test(url);
@@ -859,9 +868,9 @@
         // Each resolver takes the short link and returns the final destination URL.
         // Add more resolvers to this list if you ever need a different backup.
         const SHORTLINK_RESOLVERS = [
-            // Asks the Toolforge resolver, which sends CORS headers so this page may read the reply
+            // Asks resolve.php on the same server, where browser CORS rules do not apply
             async url => {
-                const r = await fetch('https://linkvalidator.toolforge.org/resolve.php?url=' + encodeURIComponent(url));
+                const r = await fetch('resolve.php?url=' + encodeURIComponent(url));
                 const d = await r.json();
                 return d && d.ok ? d.url : null;
             }
@@ -1091,9 +1100,23 @@
             return { count, snippets };
         }
 
+        // Draws "total = statement + linked pages" for each keyword; done=false shows it is still counting
+        function renderKeywordSummary(done) {
+            const st = window.__kwState;
+            if (!st) return;
+            st.keywords.forEach((kw, i) => {
+                const el = document.getElementById('kwsum-' + i);
+                if (!el) return;
+                const total = st.statement[i] + st.pages[i];
+                el.innerHTML = `<strong>"${esc(kw)}": <span class="${total ? 'status-ok' : 'status-info-text'}">${total}</span> total occurrence(s)${done ? '' : ' so far'}</strong> ` +
+                    `<small>(statement: ${st.statement[i]}, linked pages: ${st.pages[i]}${done ? '' : ', still checking'})</small>`;
+            });
+        }
+
         // Runs the keyword search on every link (4 at a time) and fills the rows made by renderResults.
         // Each page is fetched once, then every keyword is counted in it.
         async function runKeywordLinkChecks(links, keywords, name) {
+            const state = window.__kwState; // ignore results if a newer analysis has started
             let i = 0;
             await Promise.all(Array.from({ length: Math.min(4, links.length) }, async () => {
                 while (i < links.length) {
@@ -1104,8 +1127,9 @@
                         if (res.status === 'ok') {
                             const plainParts = [];
                             html = `Page "${esc(res.title)}":`;
-                            keywords.forEach(keyword => {
+                            keywords.forEach((keyword, ki) => {
                                 const f = findKeywordInText(res.text, keyword, 2);
+                                if (state) state.pages[ki] += f.count;
                                 if (f.count) {
                                     plainParts.push(`"${keyword}" found ${f.count} time(s)`);
                                     html += `<div style="margin-top:6px;"><strong>"${esc(keyword)}"</strong>: <span class="content-match-true">found ${f.count} time(s)</span>` +
@@ -1135,8 +1159,11 @@
                     // Keep the result for the Excel and CSV exports
                     const k = `${name}|${links[idx]}`;
                     if (linkStatuses[k]) linkStatuses[k].keyword = plain;
+                    if (window.__kwState === state) renderKeywordSummary(false);
                 }
             }));
+            // All pages are done: show the final totals
+            if (window.__kwState === state) renderKeywordSummary(true);
         }
 
         async function runAutoChecks(links, users, name, rawUsers = [], refTerms = []) {
