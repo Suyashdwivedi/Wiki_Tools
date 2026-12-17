@@ -446,7 +446,7 @@
             <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/250px-Wiki_s_Lazy_Coders_logo_small_transparent.png?utm_source=meta.wikimedia.org&utm_campaign=index&utm_content=thumbnail" alt="Logo">
             <div class="header-content">
                 <h1>🔗 Links finder validator & Reporting Tool</h1>
-                <p>Paste statements, check links, count keywords, and export a validation report. | Updated on: 15 December 2026</p>
+                <p>Paste statements, check links, count keywords, and export a validation report. | Updated on: 18 December 2026</p>
             </div>
         </div>
         
@@ -484,7 +484,7 @@
         </div>
 
         <div class="footer">
-            <p>Created by <a href="https://meta.wikimedia.org/wiki/User:Suyash.dwivedi" target="_blank">Suyash Dwivedi</a> | Updated on: 15 December 2026</p>
+            <p>Created by <a href="https://meta.wikimedia.org/wiki/User:Suyash.dwivedi" target="_blank">Suyash Dwivedi</a> | Updated on: 18 December 2026</p>
             👁 Views: <span id="tc-views"></span>
             👤 Unique: <span id="tc-sessions"></span>
             <script src="https://toolcounter.toolforge.org/embed.js.php?tool=linkvalidator&page=index"></script>
@@ -649,6 +649,7 @@
             window.__kwState = { keywords, statement: analysis.keywordResults.map(r => r.count), pages: keywords.map(() => 0) };
             renderResults(name, searchTerm, analysis);
             renderKeywordSummary(analysis.links.length === 0);
+            runUserChecks(rawUsers); // username existence, locks, blocks, global edits
             runAutoChecks(analysis.links, users, name, rawUsers, refTerms);
             // Search the keywords inside the linked pages too
             if (keywords.length && analysis.links.length) runKeywordLinkChecks(analysis.links, keywords, name);
@@ -694,6 +695,16 @@
             let html = '';
 
             html += `<h2>✅ Analysis for Applicant: "${esc(name)}"</h2>`;
+
+            // Username check placeholders (filled in later by runUserChecks)
+            const checkUsers = (window.__ctx && window.__ctx.rawUsers) || [];
+            if (checkUsers.length) {
+                html += '<div class="section"><h4>👤 Username check (account, blocks and global edit count)</h4>';
+                checkUsers.forEach((u, i) => {
+                    html += `<div class="line-item" id="uc-${i}"><strong>#${i + 1} ${esc(u)}</strong><br>Checking...</div>`;
+                });
+                html += '</div>';
+            }
             
             const totalLinks = analysis.links.length;
             html += '<div class="section">';
@@ -1101,6 +1112,137 @@
             return { count, snippets };
         }
 
+        // --- Username check: existence, global lock, blocks per wiki, global edit count ---
+        // Calls the Meta API without throwing, so the error code (for example "invaliduser") can be read
+        async function metaApiRaw(params) {
+            const q = new URLSearchParams({ format: 'json', formatversion: '2', origin: '*', action: 'query', ...params });
+            const r = await fetch(`https://meta.wikimedia.org/w/api.php?${q}`);
+            if (!r.ok) throw new Error('HTTP ' + r.status);
+            return r.json();
+        }
+
+        // Turns a MediaWiki block expiry value into readable text
+        function fmtExpiry(exp) {
+            if (!exp || /^(infinity|infinite|indefinite)$/i.test(exp)) return 'indefinite';
+            return 'until ' + String(exp).replace('T', ' ').replace('Z', ' UTC');
+        }
+
+        // Looks up one username through CentralAuth (global account) and returns plain data
+        async function checkUsername(rawName) {
+            const name = rawName.replace(/_/g, ' ').trim();
+
+            // 1) Global account: existence, global edit count and every attached wiki (with block info)
+            const g = await metaApiRaw({ meta: 'globaluserinfo', guiuser: name, guiprop: 'editcount|merged|groups' });
+            const gui = g.query && g.query.globaluserinfo;
+            const missing = (g.error && g.error.code === 'invaliduser') || !gui || 'missing' in gui;
+            if (g.error && g.error.code !== 'invaliduser') throw new Error(g.error.info || g.error.code);
+            if (missing) {
+                return { name, exists: false, plain: 'No global account found' };
+            }
+
+            // Attached wikis, most edits first
+            const wikis = (gui.merged || []).map(m => ({
+                wiki: m.wiki,
+                url: m.url || '',
+                editcount: Number(m.editcount) || 0,
+                blocked: m.blocked || null
+            })).sort((a, b) => b.editcount - a.editcount);
+
+            // Global edit count (fall back to adding up the wikis if it is missing)
+            const editcount = gui.editcount !== undefined ? Number(gui.editcount) : wikis.reduce((t, w) => t + w.editcount, 0);
+
+            // Wikis where this account is blocked (the API only adds "blocked" when a block exists)
+            const blocks = wikis.filter(w => w.blocked).map(w => ({
+                wiki: w.wiki, url: w.url, expiry: w.blocked.expiry, reason: w.blocked.reason || ''
+            }));
+
+            // 2) Global lock: a locked account cannot log in on any wiki
+            let locked = null, hidden = false;
+            try {
+                const l = await metaApiRaw({ list: 'globalallusers', agufrom: gui.name || name, agulimit: 1, aguprop: 'lockinfo' });
+                const u = ((l.query && l.query.globalallusers) || [])[0];
+                if (u && u.name.replace(/_/g, ' ') === (gui.name || name)) {
+                    locked = 'locked' in u && u.locked !== false;
+                    hidden = 'hidden' in u && u.hidden !== false;
+                }
+            } catch (e) { /* lock status stays unknown */ }
+            if (locked !== true && 'locked' in gui && gui.locked !== false) locked = true;
+
+            // Plain text used in the Excel export
+            const plain = `Exists; global edits: ${editcount} on ${wikis.length} wiki(s); ` +
+                `global lock: ${locked === null ? 'unknown' : (locked ? 'YES' : 'no')}; ` +
+                (blocks.length ? 'blocked on: ' + blocks.map(b => `${b.wiki} (${fmtExpiry(b.expiry)})`).join(', ') : 'no wiki blocks found');
+
+            return {
+                name: gui.name || name, exists: true, home: gui.home, registration: gui.registration,
+                editcount, wikis, blocks, locked, hidden, groups: gui.groups || [], plain
+            };
+        }
+
+        // Builds the HTML shown for one checked username
+        function renderUserCheck(r) {
+            const enc = encodeURIComponent(r.name);
+            const a = (href, text) => `<a href="${href}" target="_blank" rel="noopener noreferrer">${text}</a>`;
+            const links = '<small>' +
+                a(`https://meta.wikimedia.org/wiki/Special:CentralAuth/${enc}`, 'CentralAuth') + ' | ' +
+                a(`https://meta.wikimedia.org/wiki/Special:GlobalContributions/${enc}`, 'Global contributions') + ' | ' +
+                a('https://meta.wikimedia.org/wiki/Global_bans', 'Global bans list') + '</small>';
+
+            if (!r.exists) {
+                return `❌ No global account named "${esc(r.name)}" was found. Check the spelling (only the first letter is case-insensitive).<br>${links}`;
+            }
+
+            let h = '✅ Account exists';
+            if (r.home) h += ` (home wiki: ${esc(r.home)})`;
+            if (r.registration) h += `, registered ${esc(String(r.registration).slice(0, 10))}`;
+
+            // Global edit count with the busiest wikis
+            h += `<br>🌍 Total global edits: <strong>${r.editcount.toLocaleString('en-US')}</strong> across ${r.wikis.length} wiki(s)`;
+            const top = r.wikis.filter(w => w.editcount > 0).slice(0, 5);
+            if (top.length) h += `<br><small>Most edits: ${top.map(w => `${esc(w.wiki)} (${w.editcount.toLocaleString('en-US')})`).join(', ')}</small>`;
+
+            // Global lock (the global block for accounts)
+            if (r.locked === true) h += '<br>⛔ <strong class="status-error">Globally locked</strong>' + (r.hidden ? ' (hidden)' : '');
+            else if (r.locked === false) h += '<br>✅ Not globally locked';
+            else h += '<br>⚠️ Global lock status could not be checked, see CentralAuth below.';
+
+            // Blocks on individual wikis
+            if (r.blocks.length) {
+                h += `<br>⛔ <strong class="status-error">Blocked on ${r.blocks.length} wiki(s):</strong>`;
+                r.blocks.slice(0, 15).forEach(b => {
+                    const reason = b.reason.length > 120 ? b.reason.slice(0, 120) + '...' : b.reason;
+                    h += `<div style="margin-top:4px;padding-left:8px;border-left:3px solid var(--table-border);">${esc(b.wiki)}: ${esc(fmtExpiry(b.expiry))}${reason ? ' - ' + esc(reason) : ''}</div>`;
+                });
+                if (r.blocks.length > 15) h += `<small>... and ${r.blocks.length - 15} more</small>`;
+            } else {
+                h += `<br>✅ Not blocked on any of the ${r.wikis.length} attached wiki(s)`;
+            }
+
+            if (r.groups.length) h += `<br><small>Global groups: ${esc(r.groups.join(', '))}</small>`;
+            h += `<br><small>Global bans are a community decision (not a technical flag), so they cannot be detected here. Check the list below.</small><br>${links}`;
+            return h;
+        }
+
+        // Checks every username from the form and fills the rows made by renderResults
+        async function runUserChecks(rawUsers) {
+            const store = window.__userChecks = {}; // also read by the Excel export
+            await Promise.all(rawUsers.map(async (u, i) => {
+                let html, plain;
+                try {
+                    const res = await checkUsername(u);
+                    html = renderUserCheck(res);
+                    plain = res.plain;
+                } catch (e) {
+                    plain = 'Username check failed: ' + e.message;
+                    html = '⚠️ ' + esc(plain);
+                }
+                if (window.__userChecks !== store) return; // a newer analysis has started
+                store[u] = plain;
+                const el = document.getElementById('uc-' + i);
+                if (el) el.innerHTML = `<strong>#${i + 1} ${esc(u)}</strong><br>${html}`;
+            }));
+        }
+
         // Draws "total = statement + linked pages" for each keyword; done=false shows it is still counting
         function renderKeywordSummary(done) {
             const st = window.__kwState;
@@ -1241,6 +1383,11 @@
                 ...Object.entries(statusCounts).map(([status, count]) => ({
                     Metric: `Status: ${status}`,
                     Value: count
+                })),
+                // Username check results (account, lock, blocks, global edits)
+                ...Object.entries(window.__userChecks || {}).map(([user, text]) => ({
+                    Metric: `Username check: ${user}`,
+                    Value: text
                 }))
             ];
 
@@ -1259,8 +1406,8 @@
 
             const wsSummary = XLSX.utils.json_to_sheet(summaryRows, { header: ['Metric', 'Value'] });
             wsSummary['!cols'] = [
-                { wch: 28 },
-                { wch: 20 }
+                { wch: 34 },
+                { wch: 90 }
             ];
 
             XLSX.utils.book_append_sheet(wb, wsReport, 'Validation Report');
