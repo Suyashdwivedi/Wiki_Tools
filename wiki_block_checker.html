@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wiki Block Status Checker | Wiki's Lazy Coders</title>
+<link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns=%27http://www.w3.org/2000/svg%27 viewBox=%270 0 64 64%27%3E%3Crect width=%2764%27 height=%2764%27 rx=%2714%27 fill=%27%232563eb%27/%3E%3Ctext x=%2732%27 y=%2742%27 font-size=%2728%27 font-family=%27Arial,sans-serif%27 font-weight=%27700%27 text-anchor=%27middle%27 fill=%27white%27%3ELC%3C/text%3E%3C/svg%3E"> 
+<meta name="description" content="Check local blocks on your selected wiki and global blocks where the GlobalBlocking API extension is available.">
+<!-- Google Analytics -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-GC8PGC89NB"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-GC8PGC89NB');
+</script>
+<style>
+:root{color-scheme:light;--bg:#f5f7fb;--card:#fff;--ink:#172033;--muted:#64748b;--line:#dce3ed;--blue:#2563eb;--green:#15803d;--red:#b91c1c;--amber:#a16207}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif}.wrap{max-width:1180px;margin:32px auto;padding:0 18px}.head{margin-bottom:22px;text-align:center}.brand-logo{display:block;width:112px;height:auto;max-height:112px;object-fit:contain;margin:0 auto 12px}.head h1{font-size:clamp(25px,4vw,34px);margin:0 0 6px}.head p{margin:0;color:var(--muted)}.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;margin:16px 0;box-shadow:0 3px 14px #17203308}.grid{display:grid;grid-template-columns:1fr 1fr;gap:16px}.field label{display:block;font-weight:650;margin-bottom:7px}.field input,.field textarea,.field select{width:100%;border:1px solid #cbd5e1;border-radius:8px;padding:11px 12px;font:inherit;background:white;color:var(--ink)}textarea{min-height:180px;resize:vertical}.hint{font-size:12px;color:var(--muted);margin-top:5px}.actions{display:flex;gap:9px;flex-wrap:wrap;margin-top:15px}button{border:0;border-radius:8px;padding:10px 15px;font:600 14px system-ui;cursor:pointer;background:var(--blue);color:#fff}button.secondary{background:#e8eef8;color:#1e293b}button:disabled{opacity:.55;cursor:wait}.progress{height:8px;background:#e8edf5;border-radius:20px;overflow:hidden;margin-top:12px;display:none}.progress>div{height:100%;width:0;background:var(--blue);transition:width .2s}.statusline{color:var(--muted);font-size:13px;margin-top:8px}.stats{display:flex;gap:10px;flex-wrap:wrap;margin:16px 0}.stat{background:#f8fafc;border:1px solid var(--line);border-radius:9px;padding:9px 13px;min-width:110px}.stat b{display:block;font-size:20px}.stat span{color:var(--muted);font-size:12px}.tabletop{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}.tabletop input{padding:9px 11px;border:1px solid #cbd5e1;border-radius:8px;min-width:220px;font:inherit} .tablewrap{overflow:auto;margin-top:12px}table{width:100%;border-collapse:collapse;min-width:780px}th,td{text-align:left;padding:10px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{background:#f8fafc;font-size:13px;position:sticky;top:0}td:first-child,th:first-child{width:58px;text-align:right;color:var(--muted)}.pill{display:inline-block;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:700}.blocked{background:#fee2e2;color:#991b1b}.clear{background:#dcfce7;color:#166534}.unknown{background:#fef3c7;color:#92400e}.error{background:#e2e8f0;color:#334155}.muted{color:var(--muted)}.foot{font-size:13px;color:var(--muted);margin:26px 0 30px;text-align:center;line-height:1.8}.foot a{color:var(--blue);text-decoration:none}.foot a:hover{text-decoration:underline}.foot-logo{width:58px;height:auto;vertical-align:middle;margin-right:8px}.page-nav{position:fixed;right:18px;bottom:20px;z-index:50;display:flex;flex-direction:column;gap:9px}.page-nav button{width:42px;height:42px;padding:0;border-radius:50%;font-size:20px;line-height:1;box-shadow:0 3px 12px #17203330;display:grid;place-items:center}.page-nav button:focus-visible{outline:3px solid #93c5fd;outline-offset:3px}@media(max-width:700px){.brand-logo{width:92px}.page-nav{right:12px;bottom:12px}.page-nav button{width:40px;height:40px}}@media(max-width:700px){.grid{grid-template-columns:1fr}.card{padding:15px}.wrap{margin:20px auto}}
+</style></head>
+<body><main class="wrap">
+<header class="head" id="pageTop">
+<a href="https://meta.wikimedia.org/wiki/Wikis_Lazy_Coders" target="_blank" rel="noopener" aria-label="Wiki's Lazy Coders project">
+<img class="brand-logo" src="https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/250px-Wiki_s_Lazy_Coders_logo_small_transparent.png" alt="Wiki's Lazy Coders logo">
+</a>
+<h1>Wiki Block Status Checker</h1><p>Check local blocks on your selected wiki and Wikimedia global blocks through Meta-Wiki.</p></header>
+<section class="card">
+<div class="grid">
+<div class="field"><label for="api">Wiki API URL</label><input id="api" type="url" value="https://en.wikipedia.org/w/api.php" placeholder="https://en.wikipedia.org/w/api.php"><div class="hint">Example: https://meta.wikimedia.org/w/api.php — enter the API endpoint, not just the wiki title.</div></div>
+<div class="field"><label for="users">Usernames (comma- or line-separated)</label><textarea id="users" spellcheck="false" placeholder="Example: User1, User2, User3&#10;Or enter one username per line:&#10;User1&#10;User2&#10;User3"></textarea><div class="hint">Enter usernames separated by commas or put each username on a new line. Example: User1, User2 or User1 / User2 on separate lines. Duplicate usernames are removed automatically; spaces in usernames are preserved.</div></div>
+</div>
+<div class="actions"><button id="check">Check block status</button><button class="secondary" id="clear">Clear results</button><button class="secondary" id="reset">Restore supplied list</button></div>
+<div class="progress" id="progress"><div id="bar"></div></div><div class="statusline" id="message" role="status">Ready. The checker queries the wiki directly; results depend on that wiki's API permissions and availability.</div>
+</section>
+<section class="card" id="resultsCard" hidden>
+<div class="tabletop"><div><strong>Results</strong><div class="hint" id="resultMeta"></div></div><div class="actions" style="margin:0"><input id="filter" type="search" placeholder="Filter usernames or status"><button class="secondary" id="csv">Export CSV</button></div></div>
+<div class="stats"><div class="stat"><b id="total">0</b><span>Total checked</span></div><div class="stat"><b id="blockedCount">0</b><span>Local blocks</span></div><div class="stat"><b id="globalCount">0</b><span>Global blocks</span></div><div class="stat"><b id="clearCount">0</b><span>Not blocked</span></div><div class="stat"><b id="unknownCount">0</b><span>Not found / errors</span></div></div>
+<div class="tablewrap"><table><thead><tr><th> S.No.</th><th>Username</th><th>Local block</th><th>Global block</th><th>Blocked by</th><th>Block expiry</th><th>Reason</th></tr></thead><tbody id="rows"></tbody></table></div>
+</section>
+<footer class="foot" id="pageBottom">
+<p>A “Not blocked” result means the API returned the account without active block information at the time of the check. Global status is checked separately through the selected wiki’s GlobalBlocking API extension when available. A CentralAuth account lock is not a global block and is not reported by this checker. This page runs locally in your browser; usernames are sent only to the wiki API URL you enter.</p>
+<p>Created by <a href="https://meta.wikimedia.org/wiki/User:Suyash.dwivedi" target="_blank" rel="noopener">Suyash Dwivedi</a> | Project: <a href="https://meta.wikimedia.org/wiki/Wikis_Lazy_Coders" target="_blank" rel="noopener">Wiki's Lazy Coders</a><br>Updated on: <strong>18 December 2026</strong></p>
+</footer>
+</main>
+<nav class="page-nav" aria-label="Page navigation">
+<button type="button" id="goTop" class="secondary" title="Go to top" aria-label="Go to top">↑</button>
+<button type="button" id="goBottom" class="secondary" title="Go to bottom" aria-label="Go to bottom">↓</button>
+</nav>
+<script>
+const supplied=document.getElementById('users').value;
+const $=id=>document.getElementById(id);let results=[];
+function parseUsers(){const raw=$('users').value;const parts=raw.split(/[\n,;]+/).map(x=>x.trim()).filter(Boolean);const seen=new Set(),out=[];for(const name of parts){const key=name.replace(/ /g,'_').toLocaleLowerCase();if(!seen.has(key)){seen.add(key);out.push(name)}}return out}
+function apiEndpoint(value){let u=new URL(value);if(!/^https?:$/.test(u.protocol))throw new Error('Use an http or https API URL.');return u.toString()}
+function fmtExpiry(v){if(!v||v==='infinity')return v==='infinity'?'Indefinite':'—';const d=new Date(v);return isNaN(d)?v:d.toLocaleString()+' UTC'}
+function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function keyName(s){return String(s||'').replace(/ /g,'_').toLocaleLowerCase()}
+function render(){const q=$('filter').value.trim().toLowerCase();const shown=results.filter(r=>[r.name,r.local,r.global,r.by,r.expiry,r.reason].join(' ').toLowerCase().includes(q));$('rows').innerHTML=shown.map(r=>`<tr><td>${r.no}</td><td>${esc(r.name)}</td><td><span class="pill ${r.localKind}">${esc(r.local)}</span></td><td><span class="pill ${r.globalKind}">${esc(r.global)}</span></td><td>${esc(r.by||'—')}</td><td>${esc(r.expiry||'—')}</td><td>${esc(r.reason||'—')}</td></tr>`).join('');$('resultMeta').textContent=`Showing ${shown.length} of ${results.length} usernames`;$('total').textContent=results.length;$('blockedCount').textContent=results.filter(x=>x.localKind==='blocked').length;$('globalCount').textContent=results.filter(x=>x.globalKind==='blocked').length;$('clearCount').textContent=results.filter(x=>x.localKind==='clear').length;$('unknownCount').textContent=results.filter(x=>['unknown','error'].includes(x.localKind)||['unknown','error'].includes(x.globalKind)).length}
+async function apiGet(endpoint,params){const u=new URL(endpoint);for(const [k,v] of Object.entries(params))u.searchParams.set(k,v);u.searchParams.set('format','json');u.searchParams.set('formatversion','2');u.searchParams.set('origin','*');const response=await fetch(u.toString(),{headers:{'Accept':'application/json'}});if(!response.ok)throw new Error(`HTTP ${response.status}`);const data=await response.json();if(data.error)throw new Error(data.error.info||data.error.code||'API error');return data}
+async function check(){const names=parseUsers();if(!names.length){$('message').textContent='Enter usernames in the box first.';return}let endpoint;try{endpoint=apiEndpoint($('api').value.trim())}catch(e){$('message').textContent=e.message;return}
+$('check').disabled=true;$('progress').style.display='block';$('bar').style.width='0%';$('resultsCard').hidden=false;results=[];$('rows').innerHTML='';$('message').textContent=`Checking local and global block status for ${names.length} usernames…`;
+const globalEndpoint=endpoint;const batchSize=50;let done=0;
+for(let i=0;i<names.length;i+=batchSize){const batch=names.slice(i,i+batchSize);let localMap=new Map(),globalMap=new Map(),localErr='',globalErr='';
+try{const d=await apiGet(endpoint,{action:'query',list:'users',ususers:batch.join('|'),usprop:'blockinfo'});localMap=new Map((d.query?.users||[]).map(u=>[keyName(u.name),u]));}catch(e){localErr=e.message}
+try{const d=await apiGet(globalEndpoint,{action:'query',list:'globalblocks',bgtargets:batch.join('|'),bgprop:'target|by|timestamp|expiry|reason|localstatus',bglimit:'max'});globalMap=new Map((d.query?.globalblocks||[]).map(b=>[keyName(b.target),b]));}catch(e){globalErr=e.message}
+for(const name of batch){const u=localMap.get(keyName(name));const gb=globalMap.get(keyName(name));let local='Not blocked',localKind='clear',global='Not blocked',globalKind='clear',by='',expiry='',reason='';
+if(localErr){local='Check failed';localKind='error';reason='Local API: '+localErr}else if(!u||u.missing){local='User not found';localKind='unknown'}else if(Object.prototype.hasOwnProperty.call(u,'blockedby')){local='Blocked';localKind='blocked';by=u.blockedby||'';expiry=fmtExpiry(u.blockexpiry);reason=u.blockreason||''}
+if(globalErr){global='Unavailable';globalKind='error';reason+=(reason?' | ':'')+'Global API: '+globalErr}else if(gb){global=gb.localstatus==='disabled'?'Global block (disabled locally)':'Blocked';globalKind='blocked';by=by||gb.by||'';expiry=expiry||fmtExpiry(gb.expiry);reason+=(reason?' | ':'')+(gb.reason||'')}
+results.push({no:names.indexOf(name)+1,name,local,localKind,global,globalKind,by,expiry,reason})}
+done+=batch.length;$('bar').style.width=(done/names.length*100)+'%';$('message').textContent=`Checked ${done} of ${names.length} usernames…`;render()}
+results.sort((a,b)=>a.no-b.no);render();$('message').textContent=`Finished: ${names.length} usernames processed. Local status is checked on the selected wiki; global status is checked against Meta-Wiki's GlobalBlocking API.`;$('check').disabled=false}
+$('goTop').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));$('goBottom').addEventListener('click',()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:'smooth'}));
+$('check').addEventListener('click',check);$('filter').addEventListener('input',render);$('clear').addEventListener('click',()=>{results=[];$('resultsCard').hidden=true;$('message').textContent='Results cleared.';$('progress').style.display='none'});$('reset').addEventListener('click',()=>{$('users').value=supplied;$('message').textContent='Supplied username list restored.'});
+$('csv').addEventListener('click',()=>{const cols=['S.No.','Username','Local block','Global block','Blocked by','Block expiry','Reason'];const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';const lines=[cols,...results.map(r=>[r.no,r.name,r.local,r.global,r.by,r.expiry,r.reason])].map(row=>row.map(quote).join(','));const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='wiki-block-status.csv';a.click();URL.revokeObjectURL(a.href)});
+</script></body></html>
