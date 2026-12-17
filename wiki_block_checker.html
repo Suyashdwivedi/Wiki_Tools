@@ -45,17 +45,17 @@
 <div class="grid" style="grid-template-columns:1fr">
 <div class="field"><label for="users">Usernames (comma- or line-separated)</label><textarea id="users" spellcheck="false" placeholder="Example: User1, User2, User3&#10;Or enter one username per line:&#10;User1&#10;User2&#10;User3"></textarea><div class="hint">Enter usernames separated by commas or put each username on a new line. Duplicate usernames are removed automatically.</div></div>
 </div>
-<div class="hint" style="margin-top:10px">Sources checked automatically: Meta-Wiki local blocks, English Wikipedia local blocks, Meta-Wiki global blocks, and CentralAuth global account locks.</div>
+<div class="hint" style="margin-top:10px">Sources checked automatically: Meta-Wiki local blocks, English Wikipedia local blocks, Meta-Wiki global blocks, and CentralAuth global account existence / lock status / previous global rename history.</div>
 <div class="actions"><button id="check">Check block status</button><button class="secondary" id="clear">Clear results</button><button class="secondary" id="reset">Clear username field</button></div>
 <div class="progress" id="progress"><div id="bar"></div></div><div class="statusline" id="message" role="status">Ready. The checker queries the wiki directly; results depend on that wiki's API permissions and availability.</div>
 </section>
 <section class="card" id="resultsCard" hidden>
 <div class="tabletop"><div><strong>Results</strong><div class="hint" id="resultMeta"></div></div><div class="actions" style="margin:0"><input id="filter" type="search" placeholder="Filter usernames or status"><button class="secondary" id="csv">Export CSV</button></div></div>
 <div class="stats"><div class="stat"><b id="total">0</b><span>Total checked</span></div><div class="stat"><b id="metaCount">0</b><span>Meta-Wiki local blocks</span></div><div class="stat"><b id="enwikiCount">0</b><span>English Wikipedia local blocks</span></div><div class="stat"><b id="globalCount">0</b><span>Global blocks</span></div><div class="stat"><b id="lockCount">0</b><span>Global account locks</span></div><div class="stat"><b id="unknownCount">0</b><span>Unavailable / unknown</span></div></div>
-<div class="tablewrap"><table><thead><tr><th><button class="sort-btn" data-sort="no">S.No. <span></span></button></th><th><button class="sort-btn" data-sort="name">Username <span></span></button></th><th><button class="sort-btn" data-sort="metaLocal">Meta-Wiki local block <span></span></button></th><th><button class="sort-btn" data-sort="enwikiLocal">English Wikipedia local block <span></span></button></th><th><button class="sort-btn" data-sort="global">Global block <span></span></button></th><th><button class="sort-btn" data-sort="lock">CentralAuth lock <span></span></button></th><th><button class="sort-btn" data-sort="by">Blocked by <span></span></button></th><th><button class="sort-btn" data-sort="expiry">Block expiry <span></span></button></th><th><button class="sort-btn" data-sort="reason">Reason <span></span></button></th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th><button class="sort-btn" data-sort="no">S.No. <span></span></button></th><th><button class="sort-btn" data-sort="name">Username <span></span></button></th><th><button class="sort-btn" data-sort="metaLocal">Meta-Wiki local block <span></span></button></th><th><button class="sort-btn" data-sort="enwikiLocal">English Wikipedia local block <span></span></button></th><th><button class="sort-btn" data-sort="global">Global block <span></span></button></th><th><button class="sort-btn" data-sort="lock">CentralAuth lock <span></span></button></th><th><button class="sort-btn" data-sort="rename">Previous rename <span></span></button></th><th><button class="sort-btn" data-sort="by">Blocked by <span></span></button></th><th><button class="sort-btn" data-sort="expiry">Block expiry <span></span></button></th><th><button class="sort-btn" data-sort="reason">Reason <span></span></button></th></tr></thead><tbody id="rows"></tbody></table></div>
 </section>
 <footer class="foot" id="pageBottom">
-<p>Meta-Wiki local blocks and English Wikipedia local blocks are checked independently. Wikimedia global blocks are checked through Meta-Wiki GlobalBlocking. Global account locks are checked separately through CentralAuth. A global lock is not the same as a global block. “Not blocked” means the relevant API returned no active block; “Unavailable” means that API request failed. This page runs in your browser and sends the usernames to the two Wikimedia APIs.</p>
+<p>Meta-Wiki local blocks and English Wikipedia local blocks are checked independently. Wikimedia global blocks are checked through Meta-Wiki GlobalBlocking. Global account existence, lock status, and previous global rename history are checked separately through CentralAuth. “No global account” means CentralAuth returned no global account for that username; “Not locked” is shown only when a global account exists and is not locked. A global lock is not the same as a global block. “No global account” means CentralAuth did not find a unified global account; it does not mean the user is unlocked. “Not blocked” means the relevant API returned no active block; “Unavailable” means that API request failed. This page runs in your browser and sends the usernames to the two Wikimedia APIs.</p>
 <p>Created by <a href="https://meta.wikimedia.org/wiki/User:Suyash.dwivedi" target="_blank" rel="noopener">Suyash Dwivedi</a> | Project: <a href="https://meta.wikimedia.org/wiki/Wikis_Lazy_Coders" target="_blank" rel="noopener">Wiki's Lazy Coders</a><br>Updated on: <strong>18 December 2026</strong></p>
 </footer>
 </main>
@@ -66,7 +66,7 @@
 <script>
 const $=id=>document.getElementById(id);
 let results=[],sortState={key:'no',dir:1};
-const SETTINGS_KEY='lazyCodersWikiBlockCheckerSettingsV5';
+const SETTINGS_KEY='lazyCodersWikiBlockCheckerSettingsV6';
 function loadSettings(){
   try{const x=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}');
     if(typeof x.users==='string')$('users').value=x.users;
@@ -98,9 +98,9 @@ function centralAuthUrl(name){return 'https://meta.wikimedia.org/wiki/Special:Ce
 function sortValue(r,k){return k==='no'?r.no:String(r[k]??'').toLocaleLowerCase()}
 function render(){
   const q=$('filter').value.trim().toLowerCase();
-  const shown=results.filter(r=>[r.name,r.metaLocal,r.enwikiLocal,r.global,r.lock,r.by,r.expiry,r.reason].join(' ').toLowerCase().includes(q));
+  const shown=results.filter(r=>[r.name,r.metaLocal,r.enwikiLocal,r.global,r.lock,r.rename,r.renameDetail,r.by,r.expiry,r.reason].join(' ').toLowerCase().includes(q));
   shown.sort((a,b)=>{const x=sortValue(a,sortState.key),y=sortValue(b,sortState.key);const cmp=typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),undefined,{numeric:true,sensitivity:'base'});return cmp*sortState.dir});
-  $('rows').innerHTML=shown.map(r=>`<tr><td>${r.no}</td><td><a class="username-link" href="${esc(centralAuthUrl(r.name))}" target="_blank" rel="noopener noreferrer" title="Open ${esc(r.name)} in CentralAuth (new tab)">${esc(r.name)}</a></td><td><span class="pill ${r.metaLocalKind}">${esc(r.metaLocal)}</span></td><td><span class="pill ${r.enwikiLocalKind}">${esc(r.enwikiLocal)}</span></td><td><span class="pill ${r.globalKind}">${esc(r.global)}</span></td><td><span class="pill ${r.lockKind}">${esc(r.lock)}</span></td><td>${esc(r.by||'—')}</td><td>${esc(r.expiry||'—')}</td><td>${esc(r.reason||'—')}</td></tr>`).join('');
+  $('rows').innerHTML=shown.map(r=>`<tr><td>${r.no}</td><td><a class="username-link" href="${esc(centralAuthUrl(r.name))}" target="_blank" rel="noopener noreferrer" title="Open ${esc(r.name)} in CentralAuth (new tab)">${esc(r.name)}</a></td><td><span class="pill ${r.metaLocalKind}">${esc(r.metaLocal)}</span></td><td><span class="pill ${r.enwikiLocalKind}">${esc(r.enwikiLocal)}</span></td><td><span class="pill ${r.globalKind}">${esc(r.global)}</span></td><td><span class="pill ${r.lockKind}">${esc(r.lock)}</span></td><td title="${esc(r.renameDetail||'')}">${esc(r.rename||'—')}</td><td>${esc(r.by||'—')}</td><td>${esc(r.expiry||'—')}</td><td>${esc(r.reason||'—')}</td></tr>`).join('');
   $('resultMeta').textContent=`Showing ${shown.length} of ${results.length} usernames`;
   $('total').textContent=results.length;$('metaCount').textContent=results.filter(x=>x.metaLocalKind==='blocked').length;
   $('enwikiCount').textContent=results.filter(x=>x.enwikiLocalKind==='blocked').length;
@@ -116,6 +116,16 @@ async function apiGet(endpoint,params){
   if(!response.ok)throw new Error(`HTTP ${response.status}`);
   const data=await response.json();if(data.error)throw new Error(data.error.info||data.error.code||'API error');return data;
 }
+// Run independent API lookups in parallel without flooding Wikimedia APIs.
+async function mapLimit(items, limit, worker){
+  const output=new Array(items.length);let next=0;
+  const runners=Array.from({length:Math.min(limit,items.length)},async()=>{
+    while(true){const i=next++;if(i>=items.length)return;
+      try{output[i]=await worker(items[i],i);}catch(e){output[i]={__error:e};}
+    }
+  });
+  await Promise.all(runners);return output;
+}
 async function check(){
   const names=parseUsers();if(!names.length){$('message').textContent='Enter usernames in the box first.';return}
   saveSettings();$('check').disabled=true;$('progress').style.display='block';$('bar').style.width='0%';
@@ -127,47 +137,92 @@ async function check(){
     const batchSize=50;let done=0,anyErrors=false;
     for(let i=0;i<names.length;i+=batchSize){
       const batch=names.slice(i,i+batchSize);
-      const metaLocalMap=new Map(),enwikiLocalMap=new Map(),globalMap=new Map(),lockMap=new Map();
-      let metaLocalErr='',enwikiLocalErr='',globalErr='',lockErr='';
-      // Meta-Wiki local block list.
-      try{
-        const d=await apiGet(meta,{action:'query',list:'blocks',bkusers:batch.join('|'),bkprop:'id|user|by|timestamp|expiry|reason',bklimit:'max'});
-        for(const b of d.query?.blocks||[])metaLocalMap.set(keyName(b.user),b);
-      }catch(e){metaLocalErr=e.message;anyErrors=true}
-      // English Wikipedia local block list.
-      try{
-        const d=await apiGet(enwiki,{action:'query',list:'blocks',bkusers:batch.join('|'),bkprop:'id|user|by|timestamp|expiry|reason',bklimit:'max'});
-        for(const b of d.query?.blocks||[])enwikiLocalMap.set(keyName(b.user),b);
-      }catch(e){enwikiLocalErr=e.message;anyErrors=true}
-      // Wikimedia global blocks, queried on Meta-Wiki.
-      try{
-        const d=await apiGet(meta,{action:'query',list:'globalblocks',bgtargets:batch.join('|'),bgprop:'id|target|by|timestamp|expiry|reason',bglimit:'max'});
-        for(const b of d.query?.globalblocks||[])globalMap.set(keyName(b.target),b);
-      }catch(e){globalErr=e.message;anyErrors=true}
-      // CentralAuth account lock status, separate from all block lists.
-      try{
-        const d=await apiGet(meta,{action:'query',list:'globalusers',gususers:batch.join('|'),gusprop:'locked'});
-        for(const u of d.query?.globalusers||[])lockMap.set(keyName(u.name),u);
-      }catch(e){lockErr=e.message;anyErrors=true}
+      const metaLocalMap=new Map(),enwikiLocalMap=new Map(),globalMap=new Map(),lockMap=new Map(),renameMap=new Map();
+      let metaLocalErr='',enwikiLocalErr='',globalErr='',lockErr='',renameErr='';
+      // Run the four batch-level API requests concurrently.
+      const baseRequests = await Promise.all([
+        apiGet(meta,{action:'query',list:'blocks',bkusers:batch.join('|'),bkprop:'id|user|by|timestamp|expiry|reason',bklimit:'max'}),
+        apiGet(enwiki,{action:'query',list:'blocks',bkusers:batch.join('|'),bkprop:'id|user|by|timestamp|expiry|reason',bklimit:'max'}),
+        apiGet(meta,{action:'query',list:'globalblocks',bgtargets:batch.join('|'),bgprop:'id|target|by|timestamp|expiry|reason',bglimit:'max'}),
+        apiGet(meta,{action:'query',list:'globalusers',gususers:batch.join('|'),gusprop:'locked'})
+      ].map(p=>p.then(data=>({data})).catch(error=>({error}))));
+      const [metaRes,enwikiRes,globalRes,usersRes]=baseRequests;
+      if(metaRes.error){metaLocalErr=metaRes.error.message;anyErrors=true;}
+      else for(const b of metaRes.data.query?.blocks||[])metaLocalMap.set(keyName(b.user),b);
+      if(enwikiRes.error){enwikiLocalErr=enwikiRes.error.message;anyErrors=true;}
+      else for(const b of enwikiRes.data.query?.blocks||[])enwikiLocalMap.set(keyName(b.user),b);
+      if(globalRes.error){globalErr=globalRes.error.message;anyErrors=true;}
+      else for(const b of globalRes.data.query?.globalblocks||[])globalMap.set(keyName(b.target),b);
+
+      // CentralAuth account existence/lock verification: only candidate global
+      // accounts need the additional lookup. Verify candidates concurrently.
+      const centralStatus=new Map();
+      if(usersRes.error){lockErr=usersRes.error.message;anyErrors=true;}
+      else {
+        for(const u of usersRes.data.query?.globalusers||[])lockMap.set(keyName(u.name),u);
+        const candidates=batch.filter(name=>lockMap.has(keyName(name)));
+        for(const name of batch){
+          if(!lockMap.has(keyName(name)))centralStatus.set(keyName(name),{status:'No global account',kind:'unknown'});
+        }
+        const verified=await mapLimit(candidates,6,async name=>{
+          const candidate=lockMap.get(keyName(name));
+          const verify=await apiGet(meta,{action:'query',meta:'globaluserinfo',guiuser:name});
+          const info=verify.query?.globaluserinfo;
+          if(!info)return {name,status:'Unavailable',kind:'error'};
+          const returnedName=String(info.name||'');
+          const hasGlobalId=Number.isFinite(Number(info.id))&&Number(info.id)>0;
+          const sameAccount=returnedName&&keyName(returnedName)===keyName(name);
+          if(Object.prototype.hasOwnProperty.call(info,'missing')||!hasGlobalId||!sameAccount)
+            return {name,status:'No global account',kind:'unknown'};
+          const lockedValue=candidate.locked;
+          const isLocked=lockedValue===true||lockedValue===1||lockedValue==='1';
+          return {name,status:isLocked?'Locked':'Not locked',kind:isLocked?'blocked':'clear'};
+        });
+        verified.forEach((r,i)=>{
+          const name=candidates[i],k=keyName(name);
+          if(r?.__error){centralStatus.set(k,{status:'Unavailable',kind:'error',error:r.__error.message});anyErrors=true;}
+          else {centralStatus.set(k,{status:r.status,kind:r.kind});if(r.kind==='error')anyErrors=true;}
+        });
+      }
+
+      // Rename history is checked concurrently (six requests at a time).
+      const renameResults=await mapLimit(batch,6,async name=>{
+        const title='Special:CentralAuth/'+name.replace(/ /g,'_');
+        const logData=await apiGet(meta,{action:'query',list:'logevents',letype:'gblrename',letitle:title,leprop:'title|type|user|timestamp|comment|details',lelimit:'max'});
+        const events=logData.query?.logevents||[];
+        if(!events.length)return {name,status:'No',detail:'',kind:'clear'};
+        const summaries=events.map(ev=>{
+          const when=ev.timestamp?new Date(ev.timestamp).toLocaleDateString():'';
+          const detail=ev.comment||ev.action||'Global rename log entry';
+          return [detail,when].filter(Boolean).join(' — ');
+        });
+        return {name,status:'Yes ('+events.length+')',detail:summaries.join('; '),kind:'blocked'};
+      });
+      renameResults.forEach((r,i)=>{
+        const k=keyName(batch[i]);
+        if(r?.__error){renameMap.set(k,{status:'Unavailable',detail:r.__error.message,kind:'error'});renameErr=r.__error.message;anyErrors=true;}
+        else renameMap.set(k,r);
+      });
       batch.forEach(name=>{
-        const k=keyName(name),mb=metaLocalMap.get(k),eb=enwikiLocalMap.get(k),gb=globalMap.get(k),gu=lockMap.get(k);
+        const k=keyName(name),mb=metaLocalMap.get(k),eb=enwikiLocalMap.get(k),gb=globalMap.get(k),cs=centralStatus.get(k);
         const metaLocal=metaLocalErr?'Unavailable':mb?'Blocked':'Not blocked';
         const enwikiLocal=enwikiLocalErr?'Unavailable':eb?'Blocked':'Not blocked';
         const global=globalErr?'Unavailable':gb?'Blocked':'Not blocked';
-        const isLocked=!!gu&&(gu.locked===true||gu.locked===1||gu.locked==='1');
-        const lock=lockErr?'Unavailable':!gu?'No CentralAuth record returned':isLocked?'Locked':'Not locked';
+        const lock=lockErr?'Unavailable':(cs?.status||'Unavailable');
+        const lockKind=lockErr?'error':(cs?.kind||'error');
         const chosen=mb||eb||gb;
         results.push({no:names.indexOf(name)+1,name,metaLocal,metaLocalKind:metaLocalErr?'error':mb?'blocked':'clear',
           enwikiLocal,enwikiLocalKind:enwikiLocalErr?'error':eb?'blocked':'clear',
           global,globalKind:globalErr?'error':gb?'blocked':'clear',
-          lock,lockKind:lockErr?'error':!gu?'unknown':isLocked?'blocked':'clear',
+          lock,lockKind,
+          rename:renameMap.get(k)?.status||'Unavailable',renameDetail:renameMap.get(k)?.detail||'',renameKind:renameMap.get(k)?.kind||'error',
           by:chosen?.by||'',expiry:fmtExpiry(chosen?.expiry),reason:[mb?.reason,eb?.reason,gb?.reason].filter(Boolean).join(' | ')});
       });
       done+=batch.length;$('bar').style.width=(done/names.length*100)+'%';
       $('message').textContent=`Checked ${done} of ${names.length} usernames across all four checks…`;render();
     }
     results.sort((a,b)=>a.no-b.no);render();
-    $('message').textContent=`Finished: ${names.length} usernames. Sources: Meta-Wiki local blocks; English Wikipedia local blocks; Meta-Wiki global blocks; CentralAuth global account locks. ${anyErrors?'One or more API requests failed; affected columns are marked Unavailable.':'All four checks completed successfully.'}`;
+    $('message').textContent=`Finished: ${names.length} usernames. Sources: Meta-Wiki local blocks; English Wikipedia local blocks; Meta-Wiki global blocks; CentralAuth global account existence and lock status. ${anyErrors?'One or more API requests failed; affected columns are marked Unavailable.':'All four checks completed successfully.'}`;
   } catch(e) {
     $('message').textContent='The check could not complete: '+(e?.message||String(e));
   } finally {$('check').disabled=false;}
@@ -181,9 +236,9 @@ $('check').addEventListener('click',check);$('filter').addEventListener('input',
 $('clear').addEventListener('click',()=>{results=[];$('resultsCard').hidden=true;$('message').textContent='Results cleared.';$('progress').style.display='none'});
 $('reset').addEventListener('click',()=>{$('users').value='';saveSettings();$('message').textContent='Username field cleared.'});
 $('csv').addEventListener('click',()=>{
-  const cols=['S.No.','Username','Meta-Wiki local block','English Wikipedia local block','Global block','CentralAuth account lock','Blocked by','Block expiry','Reason'];
+  const cols=['S.No.','Username','Meta-Wiki local block','English Wikipedia local block','Global block','CentralAuth account status','Previous rename','Rename details','Blocked by','Block expiry','Reason'];
   const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const lines=[cols,...results.map(r=>[r.no,r.name,r.metaLocal,r.enwikiLocal,r.global,r.lock,r.by,r.expiry,r.reason])].map(row=>row.map(quote).join(','));
+  const lines=[cols,...results.map(r=>[r.no,r.name,r.metaLocal,r.enwikiLocal,r.global,r.lock,r.rename,r.renameDetail,r.by,r.expiry,r.reason])].map(row=>row.map(quote).join(','));
   const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'}),a=document.createElement('a');
   a.href=URL.createObjectURL(blob);a.download='wiki-block-status.csv';a.click();URL.revokeObjectURL(a.href);
 });
