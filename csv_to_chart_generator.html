@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CSV to Chart Generator | LazyCoders</title>
+<link rel="icon" type="image/png" href="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/250px-Wiki_s_Lazy_Coders_logo_small_transparent.png?utm_source=meta.wikimedia.org&amp;utm_campaign=index&amp;utm_content=thumbnail">
+<link rel="apple-touch-icon" href="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/250px-Wiki_s_Lazy_Coders_logo_small_transparent.png?utm_source=meta.wikimedia.org&amp;utm_campaign=index&amp;utm_content=thumbnail">
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8"></script>
+<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.2.0"></script>
+<script>if (window.Chart && window.ChartZoom) { Chart.register(ChartZoom); }</script>
+<!-- Google Analytics 4 -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-GC8PGC89NB"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-GC8PGC89NB');
+</script>
+<!-- counter.dev analytics -->
+<script src="https://cdn.counter.dev/script.js" data-id="cc7a036d-a904-4d76-bcac-37ea4196c014" data-utcoffset="6"></script>
+<style>
+:root{color-scheme:dark;--bg:#0b1220;--panel:#121d30;--panel2:#18263d;--text:#e8eef8;--muted:#9aabc3;--accent:#62a8ff;--border:#293a55}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Arial,sans-serif}
+header{padding:22px clamp(16px,4vw,48px);background:linear-gradient(120deg,#132b4c,#101a2c);border-bottom:1px solid var(--border)}
+.brand{display:flex;align-items:center;gap:16px;max-width:1400px;margin:auto}.brand img{width:76px;height:76px;object-fit:contain;background:#fff;border-radius:12px;padding:5px}.brand-copy{min-width:0}.brand h1{margin:0 0 5px;font-size:clamp(24px,4vw,34px)}
+h1{margin:0 0 5px;font-size:clamp(24px,4vw,34px)}header p{margin:0;color:var(--muted)}
+main{max-width:1400px;margin:auto;padding:22px clamp(12px,3vw,32px) 50px}
+.panel{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:18px}
+h2{font-size:18px;margin:0 0 14px}.row{display:flex;flex-wrap:wrap;gap:12px;align-items:end}
+.field{display:flex;flex-direction:column;gap:5px;min-width:150px;flex:1}
+label{font-size:13px;color:var(--muted)}
+input,select,button{font:inherit;border-radius:8px;border:1px solid var(--border);padding:10px 11px;background:var(--panel2);color:var(--text);min-height:42px}
+input[type=file]{max-width:100%}button{cursor:pointer;background:#1c3e68;border-color:#315c8d;font-weight:600}
+button:hover{filter:brightness(1.15)}button.secondary{background:var(--panel2);border-color:var(--border)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}
+.status{color:var(--muted);font-size:13px;margin-top:9px}
+.stats{display:flex;flex-wrap:wrap;gap:10px;margin-top:14px}.stat{background:var(--panel2);padding:10px 13px;border-radius:9px;min-width:130px}
+.stat b{display:block;font-size:20px}.stat span{color:var(--muted);font-size:12px}
+.chart-wrap{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:16px;margin-bottom:18px;min-height:360px}
+.chart-head{display:flex;justify-content:space-between;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:12px}
+.chart-head h2{margin:0}.canvas-box{position:relative;height:330px;touch-action:pan-y}.zoom-actions{display:flex;gap:7px;flex-wrap:wrap}.zoom-actions button{min-height:34px;padding:6px 10px;font-size:12px}
+.table-wrap{overflow:auto;max-height:350px;border:1px solid var(--border);border-radius:9px}
+table{border-collapse:collapse;width:100%;font-size:13px}th,td{padding:8px 10px;border-bottom:1px solid var(--border);text-align:left;white-space:nowrap}th{position:sticky;top:0;background:#1b2a42}
+.hidden{display:none!important}.hint{font-size:13px;color:var(--muted)}
+footer{text-align:center;color:var(--muted);padding:22px;border-top:1px solid var(--border);font-size:12px}
+@media(max-width:650px){.panel{padding:14px}.canvas-box{height:280px}.field{min-width:130px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand">
+  <a href="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/250px-Wiki_s_Lazy_Coders_logo_small_transparent.png?utm_source=meta.wikimedia.org&amp;utm_campaign=index&amp;utm_content=thumbnail" target="_blank" rel="noopener" aria-label="LazyCoders logo">
+   <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/250px-Wiki_s_Lazy_Coders_logo_small_transparent.png?utm_source=meta.wikimedia.org&amp;utm_campaign=index&amp;utm_content=thumbnail" alt="LazyCoders logo">
+  </a>
+  <div class="brand-copy"><h1>CSV to Chart Generator</h1><p>Upload CSV data, explore your numbers, and create interactive charts and visual reports.</p></div>
+ </div>
+</header>
+<main>
+<section class="panel">
+<h2>1. Load CSV data</h2>
+<div class="row">
+ <div class="field"><label for="file">Choose CSV file</label><input id="file" type="file" accept=".csv,text/csv"></div>
+ <div class="field"><label for="delimiter">Delimiter</label><select id="delimiter"><option value="auto">Auto detect</option><option value=",">Comma (,)</option><option value=";">Semicolon (;)</option><option value="&#9;">Tab</option></select></div>
+ <div class="field"><label for="header">First row contains headers</label><select id="header"><option value="yes">Yes</option><option value="no">No</option></select></div>
+ <button id="loadSample" class="secondary" type="button">Load sample data</button>
+</div>
+<div id="status" class="status">Select a CSV file to begin. Your file is processed locally in this browser.</div>
+<div id="stats" class="stats hidden"></div>
+</section>
+
+<section class="panel">
+<h2>2. Configure chart</h2>
+<div class="row">
+ <div class="field"><label for="chartType">Chart type</label><select id="chartType"><option value="line">Line</option><option value="bar">Bar</option><option value="pie">Pie</option><option value="doughnut">Doughnut</option><option value="scatter">Scatter</option><option value="radar">Radar</option></select></div>
+ <div class="field"><label for="xColumn">X-axis / labels</label><select id="xColumn" disabled></select></div>
+ <div class="field"><label for="yColumns">Y-axis / data columns (Ctrl-click for multiple)</label><select id="yColumns" multiple size="3" disabled></select></div>
+ <div class="field"><label for="chartTitle">Chart title</label><input id="chartTitle" value="CSV Data Chart"></div>
+</div>
+<div class="row" id="circularOptions" style="margin-top:12px;display:none">
+ <div class="field"><label for="pieAggregation">Pie / Doughnut calculation</label><select id="pieAggregation"><option value="count">Count rows in each category</option><option value="sum">Sum numeric values by category</option><option value="average">Average numeric value by category</option></select></div>
+ <div class="field"><label for="pieLimit">Maximum slices (remaining grouped as Other)</label><select id="pieLimit"><option value="6">6</option><option value="10" selected>10</option><option value="15">15</option><option value="20">20</option><option value="all">All categories</option></select></div>
+ <p class="hint" style="flex-basis:100%;margin:0">For Pie/Doughnut, X-axis selects the category column (e.g. GPS/PHONE). Choose Count for category frequency, or Sum/Average for the selected numeric Y column. High-cardinality columns such as timestamps are automatically grouped into the top categories plus Other.</p>
+</div>
+<div class="row" style="margin-top:12px">
+ <div class="field"><label for="xLabel">X-axis title</label><input id="xLabel" placeholder="X-axis"></div>
+ <div class="field"><label for="yLabel">Y-axis title</label><input id="yLabel" placeholder="Y-axis"></div>
+ <div class="field"><label for="smooth">Line smoothing</label><select id="smooth"><option value="0">Straight</option><option value="0.25">Slight</option><option value="0.4" selected>Curved</option></select></div>
+</div>
+<div class="actions">
+ <button id="generate" disabled type="button">Generate chart</button>
+ <button id="downloadPng" class="secondary" disabled type="button">Download PNG</button>
+ <button id="downloadData" class="secondary" disabled type="button">Export selected data as CSV</button>
+</div>
+<p class="hint">For pie and doughnut charts, select one numeric data column. For line, bar and radar charts, you can select multiple numeric columns.</p>
+</section>
+
+<section class="chart-wrap">
+<div class="chart-head"><h2>3. Chart preview</h2><span class="hint" id="chartInfo">No chart generated yet</span>
+ <div class="zoom-actions"><button class="secondary" id="zoomIn" type="button" disabled>Zoom in</button><button class="secondary" id="zoomOut" type="button" disabled>Zoom out</button><button class="secondary" id="resetZoom" type="button" disabled>Reset zoom</button></div>
+</div>
+<p class="hint">Tip: Use your mouse wheel over the chart to zoom. Hover over a line, bar, or pie/doughnut segment to inspect its readings. Drag to pan when zoomed in.</p>
+<div class="canvas-box"><canvas id="chart"></canvas></div>
+</section>
+
+<section class="panel">
+<h2>4. Data preview</h2>
+<div class="table-wrap"><table id="preview"><tbody><tr><td class="hint">CSV data will appear here.</td></tr></tbody></table></div>
+</section>
+</main>
+<footer>Created by <a href="https://meta.wikimedia.org/wiki/User:Suyash.dwivedi" target="_blank" rel="noopener">Suyash Dwivedi</a> | Updated on: 18 December 2026<br>CSV to Chart Generator · LazyCoders · Your CSV data is processed locally in your browser.</footer>
+<script>
+(() => {
+"use strict";
+const $ = id => document.getElementById(id);
+let headers=[], rows=[], chart=null;
+const palette=['#60a5fa','#34d399','#fbbf24','#f472b6','#a78bfa','#fb923c','#22d3ee','#f87171','#a3e635','#c084fc'];
+
+function parseCSV(text, delimiter, hasHeader){
+  text=text.replace(/^\uFEFF/,'');
+  if(delimiter==='auto'){
+    const first=(text.split(/\r?\n/).find(x=>x.trim())||'');
+    const candidates=[',',';','\t'];
+    delimiter=candidates.sort((a,b)=>countOutsideQuotes(first,b)-countOutsideQuotes(first,a))[0];
+  }
+  const matrix=[]; let row=[], cell='', quoted=false;
+  for(let i=0;i<text.length;i++){
+    const c=text[i], next=text[i+1];
+    if(c==='"' && quoted && next==='"'){cell+='"';i++;}
+    else if(c==='"'){quoted=!quoted;}
+    else if(c===delimiter && !quoted){row.push(cell);cell='';}
+    else if((c==='\n'||c==='\r')&&!quoted){
+      if(c==='\r'&&next==='\n')i++;
+      row.push(cell); if(row.some(v=>v.trim()!==''))matrix.push(row);
+      row=[];cell='';
+    }else cell+=c;
+  }
+  row.push(cell);if(row.some(v=>v.trim()!==''))matrix.push(row);
+  if(!matrix.length)throw new Error('The CSV file is empty.');
+  const width=Math.max(...matrix.map(r=>r.length));
+  const data=matrix.map(r=>Array.from({length:width},(_,i)=>(r[i]??'').trim()));
+  let cols;
+  if(hasHeader){cols=data.shift();cols=cols.map((v,i)=>v||`Column ${i+1}`);}
+  else cols=Array.from({length:width},(_,i)=>`Column ${i+1}`);
+  return {headers:cols,rows:data};
+}
+function countOutsideQuotes(s, delimiter){
+  let q=false,n=0;for(let i=0;i<s.length;i++){if(s[i]==='"')q=!q;else if(s[i]===delimiter&&!q)n++;}return n;
+}
+function numeric(v){if(v===null||v===undefined||String(v).trim()==='')return null;const n=Number(String(v).replace(/,/g,''));return Number.isFinite(n)?n:null;}
+function setStatus(msg){$('status').textContent=msg;}
+function loadData(parsed, name){
+  headers=parsed.headers;rows=parsed.rows;
+  if(!rows.length)throw new Error('No data rows found.');
+  populateSelectors();renderPreview();renderStats();updateChartControls();
+  $('generate').disabled=false;$('downloadData').disabled=false;
+  setStatus(`${name}: loaded ${rows.length.toLocaleString()} rows and ${headers.length} columns.`);
+  generateChart();
+}
+function populateSelectors(){
+  const x=$('xColumn'),y=$('yColumns');x.innerHTML='';y.innerHTML='';
+  headers.forEach((h,i)=>{
+    const a=new Option(h,String(i));x.add(a);
+    const b=new Option(h,String(i));y.add(b);
+  });
+  x.disabled=false;y.disabled=false;
+  x.value='0';
+  const numericCols=headers.map((_,i)=>i).filter(i=>rows.some(r=>numeric(r[i])!==null));
+  [...y.options].forEach(o=>o.selected=numericCols.includes(Number(o.value)));
+  if(!numericCols.length && y.options.length)y.options[0].selected=true;
+}
+function renderStats(){
+  const box=$('stats');box.classList.remove('hidden');
+  const numericCount=headers.filter((_,i)=>rows.some(r=>numeric(r[i])!==null)).length;
+  box.innerHTML=`<div class="stat"><b>${rows.length.toLocaleString()}</b><span>Data rows</span></div><div class="stat"><b>${headers.length}</b><span>Columns</span></div><div class="stat"><b>${numericCount}</b><span>Numeric columns</span></div>`;
+}
+function renderPreview(){
+  const table=$('preview');const sample=rows.slice(0,20);
+  table.innerHTML='<thead><tr>'+headers.map(h=>`<th>${escapeHTML(h)}</th>`).join('')+'</tr></thead><tbody>'+
+    sample.map(r=>'<tr>'+headers.map((_,i)=>`<td>${escapeHTML(r[i]??'')}</td>`).join('')+'</tr>').join('')+'</tbody>';
+}
+function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
+function chosenY(){return [...$('yColumns').selectedOptions].map(o=>Number(o.value));}
+function generateChart(){
+  if(!rows.length)return;
+  const type=$('chartType').value,xIndex=Number($('xColumn').value),ys=chosenY();
+  if(!ys.length){setStatus('Select at least one data column for the chart.');return;}
+  const labels=rows.map((r,i)=>r[xIndex]||String(i+1));
+  let datasets, chartData, options;
+  const isCircular=type==='pie'||type==='doughnut';
+  if(isCircular){
+    const yi=ys[0], aggregation=$('pieAggregation').value;
+    const groups=new Map();
+    rows.forEach((r,i)=>{
+      const rawCategory=(r[xIndex]??'').trim();
+      const category=rawCategory||'(blank)';
+      if(!groups.has(category))groups.set(category,{sum:0,count:0});
+      const g=groups.get(category);
+      const value=numeric(r[yi]);
+      if(value!==null && value>=0){g.sum+=value;g.count++;}
+      g.countRows=(g.countRows||0)+1;
+    });
+    let entries=[...groups.entries()].map(([label,g])=>({
+      label,value:aggregation==='count'?g.countRows:aggregation==='sum'?g.sum:(g.count?g.sum/g.count:0),
+      rawCount:g.countRows
+    })).filter(item=>Number.isFinite(item.value)&&item.value>=0);
+    entries.sort((a,b)=>b.value-a.value);
+    if(!entries.length || entries.every(item=>item.value===0)){
+      setStatus('No usable values found for this Pie/Doughnut calculation. Try Count or choose another numeric column.');return;
+    }
+    const limit=$('pieLimit').value==='all'?entries.length:Number($('pieLimit').value);
+    if(entries.length>limit){
+      const shown=entries.slice(0,limit);
+      const rest=entries.slice(limit);
+      const otherValue=rest.reduce((sum,item)=>sum+item.value,0);
+      if(otherValue>0)shown.push({label:'Other',value:otherValue,rawCount:rest.reduce((sum,item)=>sum+item.rawCount,0)});
+      entries=shown;
+    }
+    chartData={labels:entries.map(item=>item.label),datasets:[{
+      label:aggregation==='count'?'Reading count':headers[yi],
+      data:entries.map(item=>item.value),
+      backgroundColor:entries.map((_,i)=>palette[i%palette.length]),
+      borderColor:'#121d30',borderWidth:2,hoverOffset:12
+    }]};
+    options={responsive:true,maintainAspectRatio:false,animation:{duration:350},
+      interaction:{mode:'nearest',intersect:true},
+      plugins:{legend:{display:true,position:'bottom',labels:{color:'#dce7f7',padding:14}},
+        title:{display:true,text:$('chartTitle').value,color:'#e8eef8',font:{size:17}},
+        tooltip:{enabled:true,mode:'nearest',intersect:true,callbacks:{
+          label:ctx=>{
+            const value=Number(ctx.raw);
+            const total=ctx.dataset.data.reduce((a,b)=>a+Number(b||0),0);
+            const pct=total?((value/total)*100).toFixed(1):'0.0';
+            const suffix=aggregation==='count'?' readings':aggregation==='average'?' average':'';
+            return `${ctx.label}: ${value.toLocaleString(undefined,{maximumFractionDigits:3})}${suffix} (${pct}%)`;
+          }
+        }}
+      }
+    };
+  }else if(type==='scatter'){
+    datasets=ys.map((yi,j)=>({label:headers[yi],data:rows.map((r,i)=>({x:numeric(r[xIndex]),y:numeric(r[yi]),rowLabel:labels[i]})).filter(p=>p.x!==null&&p.y!==null),backgroundColor:palette[j%palette.length],borderColor:palette[j%palette.length],pointRadius:4,pointHoverRadius:8,pointHitRadius:12}));
+    chartData={datasets};
+    options={responsive:true,maintainAspectRatio:false,animation:{duration:250},interaction:{mode:'nearest',intersect:false},
+      plugins:{legend:{labels:{color:'#dce7f7'}},title:{display:true,text:$('chartTitle').value,color:'#e8eef8',font:{size:17}},tooltip:{enabled:true,mode:'nearest',intersect:false,callbacks:{title:items=>items[0]?.raw?.rowLabel||'',label:ctx=>`${ctx.dataset.label}: ${ctx.parsed.y}`}},zoom:{zoom:{wheel:{enabled:true},pinch:{enabled:true},mode:'xy'},pan:{enabled:true,mode:'xy'}}},
+      scales:{x:{type:'linear',title:{display:true,text:$('xLabel').value||headers[xIndex],color:'#aebed3'},ticks:{color:'#aebed3'},grid:{color:'#293a55'}},y:{title:{display:!!$('yLabel').value,text:$('yLabel').value,color:'#aebed3'},ticks:{color:'#aebed3'},grid:{color:'#293a55'}}}};
+  }else{
+    datasets=ys.map((yi,j)=>({label:headers[yi],data:rows.map(r=>numeric(r[yi])),borderColor:palette[j%palette.length],backgroundColor:type==='bar'?palette[j%palette.length]+'bb':'transparent',borderWidth:2,pointRadius:type==='line'?3:3,pointHoverRadius:8,pointHitRadius:12,tension:type==='line'?Number($('smooth').value):0,fill:false,spanGaps:false}));
+    chartData={labels,datasets};
+    options={responsive:true,maintainAspectRatio:false,animation:{duration:250},interaction:{mode:'nearest',axis:'x',intersect:false},
+      plugins:{legend:{labels:{color:'#dce7f7'}},title:{display:true,text:$('chartTitle').value,color:'#e8eef8',font:{size:17}},tooltip:{enabled:true,mode:'nearest',axis:'x',intersect:false},zoom:{zoom:{wheel:{enabled:true},pinch:{enabled:true},mode:'xy'},pan:{enabled:true,mode:'xy'}}},
+      scales:{x:{title:{display:true,text:$('xLabel').value||headers[xIndex],color:'#aebed3'},ticks:{color:'#aebed3',maxRotation:45},grid:{color:'#293a55'}},y:{title:{display:!!$('yLabel').value,text:$('yLabel').value,color:'#aebed3'},ticks:{color:'#aebed3'},grid:{color:'#293a55'}}}};
+  }
+  if(chart)chart.destroy();
+  chart=new Chart($('chart'),{type,data:chartData,options});
+  $('downloadPng').disabled=false;
+  ['zoomIn','zoomOut','resetZoom'].forEach(id=>$(id).disabled=false);
+  $('chartInfo').textContent=isCircular
+    ? `${type.toUpperCase()} · ${chartData.labels.length} categories from ${rows.length} rows`
+    : `${type.toUpperCase()} · ${rows.length} rows`;
+  setStatus(isCircular
+    ? `Chart generated using ${$('pieAggregation').selectedOptions[0].text.toLowerCase()} grouped by ${headers[xIndex]}.`
+    : 'Chart generated successfully.');
+}
+$('file').addEventListener('change',async e=>{
+  const file=e.target.files[0];if(!file)return;
+  try{const text=await file.text();const p=parseCSV(text,$('delimiter').value,$('header').value==='yes');loadData(p,file.name);}
+  catch(err){setStatus('Error: '+err.message);}
+});
+$('loadSample').addEventListener('click',()=>{
+  const sample='Date,Temperature,Humidity,Pressure\n2026-12-01,24.5,42,1012\n2026-12-02,25.1,40,1011\n2026-12-03,23.8,46,1013\n2026-12-04,26.2,38,1010\n2026-12-05,27.0,35,1009\n2026-12-06,25.7,41,1011';
+  try{loadData(parseCSV(sample,',',true),'Sample data');}catch(e){setStatus(e.message);}
+});
+function updateChartControls(){
+  const circular=$('chartType').value==='pie'||$('chartType').value==='doughnut';
+  $('circularOptions').style.display=circular?'flex':'none';
+  $('yColumns').size=circular?Math.min(3,Math.max(1,$('yColumns').options.length)):3;
+  if(circular && $('yColumns').selectedOptions.length>1){
+    const first=$('yColumns').selectedOptions[0].value;
+    [...$('yColumns').options].forEach(o=>o.selected=o.value===first);
+  }
+}
+['chartType','xColumn','yColumns','chartTitle','xLabel','yLabel','smooth','pieAggregation','pieLimit'].forEach(id=>$(id).addEventListener('change',()=>{
+  updateChartControls();if(rows.length)generateChart();
+}));
+$('yColumns').addEventListener('change',()=>{
+  if(($('chartType').value==='pie'||$('chartType').value==='doughnut') && $('yColumns').selectedOptions.length>1){
+    const selected=[...$('yColumns').selectedOptions].map(o=>o.value);
+    [...$('yColumns').options].forEach(o=>o.selected=o.value===selected[selected.length-1]);
+  }
+  if(rows.length)generateChart();
+});
+$('generate').addEventListener('click',generateChart);
+$('zoomIn').addEventListener('click',()=>{if(chart&&chart.zoom)chart.zoom(1.2);});
+$('zoomOut').addEventListener('click',()=>{if(chart&&chart.zoom)chart.zoom(0.8);});
+$('resetZoom').addEventListener('click',()=>{if(chart&&chart.resetZoom)chart.resetZoom();});
+$('downloadPng').addEventListener('click',()=>{
+  if(!chart)return;const a=document.createElement('a');a.href=chart.toBase64Image('image/png',1);a.download='csv-chart.png';a.click();
+});
+$('downloadData').addEventListener('click',()=>{
+  if(!rows.length)return;const x=Number($('xColumn').value),ys=chosenY(),indices=[x,...ys.filter(i=>i!==x)];
+  const out=[indices.map(i=>headers[i]),...rows.map(r=>indices.map(i=>r[i]??''))];
+  const csv=out.map(r=>r.map(v=>'"'+String(v).replace(/"/g,'""')+'"').join(',')).join('\r\n');
+  downloadBlob(csv,'selected-chart-data.csv','text/csv;charset=utf-8');
+});
+function downloadBlob(content,name,type){const blob=new Blob([content],{type}),url=URL.createObjectURL(blob),a=document.createElement('a');a.href=url;a.download=name;a.click();URL.revokeObjectURL(url);}
+})();
+</script>
+</body>
+</html>
