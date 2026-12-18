@@ -159,12 +159,43 @@ function render(){
   $('unknownCount').textContent=results.filter(x=>['unknown','error'].includes(x.metaLocalKind)||['unknown','error'].includes(x.enwikiLocalKind)||['unknown','error'].includes(x.globalKind)||['unknown','error'].includes(x.lockKind)).length;
   document.querySelectorAll('[data-sort]').forEach(b=>{const span=b.querySelector('span');span.textContent=sortState.key===b.dataset.sort?(sortState.dir===1?'▲':'▼'):'↕';b.setAttribute('aria-sort',sortState.key===b.dataset.sort?(sortState.dir===1?'ascending':'descending'):'none')});
 }
+// Last API error text, shown in the final status message
+let lastApiError='';
+// Small helper to wait between retries
+const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+// Call a MediaWiki API; retries rate limits (429), server errors and network drops with backoff
 async function apiGet(endpoint,params){
   const u=new URL(endpoint);for(const [k,v] of Object.entries(params))u.searchParams.set(k,v);
   u.searchParams.set('format','json');u.searchParams.set('formatversion','2');u.searchParams.set('origin','*');
-  const response=await fetch(u.toString(),{headers:{'Accept':'application/json'}});
-  if(!response.ok)throw new Error(`HTTP ${response.status}`);
-  const data=await response.json();if(data.error)throw new Error(data.error.info||data.error.code||'API error');return data;
+  let attempt=0;
+  while(true){
+    try{
+      const response=await fetch(u.toString(),{headers:{'Accept':'application/json'}});
+      // Too many requests or server trouble: wait and try again (honour Retry-After)
+      if(response.status===429||response.status>=500){
+        const ra=Number(response.headers.get('Retry-After'));
+        throw Object.assign(new Error('HTTP '+response.status),{retry:true,wait:ra>0?ra*1000:0});
+      }
+      if(!response.ok)throw new Error(`HTTP ${response.status}`);
+      const data=await response.json();
+      if(data.error){
+        const code=data.error.code||'';
+        // API-side throttling is also worth retrying
+        if(['ratelimited','maxlag','readonly'].includes(code))throw Object.assign(new Error(data.error.info||code),{retry:true});
+        throw new Error(data.error.info||code||'API error');
+      }
+      return data;
+    }catch(e){
+      // A blocked 429 often reaches the browser as a plain network error (TypeError), so retry those too
+      const retry=e.retry||e instanceof TypeError;
+      if(!retry||attempt>=4){
+        lastApiError=(e instanceof TypeError)?'network error or rate limiting':(e.message||String(e));
+        throw e;
+      }
+      attempt++;
+      await sleep(e.wait||Math.min(8000,1000*2**attempt));
+    }
+  }
 }
 // Run independent API lookups in parallel without flooding Wikimedia APIs.
 async function mapLimit(items, limit, worker){
@@ -184,9 +215,9 @@ async function check(){
     $('message').textContent=`Checking ${names.length} usernames against Meta-Wiki, English Wikipedia, global blocks, and CentralAuth…`;
     const meta='https://meta.wikimedia.org/w/api.php';
     const enwiki='https://en.wikipedia.org/w/api.php';
-    const batchSize=50;let done=0,anyErrors=false;
-    for(let i=0;i<names.length;i+=batchSize){
-      const batch=names.slice(i,i+batchSize);
+    const batchSize=25;let done=0,anyErrors=false;
+    // Check one batch of usernames and add its rows to the results
+    async function processBatch(batch,isRetry){
       const metaLocalMap=new Map(),enwikiLocalMap=new Map(),globalMap=new Map(),lockMap=new Map(),renameMap=new Map();
       let metaLocalErr='',enwikiLocalErr='',globalErr='',lockErr='',renameErr='';
       // Run the four batch-level API requests concurrently.
@@ -214,7 +245,7 @@ async function check(){
         for(const name of batch){
           if(!lockMap.has(keyName(name)))centralStatus.set(keyName(name),{status:'No global account',kind:'unknown'});
         }
-        const verified=await mapLimit(candidates,6,async name=>{
+        const verified=await mapLimit(candidates,3,async name=>{
           const candidate=lockMap.get(keyName(name));
           const verify=await apiGet(meta,{action:'query',meta:'globaluserinfo',guiuser:name,guiprop:'merged|groups|editcount'});
           const info=verify.query?.globaluserinfo;
@@ -239,7 +270,7 @@ async function check(){
       }
 
       // Rename history is checked concurrently (six requests at a time).
-      const renameResults=await mapLimit(batch,6,async name=>{
+      const renameResults=await mapLimit(batch,3,async name=>{
         const title='Special:CentralAuth/'+name.replace(/ /g,'_');
         const logData=await apiGet(meta,{action:'query',list:'logevents',letype:'gblrename',letitle:title,leprop:'title|type|user|timestamp|comment|details',lelimit:'max'});
         const events=logData.query?.logevents||[];
@@ -271,11 +302,27 @@ async function check(){
           rename:renameMap.get(k)?.status||'Unavailable',renameDetail:renameMap.get(k)?.detail||'',renameKind:renameMap.get(k)?.kind||'error',
           by:chosen?.by||'',expiry:fmtExpiry(chosen?.expiry),reason:[mb?.reason,eb?.reason,gb?.reason].filter(Boolean).join(' | ')});
       });
-      done+=batch.length;$('bar').style.width=(done/names.length*100)+'%';
-      $('message').textContent=`Checked ${done} of ${names.length} usernames across all four checks…`;render();
+      if(!isRetry){done+=batch.length;$('bar').style.width=(done/names.length*100)+'%';
+      $('message').textContent=`Checked ${done} of ${names.length} usernames across all four checks…`;}
+      render();
     }
+    // Main pass, with a short pause between batches
+    for(let i=0;i<names.length;i+=batchSize){await processBatch(names.slice(i,i+batchSize),false);await sleep(400);}
+    // A row counts as failed if any of its checks came back Unavailable
+    const hasError=r=>[r.metaLocalKind,r.enwikiLocalKind,r.globalKind,r.lockKind,r.renameKind].includes('error');
+    // Automatic retry rounds: first in small groups, then one name at a time
+    for(let round=1;round<=2;round++){
+      const failed=results.filter(hasError).map(r=>r.name);
+      if(!failed.length)break;
+      $('message').textContent=`Retrying ${failed.length} usernames that failed (round ${round} of 2)…`;
+      results=results.filter(r=>!hasError(r));
+      await sleep(4000*round);
+      const size=round===1?5:1;
+      for(let j=0;j<failed.length;j+=size){await processBatch(failed.slice(j,j+size),true);await sleep(800);}
+    }
+    anyErrors=results.some(hasError);
     results.sort((a,b)=>a.no-b.no);render();
-    $('message').textContent=`Finished: ${names.length} usernames. Sources: Meta-Wiki local blocks; English Wikipedia local blocks; Meta-Wiki global blocks; CentralAuth global account existence and lock status. ${anyErrors?'One or more API requests failed; affected columns are marked Unavailable.':'All four checks completed successfully.'}`;
+    $('message').textContent=`Finished: ${names.length} usernames. Sources: Meta-Wiki local blocks; English Wikipedia local blocks; Meta-Wiki global blocks; CentralAuth global account existence and lock status. ${anyErrors?'Some requests still failed after automatic retries (likely Wikimedia rate limiting; last error: '+lastApiError+'). Rows with Unavailable can be re-checked by running the check again in a minute.':'All four checks completed successfully.'}`;
   } catch(e) {
     $('message').textContent='The check could not complete: '+(e?.message||String(e));
   } finally {$('check').disabled=false;}
