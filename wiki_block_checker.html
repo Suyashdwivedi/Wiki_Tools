@@ -68,6 +68,11 @@ tr.row-rights td:first-child{box-shadow:inset 4px 0 0 #2563eb}
 .slider-bar[hidden]{display:none}
 .slider-bar input[type=range]{flex:1;min-width:0;accent-color:var(--blue);cursor:pointer}
 .slider-bar button{width:30px;height:30px;padding:0;border-radius:50%;font-size:14px;line-height:1}
+/* Outlined pill style */
+.pill{background:transparent!important;border:1px solid currentColor;padding:4px 12px;font-size:13px;font-weight:600;white-space:nowrap}
+.pill.clear{color:#14866d}.pill.blocked{color:#d33}.pill.unknown{color:#ac6600}.pill.error{color:#64748b}.pill.right-key{color:#1d4ed8}
+:root[data-theme="dark"] .pill.clear{color:#3fcfa8}:root[data-theme="dark"] .pill.blocked{color:#ff7b72}
+:root[data-theme="dark"] .pill.unknown{color:#e3a63c}:root[data-theme="dark"] .pill.error{color:#94a3b8}:root[data-theme="dark"] .pill.right-key{color:#93c5fd}
 </style></head>
 <body><main class="wrap">
 <header class="head" id="pageTop">
@@ -88,7 +93,7 @@ tr.row-rights td:first-child{box-shadow:inset 4px 0 0 #2563eb}
 <div class="stats"><div class="stat"><b id="total">0</b><span>Total checked</span></div><div class="stat"><b id="metaCount">0</b><span>Meta-Wiki local blocks</span></div><div class="stat"><b id="enwikiCount">0</b><span>English Wikipedia local blocks</span></div><div class="stat"><b id="globalCount">0</b><span>Global blocks</span></div><div class="stat"><b id="lockCount">0</b><span>Global account locks</span></div><div class="stat"><b id="unknownCount">0</b><span>Unavailable / unknown</span></div><div class="stat"><b id="anyBlockCount">0</b><span>Blocked on any wiki</span></div><div class="stat"><b id="rightsCount">0</b><span>With extended rights</span></div></div>
 <div class="caution" role="note"><strong>Caution:</strong> These results come from live Wikimedia APIs and can be delayed, incomplete or unavailable. Please double-check each account on its Special:CentralAuth page and the relevant block logs before taking any action.</div>
 <div class="legend"><span><i class="lg-red"></i>Blocked or locked on any wiki</span><span><i class="lg-blue"></i>Important rights (admin, bureaucrat, checkuser, oversight, steward, patroller and similar)</span></div>
-<div class="tablewrap" id="tableWrap"><table><thead><tr><th><button class="sort-btn" data-sort="no">S.No. <span></span></button></th><th><button class="sort-btn" data-sort="name">Username <span></span></button></th><th><button class="sort-btn" data-sort="metaLocal">Meta-Wiki local block <span></span></button></th><th><button class="sort-btn" data-sort="enwikiLocal">English Wikipedia local block <span></span></button></th><th><button class="sort-btn" data-sort="global">Global block <span></span></button></th><th><button class="sort-btn" data-sort="lock">CentralAuth lock <span></span></button></th><th><button class="sort-btn" data-sort="rename">Previous rename <span></span></button></th><th><button class="sort-btn" data-sort="created">Account created <span></span></button></th><th><button class="sort-btn" data-sort="edits">Global edits <span></span></button></th><th><button class="sort-btn" data-sort="topEdits">Top 3 wikis (edits) <span></span></button></th><th><button class="sort-btn" data-sort="blockedCount">Blocked on any wiki <span></span></button></th><th><button class="sort-btn" data-sort="rightsScore">Extended rights <span></span></button></th><th><button class="sort-btn" data-sort="by">Blocked by <span></span></button></th><th><button class="sort-btn" data-sort="expiry">Block expiry <span></span></button></th><th><button class="sort-btn" data-sort="reason">Reason <span></span></button></th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="tablewrap" id="tableWrap"><table><thead><tr><th><button class="sort-btn" data-sort="no">S.No. <span></span></button></th><th><button class="sort-btn" data-sort="name">Username <span></span></button></th><th><button class="sort-btn" data-sort="blockedCount">Blocked on any wiki <span></span></button></th><th><button class="sort-btn" data-sort="metaLocal">Meta-Wiki local block <span></span></button></th><th><button class="sort-btn" data-sort="enwikiLocal">English Wikipedia local block <span></span></button></th><th><button class="sort-btn" data-sort="global">Global block <span></span></button></th><th><button class="sort-btn" data-sort="lock">CentralAuth lock <span></span></button></th><th><button class="sort-btn" data-sort="rename">Previous rename <span></span></button></th><th><button class="sort-btn" data-sort="created">Account created <span></span></button></th><th><button class="sort-btn" data-sort="edits">Global edits <span></span></button></th><th><button class="sort-btn" data-sort="topEdits">Top 3 wikis (edits) <span></span></button></th><th><button class="sort-btn" data-sort="rightsScore">Extended rights <span></span></button></th><th><button class="sort-btn" data-sort="by">Blocked by <span></span></button></th><th><button class="sort-btn" data-sort="expiry">Block expiry <span></span></button></th><th><button class="sort-btn" data-sort="reason">Reason <span></span></button></th></tr></thead><tbody id="rows"></tbody></table></div>
 </section>
 <footer class="foot" id="pageBottom">
 <p>Meta-Wiki local blocks and English Wikipedia local blocks are checked independently. Wikimedia global blocks are checked through Meta-Wiki GlobalBlocking. Global account existence, lock status, and previous global rename history are checked separately through CentralAuth. “No global account” means CentralAuth returned no global account for that username; “Not locked” is shown only when a global account exists and is not locked. A global lock is not the same as a global block. “No global account” means CentralAuth did not find a unified global account; it does not mean the user is unlocked. “Not blocked” means the relevant API returned no active block; “Unavailable” means that API request failed. This page runs in your browser and sends the usernames to the two Wikimedia APIs.</p>
@@ -147,7 +152,7 @@ function render(){
   const q=$('filter').value.trim().toLowerCase();
   const shown=results.filter(r=>[r.name,r.metaLocal,r.enwikiLocal,r.global,r.lock,r.rename,r.renameDetail,fmtDate(r.created),r.editsNum,centralText(r),r.by,r.expiry,r.reason].join(' ').toLowerCase().includes(q));
   shown.sort((a,b)=>{const x=sortValue(a,sortState.key),y=sortValue(b,sortState.key);const cmp=typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),undefined,{numeric:true,sensitivity:'base'});return cmp*sortState.dir});
-  $('rows').innerHTML=shown.map(r=>`<tr class="${rowClass(r)}"><td>${r.no}</td><td><a class="username-link" href="${esc(centralAuthUrl(r.name))}" target="_blank" rel="noopener noreferrer" title="Open ${esc(r.name)} in CentralAuth (new tab)">${esc(r.name)}</a></td><td><span class="pill ${r.metaLocalKind}">${esc(r.metaLocal)}</span></td><td><span class="pill ${r.enwikiLocalKind}">${esc(r.enwikiLocal)}</span></td><td><span class="pill ${r.globalKind}">${esc(r.global)}</span></td><td><span class="pill ${r.lockKind}">${esc(r.lock)}</span></td><td title="${esc(r.renameDetail||'')}">${esc(r.rename||'-')}</td><td>${esc(fmtDate(r.created))}</td><td class="num">${r.editsNum>=0?r.editsNum.toLocaleString():'-'}</td><td>${topWikisHtml(r)}</td><td>${blockedAnyHtml(r)}</td><td>${rightsHtml(r)}</td><td>${esc(r.by||'-')}</td><td>${esc(r.expiry||'-')}</td><td>${esc(r.reason||'-')}</td></tr>`).join('');
+  $('rows').innerHTML=shown.map(r=>`<tr class="${rowClass(r)}"><td>${r.no}</td><td><a class="username-link" href="${esc(centralAuthUrl(r.name))}" target="_blank" rel="noopener noreferrer" title="Open ${esc(r.name)} in CentralAuth (new tab)">${esc(r.name)}</a></td><td>${blockedAnyHtml(r)}</td><td><span class="pill ${r.metaLocalKind}">${esc(r.metaLocal)}</span></td><td><span class="pill ${r.enwikiLocalKind}">${esc(r.enwikiLocal)}</span></td><td><span class="pill ${r.globalKind}">${esc(r.global)}</span></td><td><span class="pill ${r.lockKind}">${esc(r.lock)}</span></td><td title="${esc(r.renameDetail||'')}">${esc(r.rename||'-')}</td><td>${esc(fmtDate(r.created))}</td><td class="num">${r.editsNum>=0?r.editsNum.toLocaleString():'-'}</td><td>${topWikisHtml(r)}</td><td>${rightsHtml(r)}</td><td>${esc(r.by||'-')}</td><td>${esc(r.expiry||'-')}</td><td>${esc(r.reason||'-')}</td></tr>`).join('');
   shownRows=shown;setTimeout(updateSlider,0);
   $('resultMeta').textContent=`Showing ${shown.length} of ${results.length} usernames`;
   $('total').textContent=results.length;$('metaCount').textContent=results.filter(x=>x.metaLocalKind==='blocked').length;
@@ -465,16 +470,17 @@ window.addEventListener('resize',updateSlider);
 if(window.ResizeObserver){const ro=new ResizeObserver(updateSlider);ro.observe(tableWrap);ro.observe(tableWrap.querySelector('table'))}
 
 // Column titles shared by all exports
-const EXPORT_HEAD=['S.No.','Username','Meta-Wiki local block','English Wikipedia local block','Global block','CentralAuth account status','Previous rename','Rename details','Account created','Global edits','Top 3 wikis (edits)','Blocked on any wiki','Global groups','Local rights','Blocked by','Block expiry','Reason'];
+const EXPORT_HEAD=['S.No.','Username','Blocked on any wiki','Meta-Wiki local block','English Wikipedia local block','Global block','CentralAuth account status','Previous rename','Rename details','Account created','Global edits','Top 3 wikis (edits)','Global groups','Local rights','Blocked by','Block expiry','Reason'];
 
 // Rows exactly as currently filtered and sorted on screen
 function exportData(){
   return shownRows.map(r=>{
     const c=r.central;
-    return [r.no,r.name,r.metaLocal,r.enwikiLocal,r.global,r.lock,r.rename,r.renameDetail,
+    return [r.no,r.name,
+      c?c.blockedWikis.map(b=>b.host+' ('+b.expiry+')').join('; '):'',
+      r.metaLocal,r.enwikiLocal,r.global,r.lock,r.rename,r.renameDetail,
       r.created?fmtDate(r.created):'',r.editsNum>=0?r.editsNum:'',
       c?c.topWikis.map(w=>w.host+' ('+w.edits+')').join('; '):'',
-      c?c.blockedWikis.map(b=>b.host+' ('+b.expiry+')').join('; '):'',
       c?c.globalGroups.join(', '):'',
       c?c.localRights.map(x=>x.host+': '+x.groups.join(', ')).join(' | '):'',
       r.by,r.expiry,r.reason];
@@ -504,7 +510,7 @@ $('xlsx').addEventListener('click',()=>{
   const ws=XLSX.utils.aoa_to_sheet([EXPORT_HEAD,...rows]);
   // Column B holds usernames; attach a hyperlink to each cell
   rows.forEach((row,i)=>{const cell=ws['B'+(i+2)];if(cell)cell.l={Target:centralAuthUrl(row[1]),Tooltip:'Open in CentralAuth'}});
-  ws['!cols']=[6,22,20,24,14,22,14,30,14,12,38,34,18,50,18,18,40].map(w=>({wch:w}));
+  ws['!cols']=[6,22,34,20,24,14,22,14,30,14,12,38,18,50,18,18,40].map(w=>({wch:w}));
   const wb=XLSX.utils.book_new();
   XLSX.utils.book_append_sheet(wb,ws,'Block status');
   XLSX.writeFile(wb,'wiki-block-status.xlsx');
@@ -519,8 +525,8 @@ $('pdf').addEventListener('click',()=>{
   doc.setFontSize(14);doc.text('Wiki Block Status Checker',30,32);
   doc.setFontSize(8);
   doc.text('Generated: '+new Date().toLocaleString()+'  |  Caution: please double-check results on Special:CentralAuth and block logs before acting.',30,46);
-  // Drop the long "Rename details" column (index 7) to fit the page
-  const keep=row=>row.filter((_,i)=>i!==7);
+  // Drop the long "Rename details" column (index 8) to fit the page
+  const keep=row=>row.filter((_,i)=>i!==8);
   doc.autoTable({
     head:[keep(EXPORT_HEAD)],
     body:exportData().map(keep),
