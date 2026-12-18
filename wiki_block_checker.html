@@ -7,6 +7,10 @@
 <link rel="shortcut icon" type="image/png" href="https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/250px-Wiki_s_Lazy_Coders_logo_small_transparent.png?favicon=20261218-fix2">
 <link rel="apple-touch-icon" href="https://upload.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/250px-Wiki_s_Lazy_Coders_logo_small_transparent.png?touch=20261218-fix2">
 <meta name="description" content="Check Meta-Wiki and English Wikipedia local blocks, Wikimedia global blocks, and CentralAuth account locks.">
+<!-- Export libraries -->
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+<script defer src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
 <!-- Google Analytics -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-GC8PGC89NB"></script>
 <script>
@@ -34,6 +38,36 @@
 .username-link:hover{text-decoration:underline}
 .head-actions{display:flex;justify-content:center;gap:8px;margin-top:12px}
 @media(max-width:700px){.head-actions{flex-wrap:wrap}}
+.caution{margin:14px 0 0;padding:11px 14px;border-left:4px solid #f59e0b;background:#fef3c7;color:#92400e;border-radius:6px;font-size:13px}
+:root[data-theme="dark"] .caution{background:#493817;color:#fde68a}
+.top3-title{font-weight:700;margin:6px 0 8px}
+.top3-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:10px}
+.top3-item{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;background:#f8fafc;border:1px solid var(--line);border-radius:9px;padding:10px 13px}
+:root[data-theme="dark"] .top3-item{background:#162338}
+.top3-item .rank{font-weight:800;color:var(--blue)}
+.top3-item b{margin-left:auto;font-size:18px}
+.num{text-align:right;white-space:nowrap}
+.right-key{background:#dbeafe;color:#1e40af}
+:root[data-theme="dark"] .right-key{background:#1e3a5f;color:#bfdbfe}
+td details summary{cursor:pointer;color:var(--blue);font-size:12px}
+td .pill{margin:0 4px 3px 0}
+/* Row highlights: red = blocked/locked somewhere, blue = important rights */
+tr.row-blocked td{background:#fee2e2}
+tr.row-rights td{background:#dbeafe}
+tr.row-blocked.row-rights td{background:#fee2e2}
+tr.row-rights td:first-child{box-shadow:inset 4px 0 0 #2563eb}
+:root[data-theme="dark"] tr.row-blocked td{background:#3b1c24}
+:root[data-theme="dark"] tr.row-rights td{background:#16314f}
+:root[data-theme="dark"] tr.row-blocked.row-rights td{background:#3b1c24}
+:root[data-theme="dark"] tr.row-rights td:first-child{box-shadow:inset 4px 0 0 #60a5fa}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin-top:12px}
+.legend i{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:-3px;margin-right:5px;border:1px solid var(--line)}
+.lg-red{background:#fecaca}.lg-blue{background:#bfdbfe}
+/* Floating horizontal scroll bar */
+.slider-bar{position:fixed;left:50%;transform:translateX(-50%);bottom:16px;width:min(720px,calc(100% - 130px));z-index:45;display:flex;align-items:center;gap:8px;background:var(--card);border:1px solid var(--line);border-radius:99px;padding:6px 12px;box-shadow:0 3px 14px #17203340}
+.slider-bar[hidden]{display:none}
+.slider-bar input[type=range]{flex:1;min-width:0;accent-color:var(--blue);cursor:pointer}
+.slider-bar button{width:30px;height:30px;padding:0;border-radius:50%;font-size:14px;line-height:1}
 </style></head>
 <body><main class="wrap">
 <header class="head" id="pageTop">
@@ -45,37 +79,42 @@
 <div class="grid" style="grid-template-columns:1fr">
 <div class="field"><label for="users">Usernames (comma- or line-separated)</label><textarea id="users" spellcheck="false" placeholder="Example: User1, User2, User3&#10;Or enter one username per line:&#10;User1&#10;User2&#10;User3"></textarea><div class="hint">Enter usernames separated by commas or put each username on a new line. Duplicate usernames are removed automatically.</div></div>
 </div>
-<div class="hint" style="margin-top:10px">Sources checked automatically: Meta-Wiki local blocks, English Wikipedia local blocks, Meta-Wiki global blocks, and CentralAuth global account existence / lock status / previous global rename history.</div>
+<div class="hint" style="margin-top:10px">Sources checked automatically: Meta-Wiki local blocks, English Wikipedia local blocks, Meta-Wiki global blocks, and CentralAuth global account existence / lock status / previous global rename history, plus CentralAuth merged-account data (blocks on every wiki, top 3 wikis by edits, local and global rights).</div>
 <div class="actions"><button id="check">Check block status</button><button class="secondary" id="clear">Clear results</button><button class="secondary" id="reset">Clear username field</button></div>
 <div class="progress" id="progress"><div id="bar"></div></div><div class="statusline" id="message" role="status">Ready. The checker queries the wiki directly; results depend on that wiki's API permissions and availability.</div>
 </section>
 <section class="card" id="resultsCard" hidden>
-<div class="tabletop"><div><strong>Results</strong><div class="hint" id="resultMeta"></div></div><div class="actions" style="margin:0"><input id="filter" type="search" placeholder="Filter usernames or status"><button class="secondary" id="csv">Export CSV</button></div></div>
-<div class="stats"><div class="stat"><b id="total">0</b><span>Total checked</span></div><div class="stat"><b id="metaCount">0</b><span>Meta-Wiki local blocks</span></div><div class="stat"><b id="enwikiCount">0</b><span>English Wikipedia local blocks</span></div><div class="stat"><b id="globalCount">0</b><span>Global blocks</span></div><div class="stat"><b id="lockCount">0</b><span>Global account locks</span></div><div class="stat"><b id="unknownCount">0</b><span>Unavailable / unknown</span></div></div>
-<div class="tablewrap"><table><thead><tr><th><button class="sort-btn" data-sort="no">S.No. <span></span></button></th><th><button class="sort-btn" data-sort="name">Username <span></span></button></th><th><button class="sort-btn" data-sort="metaLocal">Meta-Wiki local block <span></span></button></th><th><button class="sort-btn" data-sort="enwikiLocal">English Wikipedia local block <span></span></button></th><th><button class="sort-btn" data-sort="global">Global block <span></span></button></th><th><button class="sort-btn" data-sort="lock">CentralAuth lock <span></span></button></th><th><button class="sort-btn" data-sort="rename">Previous rename <span></span></button></th><th><button class="sort-btn" data-sort="by">Blocked by <span></span></button></th><th><button class="sort-btn" data-sort="expiry">Block expiry <span></span></button></th><th><button class="sort-btn" data-sort="reason">Reason <span></span></button></th></tr></thead><tbody id="rows"></tbody></table></div>
+<div class="tabletop"><div><strong>Results</strong><div class="hint" id="resultMeta"></div></div><div class="actions" style="margin:0"><input id="filter" type="search" placeholder="Filter usernames or status"><button class="secondary" id="csv">Export CSV</button><button class="secondary" id="xlsx">Export XLSX</button><button class="secondary" id="pdf">Export PDF</button></div></div>
+<div class="stats"><div class="stat"><b id="total">0</b><span>Total checked</span></div><div class="stat"><b id="metaCount">0</b><span>Meta-Wiki local blocks</span></div><div class="stat"><b id="enwikiCount">0</b><span>English Wikipedia local blocks</span></div><div class="stat"><b id="globalCount">0</b><span>Global blocks</span></div><div class="stat"><b id="lockCount">0</b><span>Global account locks</span></div><div class="stat"><b id="unknownCount">0</b><span>Unavailable / unknown</span></div><div class="stat"><b id="anyBlockCount">0</b><span>Blocked on any wiki</span></div><div class="stat"><b id="rightsCount">0</b><span>With extended rights</span></div></div>
+<div class="caution" role="note"><strong>Caution:</strong> These results come from live Wikimedia APIs and can be delayed, incomplete or unavailable. Please double-check each account on its Special:CentralAuth page and the relevant block logs before taking any action.</div>
+<div class="legend"><span><i class="lg-red"></i>Blocked or locked on any wiki</span><span><i class="lg-blue"></i>Important rights (admin, bureaucrat, checkuser, oversight, steward, patroller and similar)</span></div>
+<div class="tablewrap" id="tableWrap"><table><thead><tr><th><button class="sort-btn" data-sort="no">S.No. <span></span></button></th><th><button class="sort-btn" data-sort="name">Username <span></span></button></th><th><button class="sort-btn" data-sort="metaLocal">Meta-Wiki local block <span></span></button></th><th><button class="sort-btn" data-sort="enwikiLocal">English Wikipedia local block <span></span></button></th><th><button class="sort-btn" data-sort="global">Global block <span></span></button></th><th><button class="sort-btn" data-sort="lock">CentralAuth lock <span></span></button></th><th><button class="sort-btn" data-sort="rename">Previous rename <span></span></button></th><th><button class="sort-btn" data-sort="created">Account created <span></span></button></th><th><button class="sort-btn" data-sort="edits">Global edits <span></span></button></th><th><button class="sort-btn" data-sort="topEdits">Top 3 wikis (edits) <span></span></button></th><th><button class="sort-btn" data-sort="blockedCount">Blocked on any wiki <span></span></button></th><th><button class="sort-btn" data-sort="rightsScore">Extended rights <span></span></button></th><th><button class="sort-btn" data-sort="by">Blocked by <span></span></button></th><th><button class="sort-btn" data-sort="expiry">Block expiry <span></span></button></th><th><button class="sort-btn" data-sort="reason">Reason <span></span></button></th></tr></thead><tbody id="rows"></tbody></table></div>
 </section>
 <footer class="foot" id="pageBottom">
 <p>Meta-Wiki local blocks and English Wikipedia local blocks are checked independently. Wikimedia global blocks are checked through Meta-Wiki GlobalBlocking. Global account existence, lock status, and previous global rename history are checked separately through CentralAuth. “No global account” means CentralAuth returned no global account for that username; “Not locked” is shown only when a global account exists and is not locked. A global lock is not the same as a global block. “No global account” means CentralAuth did not find a unified global account; it does not mean the user is unlocked. “Not blocked” means the relevant API returned no active block; “Unavailable” means that API request failed. This page runs in your browser and sends the usernames to the two Wikimedia APIs.</p>
+<p><strong>Please double-check:</strong> always confirm important results on Special:CentralAuth and the block logs before acting on them.</p>
 <p>Created by <a href="https://meta.wikimedia.org/wiki/User:Suyash.dwivedi" target="_blank" rel="noopener">Suyash Dwivedi</a> | Project: <a href="https://meta.wikimedia.org/wiki/Wikis_Lazy_Coders" target="_blank" rel="noopener">Wiki's Lazy Coders</a><br>Updated on: <strong>18 December 2026</strong></p>
 </footer>
 </main>
+<div class="slider-bar" id="sliderBar" hidden><button type="button" class="secondary" id="slideLeft" title="Scroll left" aria-label="Scroll table left">&#9664;</button><input type="range" id="hSlider" min="0" max="0" value="0" step="1" aria-label="Scroll table left and right"><button type="button" class="secondary" id="slideRight" title="Scroll right" aria-label="Scroll table right">&#9654;</button></div>
 <nav class="page-nav" aria-label="Page navigation">
 <button type="button" id="goTop" class="secondary" title="Go to top" aria-label="Go to top">↑</button>
 <button type="button" id="goBottom" class="secondary" title="Go to bottom" aria-label="Go to bottom">↓</button>
 </nav>
 <script>
 const $=id=>document.getElementById(id);
-let results=[],sortState={key:'no',dir:1};
+let results=[],shownRows=[],sortState={key:'no',dir:1};
 const SETTINGS_KEY='lazyCodersWikiBlockCheckerSettingsV6';
 function loadSettings(){
   try{const x=JSON.parse(localStorage.getItem(SETTINGS_KEY)||'{}');
     if(typeof x.users==='string')$('users').value=x.users;
     if(typeof x.filter==='string')$('filter').value=x.filter;
+    if(x.sortKey)sortState={key:x.sortKey,dir:x.sortDir===-1?-1:1};
     setTheme(x.theme||'light',false);
   }catch(e){setTheme('light',false)}
 }
 function saveSettings(){
-  try{localStorage.setItem(SETTINGS_KEY,JSON.stringify({users:$('users').value,filter:$('filter').value,theme:document.documentElement.dataset.theme||'light'}))}catch(e){}
+  try{localStorage.setItem(SETTINGS_KEY,JSON.stringify({users:$('users').value,filter:$('filter').value,theme:document.documentElement.dataset.theme||'light',sortKey:sortState.key,sortDir:sortState.dir}))}catch(e){}
 }
 function setTheme(theme,save=true){
   document.documentElement.dataset.theme=theme;
@@ -91,21 +130,32 @@ function parseUsers(){
   return out;
 }
 function apiEndpoint(value){const u=new URL(value);if(!/^https?:$/.test(u.protocol))throw new Error('Use an http or https API URL.');return u.toString()}
-function fmtExpiry(v){if(!v||v==='infinity')return v==='infinity'?'Indefinite':'—';const d=new Date(v);return isNaN(d)?v:d.toLocaleString()}
+function fmtExpiry(v){if(!v||v==='infinity')return v==='infinity'?'Indefinite':'-';const d=new Date(v);return isNaN(d)?v:d.toLocaleString()}
 function esc(s){return String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
 function keyName(s){return String(s||'').replace(/ /g,'_').normalize('NFC').toLocaleLowerCase()}
 function centralAuthUrl(name){return 'https://meta.wikimedia.org/wiki/Special:CentralAuth/'+encodeURIComponent(name.replace(/ /g,'_'))}
-function sortValue(r,k){return k==='no'?r.no:String(r[k]??'').toLocaleLowerCase()}
+function sortValue(r,k){
+  if(k==='no')return r.no;
+  if(k==='edits')return r.editsNum;                      // numeric sort, -1 means unknown
+  if(k==='created')return r.created?Date.parse(r.created)||0:0; // numeric timestamp
+  if(k==='topEdits')return r.central&&r.central.topWikis[0]?r.central.topWikis[0].edits:-1;
+  if(k==='blockedCount')return r.central?r.central.blockedWikis.length:-1;
+  if(k==='rightsScore')return r.central?r.central.rightsScore:-1;
+  return String(r[k]??'').toLocaleLowerCase();
+}
 function render(){
   const q=$('filter').value.trim().toLowerCase();
-  const shown=results.filter(r=>[r.name,r.metaLocal,r.enwikiLocal,r.global,r.lock,r.rename,r.renameDetail,r.by,r.expiry,r.reason].join(' ').toLowerCase().includes(q));
+  const shown=results.filter(r=>[r.name,r.metaLocal,r.enwikiLocal,r.global,r.lock,r.rename,r.renameDetail,fmtDate(r.created),r.editsNum,centralText(r),r.by,r.expiry,r.reason].join(' ').toLowerCase().includes(q));
   shown.sort((a,b)=>{const x=sortValue(a,sortState.key),y=sortValue(b,sortState.key);const cmp=typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y),undefined,{numeric:true,sensitivity:'base'});return cmp*sortState.dir});
-  $('rows').innerHTML=shown.map(r=>`<tr><td>${r.no}</td><td><a class="username-link" href="${esc(centralAuthUrl(r.name))}" target="_blank" rel="noopener noreferrer" title="Open ${esc(r.name)} in CentralAuth (new tab)">${esc(r.name)}</a></td><td><span class="pill ${r.metaLocalKind}">${esc(r.metaLocal)}</span></td><td><span class="pill ${r.enwikiLocalKind}">${esc(r.enwikiLocal)}</span></td><td><span class="pill ${r.globalKind}">${esc(r.global)}</span></td><td><span class="pill ${r.lockKind}">${esc(r.lock)}</span></td><td title="${esc(r.renameDetail||'')}">${esc(r.rename||'—')}</td><td>${esc(r.by||'—')}</td><td>${esc(r.expiry||'—')}</td><td>${esc(r.reason||'—')}</td></tr>`).join('');
+  $('rows').innerHTML=shown.map(r=>`<tr class="${rowClass(r)}"><td>${r.no}</td><td><a class="username-link" href="${esc(centralAuthUrl(r.name))}" target="_blank" rel="noopener noreferrer" title="Open ${esc(r.name)} in CentralAuth (new tab)">${esc(r.name)}</a></td><td><span class="pill ${r.metaLocalKind}">${esc(r.metaLocal)}</span></td><td><span class="pill ${r.enwikiLocalKind}">${esc(r.enwikiLocal)}</span></td><td><span class="pill ${r.globalKind}">${esc(r.global)}</span></td><td><span class="pill ${r.lockKind}">${esc(r.lock)}</span></td><td title="${esc(r.renameDetail||'')}">${esc(r.rename||'-')}</td><td>${esc(fmtDate(r.created))}</td><td class="num">${r.editsNum>=0?r.editsNum.toLocaleString():'-'}</td><td>${topWikisHtml(r)}</td><td>${blockedAnyHtml(r)}</td><td>${rightsHtml(r)}</td><td>${esc(r.by||'-')}</td><td>${esc(r.expiry||'-')}</td><td>${esc(r.reason||'-')}</td></tr>`).join('');
+  shownRows=shown;setTimeout(updateSlider,0);
   $('resultMeta').textContent=`Showing ${shown.length} of ${results.length} usernames`;
   $('total').textContent=results.length;$('metaCount').textContent=results.filter(x=>x.metaLocalKind==='blocked').length;
   $('enwikiCount').textContent=results.filter(x=>x.enwikiLocalKind==='blocked').length;
   $('globalCount').textContent=results.filter(x=>x.globalKind==='blocked').length;
   $('lockCount').textContent=results.filter(x=>x.lockKind==='blocked').length;
+  $('anyBlockCount').textContent=results.filter(x=>x.central&&x.central.blockedWikis.length).length;
+  $('rightsCount').textContent=results.filter(x=>x.central&&x.central.rightsScore>0).length;
   $('unknownCount').textContent=results.filter(x=>['unknown','error'].includes(x.metaLocalKind)||['unknown','error'].includes(x.enwikiLocalKind)||['unknown','error'].includes(x.globalKind)||['unknown','error'].includes(x.lockKind)).length;
   document.querySelectorAll('[data-sort]').forEach(b=>{const span=b.querySelector('span');span.textContent=sortState.key===b.dataset.sort?(sortState.dir===1?'▲':'▼'):'↕';b.setAttribute('aria-sort',sortState.key===b.dataset.sort?(sortState.dir===1?'ascending':'descending'):'none')});
 }
@@ -166,7 +216,7 @@ async function check(){
         }
         const verified=await mapLimit(candidates,6,async name=>{
           const candidate=lockMap.get(keyName(name));
-          const verify=await apiGet(meta,{action:'query',meta:'globaluserinfo',guiuser:name});
+          const verify=await apiGet(meta,{action:'query',meta:'globaluserinfo',guiuser:name,guiprop:'merged|groups|editcount'});
           const info=verify.query?.globaluserinfo;
           if(!info)return {name,status:'Unavailable',kind:'error'};
           const returnedName=String(info.name||'');
@@ -176,12 +226,15 @@ async function check(){
             return {name,status:'No global account',kind:'unknown'};
           const lockedValue=candidate.locked;
           const isLocked=lockedValue===true||lockedValue===1||lockedValue==='1';
-          return {name,status:isLocked?'Locked':'Not locked',kind:isLocked?'blocked':'clear'};
+          const c=parseCentral(info);
+          // If the API did not return local groups, look them up on the busiest wikis
+          if(!c.rightsKnown)await fillRightsFallback(name,info,c);
+          return {name,status:isLocked?'Locked':'Not locked',kind:isLocked?'blocked':'clear',created:info.registration,edits:(info.editcount!=null?info.editcount:c.total),central:c};
         });
         verified.forEach((r,i)=>{
           const name=candidates[i],k=keyName(name);
           if(r?.__error){centralStatus.set(k,{status:'Unavailable',kind:'error',error:r.__error.message});anyErrors=true;}
-          else {centralStatus.set(k,{status:r.status,kind:r.kind});if(r.kind==='error')anyErrors=true;}
+          else {centralStatus.set(k,{status:r.status,kind:r.kind,created:r.created,edits:r.edits,central:r.central});if(r.kind==='error')anyErrors=true;}
         });
       }
 
@@ -194,7 +247,7 @@ async function check(){
         const summaries=events.map(ev=>{
           const when=ev.timestamp?new Date(ev.timestamp).toLocaleDateString():'';
           const detail=ev.comment||ev.action||'Global rename log entry';
-          return [detail,when].filter(Boolean).join(' — ');
+          return [detail,when].filter(Boolean).join(' - ');
         });
         return {name,status:'Yes ('+events.length+')',detail:summaries.join('; '),kind:'blocked'};
       });
@@ -214,7 +267,7 @@ async function check(){
         results.push({no:names.indexOf(name)+1,name,metaLocal,metaLocalKind:metaLocalErr?'error':mb?'blocked':'clear',
           enwikiLocal,enwikiLocalKind:enwikiLocalErr?'error':eb?'blocked':'clear',
           global,globalKind:globalErr?'error':gb?'blocked':'clear',
-          lock,lockKind,
+          lock,lockKind,central:cs?.central||null,created:cs?.created||'',editsNum:(cs?.edits!=null&&Number.isFinite(Number(cs.edits)))?Number(cs.edits):-1,
           rename:renameMap.get(k)?.status||'Unavailable',renameDetail:renameMap.get(k)?.detail||'',renameKind:renameMap.get(k)?.kind||'error',
           by:chosen?.by||'',expiry:fmtExpiry(chosen?.expiry),reason:[mb?.reason,eb?.reason,gb?.reason].filter(Boolean).join(' | ')});
       });
@@ -229,18 +282,209 @@ async function check(){
 }
 if($('themeToggle'))$('themeToggle').addEventListener('click',()=>setTheme(document.documentElement.dataset.theme==='dark'?'light':'dark'));
 ['users','filter'].forEach(id=>$(id).addEventListener('input',saveSettings));
-document.querySelectorAll('[data-sort]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.sort;if(sortState.key===k)sortState.dir*=-1;else{sortState.key=k;sortState.dir=1}render()}));
+document.querySelectorAll('[data-sort]').forEach(b=>b.addEventListener('click',()=>{const k=b.dataset.sort;if(sortState.key===k)sortState.dir*=-1;else{sortState.key=k;sortState.dir=1}saveSettings();render()}));
 $('goTop').addEventListener('click',()=>window.scrollTo({top:0,behavior:'smooth'}));
 $('goBottom').addEventListener('click',()=>window.scrollTo({top:document.documentElement.scrollHeight,behavior:'smooth'}));
 $('check').addEventListener('click',check);$('filter').addEventListener('input',render);
 $('clear').addEventListener('click',()=>{results=[];$('resultsCard').hidden=true;$('message').textContent='Results cleared.';$('progress').style.display='none'});
 $('reset').addEventListener('click',()=>{$('users').value='';saveSettings();$('message').textContent='Username field cleared.'});
+
+// ---- Added features: date format, top 3 panel, CSV / XLSX / PDF export ----
+
+// Format an ISO timestamp as YYYY-MM-DD, or '-' when missing
+function fmtDate(v){
+  if(!v)return '-';
+  const d=new Date(v);
+  return isNaN(d)?String(v):d.toISOString().slice(0,10);
+}
+
+// ---- CentralAuth merged-account data: top wikis, blocks on every wiki, rights ----
+
+// Groups every user has automatically, not worth showing
+const IMPLICIT=new Set(['*','user','autoconfirmed','emailconfirmed']);
+// Important roles only (admin, bureaucrat, checkuser, oversight, steward, patroller and similar); ordinary rights like autopatrolled or rollbacker are not highlighted
+const KEY_ROLES=new Set(['sysop','bureaucrat','checkuser','oversight','suppress','steward','interface-admin','patroller','founder','global-sysop','global-renamer','global-interface-editor','ombuds','staff','sysadmin','wmf-supportsafety']);
+
+// Short readable host name for a wiki (commons.wikimedia.org, en.wikipedia.org)
+function hostOf(url,wiki){try{return new URL(url).hostname}catch(e){return wiki||'?'}}
+// Group entries can be plain strings or objects like {group,expiry}
+function normGroup(g){return typeof g==='string'?g:((g&&(g.group||g.name))||'')}
+// Number of highlighted roles across local and global groups
+function scoreOf(c){
+  let n=c.globalGroups.filter(g=>KEY_ROLES.has(g)).length;
+  c.localRights.forEach(x=>{n+=x.groups.filter(g=>KEY_ROLES.has(g)).length});
+  return n;
+}
+// Turn the globaluserinfo response into the pieces the table needs
+function parseCentral(info){
+  const merged=Array.isArray(info.merged)?info.merged:[];
+  const c={
+    // Top 3 wikis ranked by edit count on that wiki
+    topWikis:merged.filter(m=>Number(m.editcount)>0).map(m=>({wiki:m.wiki,host:hostOf(m.url,m.wiki),url:m.url,edits:Number(m.editcount)})).sort((a,b)=>b.edits-a.edits).slice(0,3),
+    // Every wiki where this account has an active block
+    blockedWikis:merged.filter(m=>m.blocked).map(m=>({host:hostOf(m.url,m.wiki),expiry:fmtExpiry((m.blocked&&m.blocked.expiry)||'infinity'),reason:(m.blocked&&m.blocked.reason)||''})),
+    // Global groups (steward, global-sysop and so on)
+    globalGroups:(Array.isArray(info.groups)?info.groups:[]).map(normGroup).filter(Boolean),
+    // Local rights per wiki, implicit groups removed
+    localRights:merged.filter(m=>Array.isArray(m.groups)).map(m=>({host:hostOf(m.url,m.wiki),groups:m.groups.map(normGroup).filter(g=>g&&!IMPLICIT.has(g))})).filter(x=>x.groups.length),
+    total:merged.reduce((s,m)=>s+(Number(m.editcount)||0),0),
+    rightsKnown:merged.length===0||merged.some(m=>Array.isArray(m.groups)),
+    rightsNote:''
+  };
+  c.rightsScore=scoreOf(c);
+  return c;
+}
+// Fallback: ask each of the five busiest wikis directly for the user's groups
+async function fillRightsFallback(name,info,c){
+  const wikis=(info.merged||[]).filter(m=>Number(m.editcount)>0&&/^https:\/\//.test(m.url||'')).sort((a,b)=>b.editcount-a.editcount).slice(0,5);
+  const res=await Promise.all(wikis.map(m=>apiGet(m.url+'/w/api.php',{action:'query',list:'users',ususers:name,usprop:'groups'}).then(d=>({m,d})).catch(()=>null)));
+  for(const x of res){
+    if(!x)continue;
+    const u=x.d.query&&x.d.query.users&&x.d.query.users[0];
+    const groups=((u&&u.groups)||[]).map(normGroup).filter(g=>g&&!IMPLICIT.has(g));
+    if(groups.length)c.localRights.push({host:hostOf(x.m.url,x.m.wiki),groups});
+  }
+  c.rightsKnown=true;c.rightsNote='Local rights checked on the top 5 wikis only';c.rightsScore=scoreOf(c);
+}
+// Only allow https links from API data
+function safeUrl(u){return /^https:\/\//.test(u||'')?u:''}
+
+// Table cell: top 3 wikis, each linking to the user's contributions there
+function topWikisHtml(r){
+  const c=r.central;if(!c||!c.topWikis.length)return '<span class="muted">-</span>';
+  return c.topWikis.map(w=>{
+    const u=safeUrl(w.url);
+    const label=u?`<a class="username-link" href="${esc(u+'/wiki/Special:Contributions/'+encodeURIComponent(r.name.replace(/ /g,'_')))}" target="_blank" rel="noopener noreferrer">${esc(w.host)}</a>`:esc(w.host);
+    return `<div>${label} <span class="muted">${w.edits.toLocaleString()}</span></div>`;
+  }).join('');
+}
+// Table cell: every wiki where the account is blocked
+function blockedAnyHtml(r){
+  const c=r.central;if(!c)return '<span class="muted">-</span>';
+  if(!c.blockedWikis.length)return '<span class="pill clear">None</span>';
+  return c.blockedWikis.map(b=>`<span class="pill blocked" title="${esc(b.reason)}">${esc(b.host)} (${esc(b.expiry)})</span>`).join('');
+}
+// Table cell: global groups, highlighted local roles, and a full list on demand
+function rightsHtml(r){
+  const c=r.central;if(!c)return '<span class="muted">-</span>';
+  if(!c.rightsKnown)return '<span class="muted">Not provided</span>';
+  const tags=[];
+  c.globalGroups.forEach(g=>tags.push(`<span class="pill ${KEY_ROLES.has(g)?'right-key':'error'}">global: ${esc(g)}</span>`));
+  c.localRights.forEach(x=>x.groups.filter(g=>KEY_ROLES.has(g)).forEach(g=>tags.push(`<span class="pill right-key">${esc(g)} @ ${esc(x.host)}</span>`)));
+  const full=c.localRights.map(x=>`<div><b>${esc(x.host)}</b>: ${esc(x.groups.join(', '))}</div>`).join('');
+  const details=full?`<details><summary>All local rights (${c.localRights.length} wikis)</summary>${full}</details>`:'';
+  if(!tags.length&&!details)return '<span class="muted">None</span>';
+  return tags.join('')+details+(c.rightsNote?`<div class="hint">${esc(c.rightsNote)}</div>`:'');
+}
+// Plain text version used by the filter box and exports
+function centralText(r){
+  const c=r.central;if(!c)return '';
+  return [c.topWikis.map(w=>w.host+' '+w.edits).join(' '),c.blockedWikis.map(b=>b.host).join(' '),c.globalGroups.join(' '),c.localRights.map(x=>x.host+' '+x.groups.join(' ')).join(' ')].join(' ');
+}
+
+// True when the account is blocked or locked anywhere we looked
+function isBlockedAny(r){
+  return r.metaLocalKind==='blocked'||r.enwikiLocalKind==='blocked'||r.globalKind==='blocked'||r.lockKind==='blocked'||!!(r.central&&r.central.blockedWikis.length);
+}
+// CSS classes that colour the row: red for blocks, blue for important rights
+function rowClass(r){
+  const cls=[];
+  if(isBlockedAny(r))cls.push('row-blocked');
+  if(r.central&&r.central.rightsScore>0)cls.push('row-rights');
+  return cls.join(' ');
+}
+
+// ---- Floating left/right slider synced with the table scroll ----
+const tableWrap=$('tableWrap'),hSlider=$('hSlider'),sliderBar=$('sliderBar');
+let tableInView=false;
+// Match the slider range to how far the table can scroll; hide it when not needed
+function updateSlider(){
+  const max=Math.max(0,tableWrap.scrollWidth-tableWrap.clientWidth);
+  hSlider.max=String(max);
+  hSlider.value=String(tableWrap.scrollLeft);
+  sliderBar.hidden=!(max>0&&tableInView);
+}
+// Dragging the slider scrolls the table
+hSlider.addEventListener('input',()=>{tableWrap.scrollLeft=Number(hSlider.value)});
+// Scrolling the table (touch, trackpad) moves the slider
+tableWrap.addEventListener('scroll',()=>{hSlider.value=String(tableWrap.scrollLeft)});
+// Arrow buttons nudge the table
+$('slideLeft').addEventListener('click',()=>tableWrap.scrollBy({left:-300,behavior:'smooth'}));
+$('slideRight').addEventListener('click',()=>tableWrap.scrollBy({left:300,behavior:'smooth'}));
+// Only show the slider while the table is on screen
+if('IntersectionObserver' in window)new IntersectionObserver(es=>{tableInView=es[0].isIntersecting;updateSlider()}).observe(tableWrap);
+else tableInView=true;
+window.addEventListener('resize',updateSlider);
+if(window.ResizeObserver){const ro=new ResizeObserver(updateSlider);ro.observe(tableWrap);ro.observe(tableWrap.querySelector('table'))}
+
+// Column titles shared by all exports
+const EXPORT_HEAD=['S.No.','Username','Meta-Wiki local block','English Wikipedia local block','Global block','CentralAuth account status','Previous rename','Rename details','Account created','Global edits','Top 3 wikis (edits)','Blocked on any wiki','Global groups','Local rights','Blocked by','Block expiry','Reason'];
+
+// Rows exactly as currently filtered and sorted on screen
+function exportData(){
+  return shownRows.map(r=>{
+    const c=r.central;
+    return [r.no,r.name,r.metaLocal,r.enwikiLocal,r.global,r.lock,r.rename,r.renameDetail,
+      r.created?fmtDate(r.created):'',r.editsNum>=0?r.editsNum:'',
+      c?c.topWikis.map(w=>w.host+' ('+w.edits+')').join('; '):'',
+      c?c.blockedWikis.map(b=>b.host+' ('+b.expiry+')').join('; '):'',
+      c?c.globalGroups.join(', '):'',
+      c?c.localRights.map(x=>x.host+': '+x.groups.join(', ')).join(' | '):'',
+      r.by,r.expiry,r.reason];
+  });
+}
+
+// Trigger a browser download for a Blob
+function saveBlob(blob,name){
+  const a=document.createElement('a');
+  a.href=URL.createObjectURL(blob);a.download=name;a.click();
+  setTimeout(()=>URL.revokeObjectURL(a.href),1000);
+}
+
+// CSV export (UTF-8 with BOM so Excel reads non-Latin names correctly)
 $('csv').addEventListener('click',()=>{
-  const cols=['S.No.','Username','Meta-Wiki local block','English Wikipedia local block','Global block','CentralAuth account status','Previous rename','Rename details','Blocked by','Block expiry','Reason'];
+  if(!shownRows.length){$('message').textContent='No results to export.';return}
   const quote=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
-  const lines=[cols,...results.map(r=>[r.no,r.name,r.metaLocal,r.enwikiLocal,r.global,r.lock,r.rename,r.renameDetail,r.by,r.expiry,r.reason])].map(row=>row.map(quote).join(','));
-  const blob=new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'}),a=document.createElement('a');
-  a.href=URL.createObjectURL(blob);a.download='wiki-block-status.csv';a.click();URL.revokeObjectURL(a.href);
+  const lines=[EXPORT_HEAD,...exportData()].map(row=>row.map(quote).join(','));
+  saveBlob(new Blob(['\ufeff'+lines.join('\r\n')],{type:'text/csv;charset=utf-8;'}),'wiki-block-status.csv');
 });
+
+// XLSX export using SheetJS, usernames become CentralAuth hyperlinks
+$('xlsx').addEventListener('click',()=>{
+  if(!shownRows.length){$('message').textContent='No results to export.';return}
+  if(typeof XLSX==='undefined'){$('message').textContent='The XLSX library has not loaded yet. Check your connection and try again.';return}
+  const rows=exportData();
+  const ws=XLSX.utils.aoa_to_sheet([EXPORT_HEAD,...rows]);
+  // Column B holds usernames; attach a hyperlink to each cell
+  rows.forEach((row,i)=>{const cell=ws['B'+(i+2)];if(cell)cell.l={Target:centralAuthUrl(row[1]),Tooltip:'Open in CentralAuth'}});
+  ws['!cols']=[6,22,20,24,14,22,14,30,14,12,38,34,18,50,18,18,40].map(w=>({wch:w}));
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,ws,'Block status');
+  XLSX.writeFile(wb,'wiki-block-status.xlsx');
+});
+
+// PDF export using jsPDF + AutoTable (landscape A4), usernames link to CentralAuth
+$('pdf').addEventListener('click',()=>{
+  if(!shownRows.length){$('message').textContent='No results to export.';return}
+  const JsPDF=window.jspdf&&window.jspdf.jsPDF;
+  if(!JsPDF){$('message').textContent='The PDF library has not loaded yet. Check your connection and try again.';return}
+  const doc=new JsPDF({orientation:'landscape',unit:'pt',format:'a3'});
+  doc.setFontSize(14);doc.text('Wiki Block Status Checker',30,32);
+  doc.setFontSize(8);
+  doc.text('Generated: '+new Date().toLocaleString()+'  |  Caution: please double-check results on Special:CentralAuth and block logs before acting.',30,46);
+  // Drop the long "Rename details" column (index 7) to fit the page
+  const keep=row=>row.filter((_,i)=>i!==7);
+  doc.autoTable({
+    head:[keep(EXPORT_HEAD)],
+    body:exportData().map(keep),
+    startY:56,
+    styles:{fontSize:6,cellPadding:3,overflow:'linebreak'},
+    headStyles:{fillColor:[37,99,235]},
+    // Make the username cells clickable links
+    didDrawCell:d=>{if(d.section==='body'&&d.column.index===1)doc.link(d.cell.x,d.cell.y,d.cell.width,d.cell.height,{url:centralAuthUrl(String(d.cell.raw))})}
+  });
+  doc.save('wiki-block-status.pdf');
+});
+
 loadSettings();
 </script></body></html>
