@@ -1,12 +1,11 @@
-// Wiki Translator v5 – content script
-
 let popup = null;
 let floatBtn = null;
-let currentLang = null;      // wiki page language (auto-detected)
-let extraLang = null;        // third tab: user-chosen extra language
-let currentTab = "wiki";     // "en" | "wiki" | "extra"
+let currentLang = null;
+let extraLang = null;
+let currentTab = "wiki";
+let activeSelection = null;
+let popupResizeObserver = null; // watches the box height so it never leaves the screen
 
-// ── Language map (wiki subdomain → translate code) ────────────────────────────
 const WIKI_LANGS = {
   ne:{code:"ne",name:"Nepali",native:"नेपाली",flag:"🇳🇵"},
   hi:{code:"hi",name:"Hindi",native:"हिन्दी",flag:"🇮🇳"},
@@ -76,7 +75,6 @@ const WIKI_LANGS = {
   bg:{code:"bg",name:"Bulgarian",native:"Български",flag:"🇧🇬"},
   sr:{code:"sr",name:"Serbian",native:"Српски",flag:"🇷🇸"},
   hr:{code:"hr",name:"Croatian",native:"Hrvatski",flag:"🇭🇷"},
-  // Wikipedia-only → Google fallback
   new:{code:"ne",name:"Newar",native:"नेपाल भाषा",flag:"🇳🇵"},
   awa:{code:"hi",name:"Awadhi",native:"अवधी",flag:"🇮🇳"},
   hne:{code:"hi",name:"Chhattisgarhi",native:"छत्तीसगढ़ी",flag:"🇮🇳"},
@@ -91,10 +89,9 @@ const WIKI_LANGS = {
   glk:{code:"fa",name:"Gilaki",native:"گیلکی",flag:"🇮🇷"},
   tcy:{code:"kn",name:"Tulu",native:"ತುಳು",flag:"🇮🇳"},
   nn:{code:"no",name:"Norwegian Nynorsk",native:"Nynorsk",flag:"🇳🇴"},
-  nb:{code:"no",name:"Norwegian Bokmål",native:"Bokmål",flag:"🇳🇴"},
+  nb:{code:"no",name:"Norwegian Bokmål",native:"Bokmål",flag:"🇳🇴"}
 };
 
-// Flat list for the extra-lang dropdown, grouped by region
 const EXTRA_LANG_OPTIONS = [
   {group:"🇮🇳 Indic", langs:[
     {code:"hi",name:"Hindi",native:"हिन्दी",flag:"🇮🇳"},
@@ -110,7 +107,7 @@ const EXTRA_LANG_OPTIONS = [
     {code:"ne",name:"Nepali",native:"नेपाली",flag:"🇳🇵"},
     {code:"si",name:"Sinhala",native:"සිංහල",flag:"🇱🇰"},
     {code:"or",name:"Odia",native:"ଓଡ଼ିଆ",flag:"🇮🇳"},
-    {code:"sa",name:"Sanskrit",native:"संस्कृतम्",flag:"🇮🇳"},
+    {code:"sa",name:"Sanskrit",native:"संस्कृतम्",flag:"🇮🇳"}
   ]},
   {group:"🌍 European", langs:[
     {code:"fr",name:"French",native:"Français",flag:"🇫🇷"},
@@ -125,7 +122,7 @@ const EXTRA_LANG_OPTIONS = [
     {code:"uk",name:"Ukrainian",native:"Українська",flag:"🇺🇦"},
     {code:"el",name:"Greek",native:"Ελληνικά",flag:"🇬🇷"},
     {code:"sv",name:"Swedish",native:"Svenska",flag:"🇸🇪"},
-    {code:"cs",name:"Czech",native:"Čeština",flag:"🇨🇿"},
+    {code:"cs",name:"Czech",native:"Čeština",flag:"🇨🇿"}
   ]},
   {group:"🌏 East Asian", langs:[
     {code:"zh-CN",name:"Chinese (Simplified)",native:"中文(简)",flag:"🇨🇳"},
@@ -135,7 +132,7 @@ const EXTRA_LANG_OPTIONS = [
     {code:"vi",name:"Vietnamese",native:"Tiếng Việt",flag:"🇻🇳"},
     {code:"th",name:"Thai",native:"ภาษาไทย",flag:"🇹🇭"},
     {code:"id",name:"Indonesian",native:"Bahasa Indonesia",flag:"🇮🇩"},
-    {code:"ms",name:"Malay",native:"Bahasa Melayu",flag:"🇲🇾"},
+    {code:"ms",name:"Malay",native:"Bahasa Melayu",flag:"🇲🇾"}
   ]},
   {group:"🌍 Middle East & Central Asia", langs:[
     {code:"ar",name:"Arabic",native:"العربية",flag:"🇸🇦"},
@@ -143,19 +140,19 @@ const EXTRA_LANG_OPTIONS = [
     {code:"iw",name:"Hebrew",native:"עברית",flag:"🇮🇱"},
     {code:"kk",name:"Kazakh",native:"Қазақша",flag:"🇰🇿"},
     {code:"uz",name:"Uzbek",native:"Oʻzbek",flag:"🇺🇿"},
-    {code:"az",name:"Azerbaijani",native:"Azərbaycan",flag:"🇦🇿"},
+    {code:"az",name:"Azerbaijani",native:"Azərbaycan",flag:"🇦🇿"}
   ]},
   {group:"🌍 African", langs:[
     {code:"sw",name:"Swahili",native:"Kiswahili",flag:"🇰🇪"},
     {code:"am",name:"Amharic",native:"አማርኛ",flag:"🇪🇹"},
     {code:"yo",name:"Yoruba",native:"Yorùbá",flag:"🇳🇬"},
     {code:"ha",name:"Hausa",native:"Hausa",flag:"🇳🇬"},
-    {code:"zu",name:"Zulu",native:"isiZulu",flag:"🇿🇦"},
-  ]},
+    {code:"zu",name:"Zulu",native:"isiZulu",flag:"🇿🇦"}
+  ]}
 ];
 
-// English wiki subdomains — don't use as translation target
-const ENGLISH_WIKI_CODES = new Set(["en","simple","test","test2"]);
+const ENGLISH_WIKI_CODES = new Set(["en", "simple", "test", "test2"]);
+const DEFAULT_EXTRA = { code: "hi", name: "Hindi", native: "हिन्दी", flag: "🇮🇳" };
 
 function detectPageLang() {
   const parts = location.hostname.split(".");
@@ -167,63 +164,180 @@ function detectPageLang() {
   return null;
 }
 
-// Load both currentLang and extraLang from storage on init
-const DEFAULT_EXTRA = {code:"hi",name:"Hindi",native:"हिन्दी",flag:"🇮🇳"};
 (function initLang() {
-  const p = detectPageLang();
-  if (p) currentLang = p;
-  chrome.storage.local.get(["targetLang","extraLang"], ({ targetLang, extraLang: saved }) => {
+  const detected = detectPageLang();
+  if (detected) currentLang = detected;
+  chrome.storage.local.get(["targetLang", "extraLang"], ({ targetLang, extraLang: savedExtra }) => {
     if (!currentLang) {
       currentLang = WIKI_LANGS[targetLang] || DEFAULT_EXTRA;
     }
-    // Extra lang: find in flat list
-    extraLang = findLangByCode(saved) || DEFAULT_EXTRA;
+    extraLang = findLangByCode(savedExtra) || DEFAULT_EXTRA;
   });
 })();
 
 function findLangByCode(code) {
   if (!code) return null;
   for (const group of EXTRA_LANG_OPTIONS) {
-    const found = group.langs.find(l => l.code === code);
+    const found = group.langs.find(item => item.code === code);
     if (found) return found;
   }
   return null;
 }
 
-// ── Translation fetch ──────────────────────────────────────────────────────────
+let lastMouseX = 0;
+let lastMouseY = 0;
+document.addEventListener("mousemove", e => {
+  lastMouseX = e.pageX;
+  lastMouseY = e.pageY;
+}, { passive: true });
+
+function captureSelectionSnapshot(fallbackText = "") {
+  const el = document.activeElement;
+  if (el && (el.tagName === "TEXTAREA" || el.tagName === "INPUT")) {
+    const raw = el.value.substring(el.selectionStart, el.selectionEnd);
+    const trimmed = raw.trim();
+    if (trimmed.length >= 2) {
+      return {
+        kind: "input",
+        text: trimmed,
+        el,
+        start: el.selectionStart,
+        end: el.selectionEnd,
+        editable: !el.readOnly && !el.disabled,
+        rect: { left: lastMouseX, top: lastMouseY, height: 0, right: lastMouseX }
+      };
+    }
+  }
+
+  const sel = window.getSelection();
+  const selText = sel ? sel.toString().trim() : "";
+  if (sel && sel.rangeCount > 0 && selText.length >= 2) {
+    const range = sel.getRangeAt(0).cloneRange();
+    const container = range.commonAncestorContainer.nodeType === 1
+      ? range.commonAncestorContainer
+      : range.commonAncestorContainer.parentElement;
+    const isEditable = Boolean(container && container.closest('[contenteditable="true"], [contenteditable=""]'));
+    const rect = range.getBoundingClientRect();
+    const safeRect = (!rect.width && !rect.height)
+      ? { left: lastMouseX, top: lastMouseY, height: 0, right: lastMouseX }
+      : rect;
+
+    return {
+      kind: "dom",
+      text: selText,
+      range,
+      editable: isEditable,
+      rect: safeRect
+    };
+  }
+
+  if (fallbackText && fallbackText.trim().length >= 2) {
+    return {
+      kind: "none",
+      text: fallbackText.trim(),
+      editable: false,
+      rect: { left: lastMouseX, top: lastMouseY, height: 0, right: lastMouseX }
+    };
+  }
+
+  return null;
+}
+
+function restoreSelectionVisual(snap) {
+  if (!snap) return;
+  if (snap.kind === "input" && snap.el && snap.el.isConnected) {
+    snap.el.focus();
+    snap.el.setSelectionRange(snap.start, snap.end);
+  } else if (snap.kind === "dom" && snap.range) {
+    try {
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      sel.addRange(snap.range.cloneRange());
+    } catch (_) {}
+  }
+}
+
+function replaceSelectionWithText(newText) {
+  if (!activeSelection || !newText) return false;
+
+  if (activeSelection.kind === "input") {
+    const { el, start, end, editable } = activeSelection;
+    if (!editable || !el || !el.isConnected) return false;
+    const before = el.value.slice(0, start);
+    const after = el.value.slice(end);
+    el.focus();
+    el.value = before + newText + after;
+    const nextPos = start + newText.length;
+    el.setSelectionRange(nextPos, nextPos);
+    el.dispatchEvent(new Event("input", { bubbles: true }));
+    el.dispatchEvent(new Event("change", { bubbles: true }));
+    return true;
+  }
+
+  if (activeSelection.kind === "dom") {
+    const { range, editable } = activeSelection;
+    if (!editable || !range) return false;
+    try {
+      range.deleteContents();
+      const textNode = document.createTextNode(newText);
+      range.insertNode(textNode);
+
+      const sel = window.getSelection();
+      sel.removeAllRanges();
+      const afterRange = document.createRange();
+      afterRange.setStartAfter(textNode);
+      afterRange.collapse(true);
+      sel.addRange(afterRange);
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  return false;
+}
+
 function fetchTranslation(text, targetCode, cb) {
-  fetch("https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl="
-    + encodeURIComponent(targetCode) + "&dt=t&q=" + encodeURIComponent(text))
+  fetch(
+    "https://translate.googleapis.com/translate_a/single?client=gtx&sl=auto&tl=" +
+      encodeURIComponent(targetCode) +
+      "&dt=t&q=" +
+      encodeURIComponent(text)
+  )
     .then(r => r.json())
     .then(data => {
       let out = "";
-      if (data && data[0]) out = data[0].map(i => i[0]).filter(Boolean).join("");
+      if (data && data[0]) {
+        out = data[0].map(item => item[0]).filter(Boolean).join("");
+      }
       cb(null, out || "");
     })
-    .catch(e => cb(e.message, null));
+    .catch(err => cb(err.message, null));
 }
 
-// ── Build popup ────────────────────────────────────────────────────────────────
-function buildPopup(anchorX, anchorY, text) {
-  if (popup) { popup.remove(); popup = null; }
+function buildPopup(anchorX, anchorY, text, snap) {
+  // Stop watching the previous box before it is replaced
+  if (popupResizeObserver) {
+    popupResizeObserver.disconnect();
+    popupResizeObserver = null;
+  }
+  if (popup) {
+    popup.remove();
+    popup = null;
+  }
 
   const wikLang = currentLang || DEFAULT_EXTRA;
-  const extLang = extraLang   || DEFAULT_EXTRA;
-
-  // On English Wikipedia, wiki tab = same as English → skip wiki tab, show extra only
+  const extLang = extraLang || DEFAULT_EXTRA;
   const isEngWiki = ENGLISH_WIKI_CODES.has(location.hostname.split(".")[0]);
-  // Wiki tab label: use native name if short enough, else just name
   const wikiTabLabel = wikLang.native || wikLang.name;
+  const canReplace = Boolean(snap && snap.editable);
 
-  // Build dropdown HTML
-  let dropdownHtml = '<select id="wt-extra-select" style="'
-    + 'background:#2a2b2f;color:#e8eaed;border:1px solid #5f6368;border-radius:6px;'
-    + 'font-size:11px;padding:3px 6px;cursor:pointer;max-width:160px;font-family:inherit">';
+  let dropdownHtml = '<select id="wt-extra-select">';
   for (const grp of EXTRA_LANG_OPTIONS) {
     dropdownHtml += `<optgroup label="${grp.group}">`;
-    for (const l of grp.langs) {
-      const sel = l.code === extLang.code ? " selected" : "";
-      dropdownHtml += `<option value="${l.code}"${sel}>${l.flag} ${l.name} · ${l.native}</option>`;
+    for (const lang of grp.langs) {
+      const selected = lang.code === extLang.code ? " selected" : "";
+      dropdownHtml += `<option value="${lang.code}"${selected}>${lang.flag} ${lang.name} · ${lang.native}</option>`;
     }
     dropdownHtml += "</optgroup>";
   }
@@ -235,11 +349,14 @@ function buildPopup(anchorX, anchorY, text) {
     <div class="wt-header">
       <button class="wt-tab" id="wt-tab-en">🇬🇧 English</button>
       ${!isEngWiki ? `<button class="wt-tab wt-tab-active" id="wt-tab-wiki">${wikLang.flag} ${wikiTabLabel}</button>` : ""}
-      <button class="wt-tab${isEngWiki ? " wt-tab-active":""}" id="wt-tab-extra">${extLang.flag} ${extLang.name}</button>
-      <div style="flex:1"></div>
+      <button class="wt-tab${isEngWiki ? " wt-tab-active" : ""}" id="wt-tab-extra">${extLang.flag} ${extLang.name}</button>
       <button class="wt-close-btn" id="wt-close">✕</button>
     </div>
     <div class="wt-body">
+      <div class="wt-selection-note">
+        <span>Selected: <strong>${escapeHtml(truncateText(text, 70))}</strong></span>
+        <span class="wt-selection-pill">${canReplace ? "Editable selection held" : "Read-only text (Copy mode)"}</span>
+      </div>
       <div id="wt-en-panel" style="display:none">
         <div class="wt-loading" id="wt-en-loading"><div class="wt-spinner"></div><span>Translating…</span></div>
         <p class="wt-tgt-text" id="wt-en-text"></p>
@@ -249,108 +366,116 @@ function buildPopup(anchorX, anchorY, text) {
         <div class="wt-loading" id="wt-wiki-loading"><div class="wt-spinner"></div><span>Translating…</span></div>
         <p class="wt-tgt-text" id="wt-wiki-text"></p>
       </div>` : ""}
-      <div id="wt-extra-panel" style="display:${isEngWiki?"block":"none"}">
+      <div id="wt-extra-panel" style="display:${isEngWiki ? "block" : "none"}">
         <div class="wt-loading" id="wt-extra-loading"><div class="wt-spinner"></div><span>Translating…</span></div>
         <p class="wt-tgt-text" id="wt-extra-text"></p>
       </div>
     </div>
     <div class="wt-footer">
       <button class="wt-copy-btn" id="wt-copy">📋 Copy</button>
-      <div style="display:flex;align-items:center;gap:5px;flex:1;min-width:0">
-        ${dropdownHtml}
-      </div>
+      <button class="wt-replace-btn" id="wt-replace" ${canReplace ? "" : 'title="Select inside an input, textarea, or editable field to replace in-place"'}>↩️ Replace</button>
+      ${dropdownHtml}
       <button class="wt-fullpage-btn" id="wt-fullpage">Full page</button>
-      <span class="wt-brand">
-        <svg width="12" height="12" viewBox="0 0 24 24" fill="none" style="vertical-align:middle">
-          <path d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z" fill="#4285F4"/>
-          <path d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.57-2.77c-.98.66-2.23 1.06-3.71 1.06-2.86 0-5.29-1.93-6.16-4.53H2.18v2.84C3.99 20.53 7.7 23 12 23z" fill="#34A853"/>
-          <path d="M5.84 14.09c-.22-.66-.35-1.36-.35-2.09s.13-1.43.35-2.09V7.07H2.18C1.43 8.55 1 10.22 1 12s.43 3.45 1.18 4.93l3.66-2.84z" fill="#FBBC05"/>
-          <path d="M12 5.38c1.62 0 3.06.56 4.21 1.64l3.15-3.15C17.45 2.09 14.97 1 12 1 7.7 1 3.99 3.47 2.18 7.07l3.66 2.84c.87-2.6 3.3-4.53 6.16-4.53z" fill="#EA4335"/>
-        </svg>
-        G Translate
-      </span>
-    </div>`;
+      <span class="wt-brand">G Translate</span>
+    </div>
+  `;
 
-  // Initial position
-  const vw = document.documentElement.clientWidth + window.scrollX;
-  popup.style.left = Math.max(8, Math.min(anchorX - 20, vw - 470)) + "px";
-  popup.style.top  = (anchorY + 14) + "px";
+  // Add the box to the page, place it near the selection, then enable dragging
   document.body.appendChild(popup);
   positionPopup(anchorX, anchorY);
+  makePopupDraggable(popup);
 
-  // Set initial tab state
+  // Keep mouse-wheel scrolling inside the box, so pages like Google Sheets do not scroll instead
+  popup.addEventListener("wheel", e => e.stopPropagation(), { passive: true });
+
+  // Translations arrive later and make the box taller, so pull it back on screen when its size changes
+  popupResizeObserver = new ResizeObserver(() => {
+    if (popup) movePopupTo(popup.offsetLeft, popup.offsetTop);
+  });
+  popupResizeObserver.observe(popup);
+
+  restoreSelectionVisual(snap);
   currentTab = isEngWiki ? "extra" : "wiki";
 
-  // Tab events
   popup.querySelector("#wt-tab-en").addEventListener("click", () => setTab("en"));
-  if (!isEngWiki) popup.querySelector("#wt-tab-wiki").addEventListener("click", () => setTab("wiki"));
+  if (!isEngWiki) {
+    popup.querySelector("#wt-tab-wiki").addEventListener("click", () => setTab("wiki"));
+  }
   popup.querySelector("#wt-tab-extra").addEventListener("click", () => setTab("extra"));
-
-  // Close
   popup.querySelector("#wt-close").addEventListener("click", closePopup);
 
-  // Copy active tab
   popup.querySelector("#wt-copy").addEventListener("click", () => {
-    const idMap = {en:"#wt-en-text", wiki:"#wt-wiki-text", extra:"#wt-extra-text"};
-    const el = popup.querySelector(idMap[currentTab]);
-    const val = (el?.textContent || "").trim();
-    if (val) {
-      navigator.clipboard.writeText(val).then(() => {
-        const btn = popup.querySelector("#wt-copy");
-        if (btn) btn.textContent = "✅ Copied!";
-        setTimeout(closePopup, 800);
-      }).catch(() => closePopup());
+    const activeText = getActiveTranslationText();
+    if (!activeText) return;
+    navigator.clipboard.writeText(activeText).then(() => {
+      const btn = popup.querySelector("#wt-copy");
+      if (btn) btn.textContent = "✅ Copied!";
+      setTimeout(closePopup, 800);
+    }).catch(() => closePopup());
+  });
+
+  popup.querySelector("#wt-replace").addEventListener("click", () => {
+    const activeText = getActiveTranslationText();
+    if (!activeText) return;
+    const btn = popup.querySelector("#wt-replace");
+    const didReplace = replaceSelectionWithText(activeText);
+    if (didReplace) {
+      if (btn) btn.textContent = "✅ Replaced!";
+      setTimeout(closePopup, 600);
+    } else {
+      navigator.clipboard.writeText(activeText).catch(() => {});
+      if (btn) btn.textContent = "📋 Copied";
     }
   });
 
-  // Full page
   popup.querySelector("#wt-fullpage").addEventListener("click", () => {
-    const c = (currentLang?.code || "hi");
-    window.open("https://translate.google.com/translate?sl=auto&tl=" + c + "&u=" + encodeURIComponent(location.href), "_blank");
+    const targetCode = currentLang?.code || "hi";
+    window.open(
+      "https://translate.google.com/translate?sl=auto&tl=" +
+        targetCode +
+        "&u=" +
+        encodeURIComponent(location.href),
+      "_blank"
+    );
   });
 
-  // Dropdown: change extra language, save, re-fetch
   popup.querySelector("#wt-extra-select").addEventListener("change", e => {
-    const newLang = findLangByCode(e.target.value);
-    if (!newLang) return;
-    extraLang = newLang;
-    chrome.storage.local.set({ extraLang: newLang.code });
-    // Update tab label
+    const nextLang = findLangByCode(e.target.value);
+    if (!nextLang) return;
+    extraLang = nextLang;
+    chrome.storage.local.set({ extraLang: nextLang.code });
     const tabBtn = popup.querySelector("#wt-tab-extra");
-    if (tabBtn) tabBtn.textContent = newLang.flag + " " + newLang.name;
-    // Clear and re-fetch extra panel
-    const loading = popup.querySelector("#wt-extra-loading");
-    const textEl  = popup.querySelector("#wt-extra-text");
-    if (loading) loading.style.display = "flex";
-    if (textEl)  textEl.textContent = "";
+    if (tabBtn) tabBtn.textContent = nextLang.flag + " " + nextLang.name;
+
+    const loadingEl = popup.querySelector("#wt-extra-loading");
+    const textEl = popup.querySelector("#wt-extra-text");
+    if (loadingEl) loadingEl.style.display = "flex";
+    if (textEl) textEl.textContent = "";
     setTab("extra");
-    fetchTranslation(text, newLang.code, (err, result) => {
+
+    fetchTranslation(text, nextLang.code, (err, result) => {
       if (!popup) return;
       popup.querySelector("#wt-extra-loading").style.display = "none";
       popup.querySelector("#wt-extra-text").textContent = (err || !result)
-        ? "⚠️ Translation failed." : result;
+        ? "⚠️ Translation failed."
+        : result;
     });
   });
 
-  // ── Fire all three fetches in parallel ──
-  // 1. English
   fetchTranslation(text, "en", (err, result) => {
     if (!popup) return;
     popup.querySelector("#wt-en-loading").style.display = "none";
     popup.querySelector("#wt-en-text").textContent = (err || !result) ? "⚠️ Translation failed." : result;
   });
 
-  // 2. Wiki language (skip if English Wikipedia)
   if (!isEngWiki) {
-    const wikiCode = wikLang.code;
-    fetchTranslation(text, wikiCode, (err, result) => {
+    fetchTranslation(text, wikLang.code, (err, result) => {
       if (!popup) return;
       popup.querySelector("#wt-wiki-loading").style.display = "none";
       popup.querySelector("#wt-wiki-text").textContent = (err || !result) ? "⚠️ Translation failed." : result;
     });
   }
 
-  // 3. Extra language
   fetchTranslation(text, extLang.code, (err, result) => {
     if (!popup) return;
     popup.querySelector("#wt-extra-loading").style.display = "none";
@@ -358,27 +483,48 @@ function buildPopup(anchorX, anchorY, text) {
   });
 }
 
+function getActiveTranslationText() {
+  if (!popup) return "";
+  const map = { en: "#wt-en-text", wiki: "#wt-wiki-text", extra: "#wt-extra-text" };
+  const val = (popup.querySelector(map[currentTab])?.textContent || "").trim();
+  if (!val || val.startsWith("⚠️")) return "";
+  return val;
+}
+
 function setTab(which) {
   if (!popup) return;
   currentTab = which;
-  const panels = {en:"wt-en-panel", wiki:"wt-wiki-panel", extra:"wt-extra-panel"};
-  const tabs   = {en:"wt-tab-en",   wiki:"wt-tab-wiki",   extra:"wt-tab-extra"};
+  popup.querySelector(".wt-body").scrollTop = 0; // each tab starts from the first line
+  const panels = { en: "wt-en-panel", wiki: "wt-wiki-panel", extra: "wt-extra-panel" };
+  const tabs = { en: "wt-tab-en", wiki: "wt-tab-wiki", extra: "wt-tab-extra" };
   for (const [key, panelId] of Object.entries(panels)) {
     const panel = popup.querySelector("#" + panelId);
-    const tab   = popup.querySelector("#" + tabs[key]);
+    const tab = popup.querySelector("#" + tabs[key]);
     if (panel) panel.style.display = key === which ? "block" : "none";
-    if (tab)   tab.classList.toggle("wt-tab-active", key === which);
+    if (tab) tab.classList.toggle("wt-tab-active", key === which);
   }
 }
 
 function closePopup() {
-  if (popup) { popup.remove(); popup = null; }
+  // Release the size watcher together with the box
+  if (popupResizeObserver) {
+    popupResizeObserver.disconnect();
+    popupResizeObserver = null;
+  }
+  if (popup) {
+    popup.remove();
+    popup = null;
+  }
+  activeSelection = null;
 }
 
-// ── T float button – anchored to selection rect, not mouse ───────────────────
-function showFloatBtn(rect, text) {
+function showFloatBtn(snap) {
   removeFloatBtn();
-  const lang = currentLang || {flag:"🌐", name:"Translate"};
+  const lang = currentLang || { flag: "🌐", name: "Translate" };
+  const rect = snap.rect;
+  const x = Math.max(4, rect.left + window.scrollX - 36);
+  const y = rect.top + window.scrollY + (rect.height / 2) - 14;
+
   floatBtn = document.createElement("button");
   floatBtn.id = "wt-floatbtn";
   floatBtn.title = "Translate to " + lang.name;
@@ -386,118 +532,144 @@ function showFloatBtn(rect, text) {
     <span style="font-size:13px;font-weight:700;color:#fff;line-height:1">T</span>
     <span style="font-size:10px;position:absolute;bottom:-1px;right:-1px">${lang.flag}</span>`;
 
-  // Position: left edge of selection rect, vertically centred
-  const x = Math.max(4, rect.left + window.scrollX - 36);
-  const y = rect.top  + window.scrollY + (rect.height / 2) - 14;
-
   floatBtn.style.cssText = `
     position: absolute;
     z-index: 2147483646;
     left: ${x}px;
     top: ${y}px;
-    width: 28px; height: 28px;
-    border: none; border-radius: 6px;
+    width: 28px;
+    height: 28px;
+    border: none;
+    border-radius: 6px;
     background: linear-gradient(135deg, #1a73e8, #12b5cb);
     cursor: pointer;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.35);
-    display: flex; align-items: center; justify-content: center;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
     padding: 0;
   `;
+
   document.body.appendChild(floatBtn);
 
-  floatBtn.addEventListener("mousedown", e => { e.preventDefault(); e.stopPropagation(); });
+  floatBtn.addEventListener("mousedown", e => {
+    e.preventDefault();
+    e.stopPropagation();
+  });
+
   floatBtn.addEventListener("click", e => {
     e.stopPropagation();
-    const sel = window.getSelection();
-    const selText = sel ? sel.toString().trim() : "";
+    const freshSnap = captureSelectionSnapshot(snap.text) || snap;
+    activeSelection = freshSnap;
     removeFloatBtn();
-    if (selText) buildPopup(x, y, selText);
+    if (freshSnap && freshSnap.text) {
+      buildPopup(x, y, freshSnap.text, freshSnap);
+    }
   });
 }
 
 function removeFloatBtn() {
-  if (floatBtn) { floatBtn.remove(); floatBtn = null; }
+  if (floatBtn) {
+    floatBtn.remove();
+    floatBtn = null;
+  }
 }
 
-// ── Track mouse for textarea fallback ────────────────────────────────────────
-let lastMouseX = 0, lastMouseY = 0;
-document.addEventListener("mousemove", e => { lastMouseX = e.pageX; lastMouseY = e.pageY; }, { passive: true });
-
-// ── Get selection info ────────────────────────────────────────────────────────
-function getSelectionInfo() {
-  // Textarea / input
-  const el = document.activeElement;
-  if (el && (el.tagName === "TEXTAREA" || el.tagName === "INPUT")) {
-    const text = el.value.substring(el.selectionStart, el.selectionEnd).trim();
-    if (text.length >= 2) {
-      return {
-        text,
-        rect: { left: lastMouseX, top: lastMouseY, height: 0, right: lastMouseX }
-      };
-    }
-  }
-  // Normal DOM
-  const sel = window.getSelection();
-  const text = sel ? sel.toString().trim() : "";
-  if (text.length < 2 || !sel.rangeCount) return null;
-  const rect = sel.getRangeAt(0).getBoundingClientRect();
-  // Fallback to mouse if rect is degenerate
-  if (!rect.width && !rect.height) {
-    return { text, rect: { left: lastMouseX, top: lastMouseY, height: 0, right: lastMouseX } };
-  }
-  return { text, rect };
-}
-
-// ── mouseup → show T button ───────────────────────────────────────────────────
-document.addEventListener("mouseup", () => {
+document.addEventListener("mouseup", e => {
+  // Clicks and scrollbar drags inside the translation box must not create a new "T" button
+  if (popup && popup.contains(e.target)) return;
+  // Releasing on the "T" button itself must not recreate it on top of the opened box
+  if (floatBtn && floatBtn.contains(e.target)) return;
   setTimeout(() => {
-    const p = detectPageLang(); if (p) currentLang = p;
-    const info = getSelectionInfo();
-    if (!info) { removeFloatBtn(); return; }
-    showFloatBtn(info.rect, info.text);
+    const detected = detectPageLang();
+    if (detected) currentLang = detected;
+    const snap = captureSelectionSnapshot();
+    if (!snap) {
+      removeFloatBtn();
+      return;
+    }
+    showFloatBtn(snap);
   }, 30);
 });
 
 document.addEventListener("mousedown", e => {
-  if (floatBtn && !floatBtn.contains(e.target)) removeFloatBtn();
+  if (floatBtn && !floatBtn.contains(e.target)) {
+    removeFloatBtn();
+  }
 });
 
-// ── Context menu message ──────────────────────────────────────────────────────
 chrome.runtime.onMessage.addListener((req, sender, sendResponse) => {
   if (req.action === "translateText" && req.text) {
     if (req.lang) currentLang = req.lang;
-    else { const p = detectPageLang(); if (p) currentLang = p; }
+    else {
+      const detected = detectPageLang();
+      if (detected) currentLang = detected;
+    }
+    const snap = captureSelectionSnapshot(req.text);
+    activeSelection = snap;
     const x = lastMouseX + window.scrollX;
     const y = lastMouseY + window.scrollY + 20;
     removeFloatBtn();
-    buildPopup(x, y, req.text);
+    buildPopup(x, y, req.text, snap);
     sendResponse({ ok: true });
   }
 });
 
-// Pending injection fallback
 if (window.__wtPendingTranslation) {
-  const {text, lang} = window.__wtPendingTranslation;
+  const { text, lang } = window.__wtPendingTranslation;
   currentLang = lang;
   delete window.__wtPendingTranslation;
-  buildPopup(window.scrollX + 80, window.scrollY + 160, text);
+  const snap = captureSelectionSnapshot(text);
+  activeSelection = snap;
+  buildPopup(window.scrollX + 80, window.scrollY + 160, text, snap);
 }
 
-// ── Utilities ─────────────────────────────────────────────────────────────────
+// Move the box to (left, top) in screen coordinates, keeping all of it visible
+function movePopupTo(left, top) {
+  if (!popup) return;
+  const maxLeft = document.documentElement.clientWidth - popup.offsetWidth - 8;
+  const maxTop = window.innerHeight - popup.offsetHeight - 8;
+  popup.style.left = Math.max(8, Math.min(left, maxLeft)) + "px";
+  popup.style.top = Math.max(8, Math.min(top, maxTop)) + "px";
+}
+
+// First placement: below the selection, or above it if there is not enough room
 function positionPopup(x, y) {
   if (!popup) return;
-  requestAnimationFrame(() => {
-    if (!popup) return;
-    const vw = document.documentElement.clientWidth  + window.scrollX;
-    const vh = document.documentElement.clientHeight + window.scrollY;
-    const pw = popup.offsetWidth  || 460;
-    const ph = popup.offsetHeight || 200;
-    const left = Math.max(8, Math.min(x - 20, vw - pw - 12));
-    const top  = (y + ph + 12 > vh) ? Math.max(8, y - ph - 40) : y + 14;
-    popup.style.left = left + "px";
-    popup.style.top  = top  + "px";
-  });
+  // x and y are page coordinates; the box is fixed, so convert to screen coordinates
+  const screenX = x - window.scrollX;
+  const screenY = y - window.scrollY;
+  const height = popup.offsetHeight || 200;
+  const fitsBelow = screenY + 14 + height <= window.innerHeight;
+  movePopupTo(screenX - 20, fitsBelow ? screenY + 14 : screenY - height - 40);
 }
+
+// Let the user drag the box by its top bar (tabs and close button still click normally)
+function makePopupDraggable(box) {
+  const handle = box.querySelector(".wt-header");
+  let drag = null; // distance between the pointer and the box corner while dragging
+
+  handle.addEventListener("pointerdown", e => {
+    if (e.button !== 0 || e.target.closest("button")) return; // left button on empty bar only
+    drag = { dx: e.clientX - box.offsetLeft, dy: e.clientY - box.offsetTop };
+    handle.setPointerCapture(e.pointerId); // keep receiving moves even over iframes
+    e.preventDefault(); // keeps the page's text selection, so Replace still works
+  });
+
+  handle.addEventListener("pointermove", e => {
+    if (drag) movePopupTo(e.clientX - drag.dx, e.clientY - drag.dy);
+  });
+
+  // Finish dragging on release or if the browser cancels the pointer
+  const stop = () => { drag = null; };
+  handle.addEventListener("pointerup", stop);
+  handle.addEventListener("pointercancel", stop);
+}
+
 function escapeHtml(s) {
-  return String(s).replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;");
+  return String(s).replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+}
+
+function truncateText(s, maxLen) {
+  return s.length > maxLen ? s.slice(0, maxLen) + "…" : s;
 }

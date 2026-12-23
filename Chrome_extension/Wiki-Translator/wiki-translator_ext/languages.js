@@ -1,10 +1,4 @@
-// Comprehensive language list – all Google Translate supported + Wikipedia extras
-// Format: { code, name, nativeName, flag, region, wikiCode }
-// wikiCode = Wikipedia subdomain (if different from Google Translate code)
-
 const ALL_LANGUAGES = [
-
-  // ── INDIC / SOUTH ASIAN ────────────────────────────────────────────────────
   {code:"hi",   name:"Hindi",              native:"हिन्दी",          flag:"🇮🇳", region:"Indic"},
   {code:"ne",   name:"Nepali",             native:"नेपाली",           flag:"🇳🇵", region:"Indic"},
   {code:"mr",   name:"Marathi",            native:"मराठी",            flag:"🇮🇳", region:"Indic"},
@@ -36,15 +30,11 @@ const ALL_LANGUAGES = [
   {code:"dz",   name:"Dzongkha",           native:"རྫོང་ཁ",            flag:"🇧🇹", region:"Indic", wikiCode:"dz", gtFallback:"ne"},
   {code:"bo",   name:"Tibetan",            native:"བོད་ཡིག",           flag:"🇨🇳", region:"Indic"},
   {code:"si",   name:"Sinhala",            native:"සිංහල",             flag:"🇱🇰", region:"Indic"},
-
-  // ── DRAVIDIAN ──────────────────────────────────────────────────────────────
   {code:"ta",   name:"Tamil",              native:"தமிழ்",             flag:"🇮🇳", region:"Dravidian"},
   {code:"te",   name:"Telugu",             native:"తెలుగు",            flag:"🇮🇳", region:"Dravidian"},
   {code:"kn",   name:"Kannada",            native:"ಕನ್ನಡ",             flag:"🇮🇳", region:"Dravidian"},
   {code:"ml",   name:"Malayalam",          native:"മലയാളം",            flag:"🇮🇳", region:"Dravidian"},
   {code:"tcy",  name:"Tulu",               native:"ತುಳು",              flag:"🇮🇳", region:"Dravidian", wikiCode:"tcy", gtFallback:"kn"},
-
-  // ── CENTRAL ASIAN / TURKIC ─────────────────────────────────────────────────
   {code:"kk",   name:"Kazakh",             native:"Қазақша",           flag:"🇰🇿", region:"Central Asian"},
   {code:"ky",   name:"Kyrgyz",             native:"Кыргызча",          flag:"🇰🇬", region:"Central Asian"},
   {code:"uz",   name:"Uzbek",              native:"Oʻzbek",             flag:"🇺🇿", region:"Central Asian"},
@@ -68,8 +58,6 @@ const ALL_LANGUAGES = [
   {code:"kv",   name:"Komi",               native:"Коми",               flag:"🇷🇺", region:"Central Asian", wikiCode:"kv", gtFallback:"ru"},
   {code:"myv",  name:"Erzya",              native:"Эрзянь",             flag:"🇷🇺", region:"Central Asian", wikiCode:"myv", gtFallback:"ru"},
   {code:"mdf",  name:"Moksha",             native:"Мокшень",            flag:"🇷🇺", region:"Central Asian", wikiCode:"mdf", gtFallback:"ru"},
-
-  // ── EAST / SOUTHEAST ASIAN ────────────────────────────────────────────────
   {code:"ja",   name:"Japanese",           native:"日本語",              flag:"🇯🇵", region:"East Asian"},
   {code:"ko",   name:"Korean",             native:"한국어",              flag:"🇰🇷", region:"East Asian"},
   {code:"zh-CN",name:"Chinese (Simplified)",native:"中文简体",           flag:"🇨🇳", region:"East Asian"},
@@ -91,8 +79,6 @@ const ALL_LANGUAGES = [
   {code:"tl",   name:"Tagalog",             native:"Tagalog",           flag:"🇵🇭", region:"SE Asian", wikiCode:"tl", gtFallback:"fil"},
   {code:"mi",   name:"Maori",               native:"Te Reo Māori",      flag:"🇳🇿", region:"SE Asian"},
   {code:"haw",  name:"Hawaiian",            native:"ʻŌlelo Hawaiʻi",    flag:"🇺🇸", region:"SE Asian"},
-
-  // ── MIDDLE EAST / WEST ASIAN ──────────────────────────────────────────────
   {code:"ar",   name:"Arabic",              native:"العربية",           flag:"🇸🇦", region:"Middle East"},
   {code:"fa",   name:"Persian (Farsi)",     native:"فارسی",             flag:"🇮🇷", region:"Middle East"},
   {code:"iw",   name:"Hebrew",              native:"עברית",             flag:"🇮🇱", region:"Middle East"},
@@ -104,8 +90,6 @@ const ALL_LANGUAGES = [
   {code:"glk",  name:"Gilaki",              native:"گیلکی",             flag:"🇮🇷", region:"Middle East", wikiCode:"glk", gtFallback:"fa"},
   {code:"mzn",  name:"Mazanderani",         native:"مازِرونی",          flag:"🇮🇷", region:"Middle East", wikiCode:"mzn", gtFallback:"fa"},
   {code:"lrc",  name:"Northern Luri",       native:"لۊری شومالی",       flag:"🇮🇷", region:"Middle East", wikiCode:"lrc", gtFallback:"fa"},
-
-  // ── EUROPEAN ──────────────────────────────────────────────────────────────
   {code:"en",   name:"English",             native:"English",           flag:"🇬🇧", region:"European"},
   {code:"fr",   name:"French",              native:"Français",          flag:"🇫🇷", region:"European"},
   {code:"de",   name:"German",              native:"Deutsch",           flag:"🇩🇪", region:"European"},
@@ -143,8 +127,6 @@ const ALL_LANGUAGES = [
   {code:"gl",   name:"Galician",            native:"Galego",            flag:"🇪🇸", region:"European"},
   {code:"af",   name:"Afrikaans",           native:"Afrikaans",         flag:"🇿🇦", region:"European"},
   {code:"sq",   name:"Albanian",            native:"Shqip",             flag:"🇦🇱", region:"European"},
-  {code:"hy",   name:"Armenian",            native:"Հայերեն",           flag:"🇦🇲", region:"European"},
-  {code:"az",   name:"Azerbaijani",         native:"Azərbaycan",        flag:"🇦🇿", region:"European"},
   {code:"tr",   name:"Turkish",             native:"Türkçe",            flag:"🇹🇷", region:"European"},
   {code:"la",   name:"Latin",               native:"Latina",            flag:"🏛️",  region:"European"},
   {code:"eo",   name:"Esperanto",           native:"Esperanto",         flag:"🌍",  region:"European"},
@@ -187,16 +169,12 @@ const ALL_LANGUAGES = [
   {code:"nb",   name:"Norwegian Bokmål",    native:"Bokmål",            flag:"🇳🇴", region:"European", wikiCode:"nb", gtFallback:"no"},
   {code:"smn",  name:"Inari Sami",          native:"Anarâškielâ",       flag:"🇫🇮", region:"European", wikiCode:"smn", gtFallback:"fi"},
   {code:"se",   name:"Northern Sami",       native:"Sámegiella",        flag:"🇳🇴", region:"European", wikiCode:"se", gtFallback:"no"},
-  {code:"hy",   name:"Armenian",            native:"Հայերեն",           flag:"🇦🇲", region:"European"},
-  {code:"ka",   name:"Georgian",            native:"ქართული",           flag:"🇬🇪", region:"European"},
   {code:"ab",   name:"Abkhazian",           native:"Аҧсшәа",            flag:"🇬🇪", region:"European", wikiCode:"ab", gtFallback:"ru"},
   {code:"ce",   name:"Chechen",             native:"Нохчийн",           flag:"🇷🇺", region:"European", wikiCode:"ce", gtFallback:"ru"},
   {code:"av",   name:"Avar",                native:"Авар",              flag:"🇷🇺", region:"European", wikiCode:"av", gtFallback:"ru"},
   {code:"inh",  name:"Ingush",              native:"ГӀалгӀай",          flag:"🇷🇺", region:"European", wikiCode:"inh", gtFallback:"ru"},
   {code:"lez",  name:"Lezgian",             native:"Лезги",             flag:"🇷🇺", region:"European", wikiCode:"lez", gtFallback:"ru"},
   {code:"tab",  name:"Tabasaran",           native:"Табасаран",         flag:"🇷🇺", region:"European", wikiCode:"tab", gtFallback:"ru"},
-
-  // ── AFRICAN ───────────────────────────────────────────────────────────────
   {code:"sw",   name:"Swahili",             native:"Kiswahili",         flag:"🇰🇪", region:"African"},
   {code:"am",   name:"Amharic",             native:"አማርኛ",             flag:"🇪🇹", region:"African"},
   {code:"ha",   name:"Hausa",               native:"Hausa",             flag:"🇳🇬", region:"African"},
@@ -204,7 +182,6 @@ const ALL_LANGUAGES = [
   {code:"ig",   name:"Igbo",                native:"Igbo",              flag:"🇳🇬", region:"African"},
   {code:"zu",   name:"Zulu",                native:"isiZulu",           flag:"🇿🇦", region:"African"},
   {code:"xh",   name:"Xhosa",               native:"isiXhosa",          flag:"🇿🇦", region:"African"},
-  {code:"af",   name:"Afrikaans",           native:"Afrikaans",         flag:"🇿🇦", region:"African"},
   {code:"so",   name:"Somali",              native:"Soomaali",          flag:"🇸🇴", region:"African"},
   {code:"st",   name:"Sesotho",             native:"Sesotho",           flag:"🇱🇸", region:"African"},
   {code:"sn",   name:"Shona",               native:"chiShona",          flag:"🇿🇼", region:"African"},
@@ -224,7 +201,6 @@ const ALL_LANGUAGES = [
   {code:"wo",   name:"Wolof",               native:"Wolof",             flag:"🇸🇳", region:"African", wikiCode:"wo", gtFallback:"fr"},
   {code:"ff",   name:"Fula (Fulfulde)",     native:"Fulfulde",          flag:"🇳🇬", region:"African", wikiCode:"ff", gtFallback:"ha"},
   {code:"sg",   name:"Sango",               native:"Sängö",             flag:"🇨🇫", region:"African", wikiCode:"sg", gtFallback:"fr"},
-  {code:"ln",   name:"Lingala",             native:"Lingála",           flag:"🇨🇩", region:"African"},
   {code:"kg",   name:"Kongo",               native:"Kikongo",           flag:"🇨🇩", region:"African", wikiCode:"kg", gtFallback:"fr"},
   {code:"ak",   name:"Akan",                native:"Akan",              flag:"🇬🇭", region:"African", wikiCode:"ak", gtFallback:"tw"},
   {code:"tn",   name:"Tswana",              native:"Setswana",          flag:"🇧🇼", region:"African", wikiCode:"tn", gtFallback:"st"},
@@ -235,36 +211,25 @@ const ALL_LANGUAGES = [
   {code:"ki",   name:"Kikuyu",              native:"Gĩkũyũ",            flag:"🇰🇪", region:"African", wikiCode:"ki", gtFallback:"sw"},
   {code:"rn",   name:"Kirundi",             native:"Kirundi",           flag:"🇧🇮", region:"African", wikiCode:"rn", gtFallback:"rw"},
   {code:"dz",   name:"Dzongkha",            native:"རྫོང་ཁ",           flag:"🇧🇹", region:"African"},
-
-  // ── AMERICAS / INDIGENOUS ─────────────────────────────────────────────────
   {code:"qu",   name:"Quechua",             native:"Runasimi",          flag:"🇵🇪", region:"Americas"},
   {code:"ay",   name:"Aymara",              native:"Aymar aru",         flag:"🇧🇴", region:"Americas"},
   {code:"gn",   name:"Guarani",             native:"Avañe'ẽ",           flag:"🇵🇾", region:"Americas"},
   {code:"ht",   name:"Haitian Creole",      native:"Kreyòl ayisyen",    flag:"🇭🇹", region:"Americas"},
   {code:"nah",  name:"Nahuatl",             native:"Nāhuatl",           flag:"🇲🇽", region:"Americas", wikiCode:"nah", gtFallback:"es"},
   {code:"myn",  name:"Mayan (Yucatec)",     native:"Maya",              flag:"🇲🇽", region:"Americas", wikiCode:"yua", gtFallback:"es"},
-
-  // ── PACIFIC ───────────────────────────────────────────────────────────────
   {code:"sm",   name:"Samoan",              native:"Gagana fa'a Samoa", flag:"🇼🇸", region:"Pacific", wikiCode:"sm", gtFallback:"en"},
   {code:"to",   name:"Tongan",              native:"lea faka-Tonga",    flag:"🇹🇴", region:"Pacific", wikiCode:"to", gtFallback:"en"},
   {code:"fj",   name:"Fijian",              native:"Vosa Vakaviti",     flag:"🇫🇯", region:"Pacific", wikiCode:"fj", gtFallback:"en"},
-
-  // ── CONSTRUCTED / OTHER ───────────────────────────────────────────────────
-  {code:"eo",   name:"Esperanto",           native:"Esperanto",         flag:"🌍",  region:"Constructed"},
-  {code:"la",   name:"Latin",               native:"Latina",            flag:"🏛️",  region:"Constructed"},
-  {code:"yi",   name:"Yiddish",             native:"ייִדיש",            flag:"🌍",  region:"Constructed"},
-  {code:"hmn",  name:"Hmong",               native:"Hmoob",             flag:"🇱🇦", region:"Other"},
-  {code:"fy",   name:"Western Frisian",     native:"Frysk",             flag:"🇳🇱", region:"Other"},
+  {code:"hmn",  name:"Hmong",               native:"Hmoob",             flag:"🇱🇦", region:"Other"}
 ];
 
-// Deduplicate by code, keeping first occurrence
 const seen = new Set();
 const LANGUAGES = ALL_LANGUAGES.filter(l => {
   if (seen.has(l.code)) return false;
-  seen.add(l.code); return true;
+  seen.add(l.code);
+  return true;
 });
 
-// Build lookup map by code and by Wikipedia subdomain
 const LANG_BY_CODE = {};
 const LANG_BY_WIKI = {};
 LANGUAGES.forEach(l => {
@@ -272,5 +237,4 @@ LANGUAGES.forEach(l => {
   LANG_BY_WIKI[l.wikiCode || l.code] = l;
 });
 
-// Export
 if (typeof module !== "undefined") module.exports = { LANGUAGES, LANG_BY_CODE, LANG_BY_WIKI };
