@@ -8,7 +8,7 @@
 [![Manifest](https://img.shields.io/badge/Manifest-v3-purple?style=flat-square)](https://developer.chrome.com/docs/extensions/mv3/)
 [![Wikipedia](https://img.shields.io/badge/works%20on-Wikipedia-gray?style=flat-square&logo=wikipedia)](https://www.wikipedia.org)
 
----
+--- 
 
 ## ✨ Features
 
