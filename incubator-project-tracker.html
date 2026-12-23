@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Wiki's Lazy Coders — Incubator Project Tracker</title>
+<link rel="icon" type="image/png" href="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/250px-Wiki_s_Lazy_Coders_logo_small_transparent.png?utm_source=meta.wikimedia.org&amp;utm_campaign=index&amp;utm_content=thumbnail">
+<link rel="apple-touch-icon" href="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/250px-Wiki_s_Lazy_Coders_logo_small_transparent.png?utm_source=meta.wikimedia.org&amp;utm_campaign=index&amp;utm_content=thumbnail">
+<meta name="theme-color" content="#2f3f9e">
+<meta name="description" content="Wikis Lazy Coders — Wikimedia Incubator Wp/wlx contribution analytics and reporting.">
+<style>
+/* Theme colours: indigo and ochre, with a dark variant */
+:root{color-scheme:light;--bg:#f6f7fb;--card:#fff;--ink:#1b2140;--mute:#5b6282;--line:#d9dcea;--acc:#2f3f9e;--bar:#c4820e}
+@media(prefers-color-scheme:dark){:root{color-scheme:dark;--bg:#12152a;--card:#1a1e38;--ink:#e8eaf6;--mute:#a2a8c8;--line:#2e3459;--acc:#98a6ff;--bar:#f0ab35}}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,sans-serif}
+main{max-width:1100px;margin:auto;padding:24px 16px}
+h1{margin:0 0 4px;font-size:28px}.brand-header{display:flex;align-items:center;gap:16px;border-bottom:1px solid var(--line);padding-bottom:14px;margin-bottom:20px}.brand-mark{display:grid;place-items:center;width:76px;height:76px;flex:0 0 76px;border-radius:12px;background:var(--card);border:1px solid var(--line);overflow:hidden}.brand-mark img{width:100%;height:100%;object-fit:contain}.brand-name{font-size:12px;font-weight:750;letter-spacing:.12em;text-transform:uppercase;color:var(--acc)}.brand-footer{margin:30px 0 8px;padding:16px 0;border-top:1px solid var(--line);font-size:13px;color:var(--mute);text-align:center}.period-btn.active{background:var(--acc);color:#fff;border-color:var(--acc);font-weight:700}.period-btn{transition:background .15s,color .15s,border-color .15s}.brand-footer strong{color:var(--ink)}
+p{color:var(--mute);max-width:75ch}
+textarea,input,select,button{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:6px;padding:7px 10px}
+textarea{width:100%;box-sizing:border-box;min-height:130px}
+button{cursor:pointer;border-color:var(--acc);color:var(--acc)}
+button.go{background:var(--acc);color:var(--bg)}
+button:disabled{opacity:.5;cursor:default}
+.row{display:flex;flex-wrap:wrap;gap:10px;margin:10px 0;align-items:center}.project-panel{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px;margin:16px 0}.project-panel label{font-weight:650}.project-code-custom{min-width:170px}.hint{font-size:12px;color:var(--mute)}
+.wrap{overflow-x:auto;background:var(--card);border:1px solid var(--line);border-radius:8px}
+table{border-collapse:collapse;width:100%;white-space:nowrap}
+th,td{padding:7px 12px;border-bottom:1px solid var(--line);text-align:right}
+th:nth-child(2),td:nth-child(2){text-align:left}
+th{color:var(--mute)}
+/* Sort buttons look like headings */
+th button{border:0;background:none;padding:0;color:inherit;font-weight:600}
+a{color:var(--acc)}
+/* Monthly activity strip: one bar per month */
+.spark{display:inline-flex;align-items:flex-end;gap:2px;height:26px}
+.spark i{width:7px;background:var(--bar);min-height:1px}
+</style>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf@2.5.2/dist/jspdf.umd.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/jspdf-autotable@3.8.4/dist/jspdf.plugin.autotable.min.js"></script>
+<style>
+.report-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:14px;margin:18px 0}
+.chart-card{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:14px;min-width:0}
+.chart-card h2{font-size:17px;margin:0 0 10px}
+.chart-card canvas{width:100%;max-height:300px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:10px;margin:14px 0}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:8px;padding:12px}
+.kpi strong{display:block;font-size:23px;color:var(--acc)}
+.kpi span{font-size:12px;color:var(--mute)}
+@media print{button,input,textarea,.upload-row{display:none!important}.chart-card,.kpi{break-inside:avoid}}
+</style>
+</head>
+<body>
+<main>
+<header class="brand-header">
+  <div class="brand-mark"><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/250px-Wiki_s_Lazy_Coders_logo_small_transparent.png?utm_source=meta.wikimedia.org&amp;utm_campaign=index&amp;utm_content=thumbnail" alt="Wiki's Lazy Coders logo"></div>
+  <div>
+    <h1>Wiki's Lazy Coders — Incubator Project Tracker</h1>
+    <p style="margin:0">Wikimedia Incubator project contribution analytics and reporting</p>
+  </div>
+</header>
+<p>Counts contributions made in the selected Wikimedia Incubator test project. Choose a project code and provide its volunteer usernames.</p>
+
+<!-- Select an Incubator test project -->
+<section class="project-panel" aria-label="Incubator project selection">
+  <div class="row">
+    <label for="projectPreset">Incubator project code</label>
+    <select id="projectPreset">
+      <option value="Wp/wlx">Wp/wlx — Waali</option>
+      <option value="__custom__">Enter another project code…</option>
+    </select>
+    <input id="projectCustom" class="project-code-custom" type="text" placeholder="e.g. Wp/abc" aria-label="Custom Incubator project code" hidden>
+  </div>
+  <div class="hint">Use the test project code shown in the Incubator URL, for example <strong>Wp/wlx</strong>. The project code controls which page contributions are counted.</div>
+</section>
+
+<!-- Step 1: who to track -->
+<p>Paste usernames below, or upload a saved volunteer-list page in <strong>.mhtml, .mht, .html or .htm</strong> format. Open the <a id="volunteerLink" target="_blank" rel="noopener" href="https://incubator.wikimedia.org/w/index.php?title=Special:ListUsers&amp;testwiki=Wp%2Fwlx&amp;offset=&amp;limit=500">Incubator Wp/wlx volunteer list</a> and save it with Ctrl+S. The link updates automatically when you change the <strong>Incubator project code</strong>.</p>
+<div class="row"><input type="file" id="file" accept=".mhtml,.mht,.html,.htm" aria-label="Upload saved Incubator volunteer list"></div>
+<textarea id="users" aria-label="Usernames, one per line" placeholder="One username per line"></textarea>
+
+<!-- Step 2: period and scope -->
+<div class="row">
+  <label>From <input type="date" id="from" value="2026-01-01"></label>
+  <label>To <input type="date" id="to"></label>
+  <button id="six" class="period-btn" type="button">Last 6 months</button>
+  <button id="year" class="period-btn" type="button">Since 1 January 2026</button>
+</div>
+<div class="row">
+  <button class="go" id="run">Get project contributions</button>
+  <button id="csv" disabled>Download CSV</button>
+  <button id="xlsx" disabled>Export XLSX</button>
+  <button id="pdf" disabled>Export PDF report</button>
+</div>
+<p id="status" role="status"></p>
+<section id="report" hidden aria-label="Graphical contribution report">
+  <h2>Contribution overview</h2>
+  <div class="kpis">
+    <div class="kpi"><strong id="kpiEditors">0</strong><span>Editors checked</span></div>
+    <div class="kpi"><strong id="kpiActive">0</strong><span>Active editors</span></div>
+    <div class="kpi"><strong id="kpiEdits">0</strong><span>Total edits</span></div>
+    <div class="kpi"><strong id="kpiPages">0</strong><span>Distinct pages edited</span></div>
+  </div>
+  <div class="report-grid">
+    <div class="chart-card"><h2>Monthly edits</h2><canvas id="monthlyChart"></canvas></div>
+    <div class="chart-card"><h2>Top 10 editors by edits</h2><canvas id="topChart"></canvas></div>
+    <div class="chart-card"><h2>Active vs. inactive editors</h2><canvas id="activityChart"></canvas></div>
+  </div>
+</section>
+<p>Click a column heading to sort. Click it again to reverse the order.</p>
+<div class="wrap"><table id="table"></table></div>
+</main>
+
+<script>
+// Contributions are checked only on Wikimedia Incubator, filtered to Wp/wlx.
+const INC = 'https://incubator.wikimedia.org/w/api.php';
+const $ = id => document.getElementById(id);
+function selectedProjectCode() {
+  const raw = $('projectPreset').value === '__custom__' ? $('projectCustom').value : $('projectPreset').value;
+  return raw.trim().replace(/\\s+/g,'');
+}
+function updateProjectUI() {
+  const code = selectedProjectCode();
+  const valid = /^[A-Za-z][A-Za-z0-9_-]*\/[A-Za-z0-9_-]+$/.test(code);
+  const link = $('volunteerLink');
+  if (valid) {
+    const url = new URL('https://incubator.wikimedia.org/w/index.php');
+    url.search = new URLSearchParams({title:'Special:ListUsers',testwiki:code,offset:'',limit:'500'}).toString();
+    link.href = url.toString();
+    link.textContent = `Incubator ${code} volunteer list`;
+  } else {
+    link.href = 'https://incubator.wikimedia.org/wiki/Special:ListUsers';
+    link.textContent = 'Incubator volunteer list (enter a valid project code above)';
+  }
+}
+$('projectPreset').addEventListener('change', () => {
+  const custom = $('projectPreset').value === '__custom__';
+  $('projectCustom').hidden = !custom;
+  if (custom) $('projectCustom').focus();
+  updateProjectUI();
+});
+$('projectCustom').addEventListener('input', updateProjectUI);
+updateProjectUI();
+let rows = [], months = [], sortKey = 'edits', asc = false;
+
+// Local calendar date (avoids UTC timezone shifting the date input).
+const iso = d => {
+  const y = d.getFullYear(), m = String(d.getMonth()+1).padStart(2,'0'), day = String(d.getDate()).padStart(2,'0');
+  return `${y}-${m}-${day}`;
+};
+function updateEndDate() { $('to').value = iso(new Date()); }
+updateEndDate();
+
+function choosePeriod(which) {
+  updateEndDate();
+  const today = new Date();
+  if (which === 'six') {
+    const start = new Date(today.getFullYear(), today.getMonth()-6, today.getDate());
+    $('from').value = iso(start);
+  } else {
+    $('from').value = '2026-01-01';
+  }
+  $('six').classList.toggle('active', which === 'six');
+  $('year').classList.toggle('active', which === 'year');
+}
+$('six').onclick = () => choosePeriod('six');
+$('year').onclick = () => choosePeriod('year');
+$('from').addEventListener('change', () => {
+  $('six').classList.remove('active'); $('year').classList.remove('active');
+});
+$('to').addEventListener('change', () => {
+  $('six').classList.remove('active'); $('year').classList.remove('active');
+});
+
+// Merge new names into the textarea without duplicates
+function addUsers(names) {
+  const all = $('users').value.split('\n').concat(names).map(clean).filter(Boolean);
+  $('users').value = [...new Set(all)].join('\n');
+}
+
+// Strip list numbering and the "(groups) (Created on...)" text from pasted lines
+function clean(line) {
+  const n = line.replace(/^\s*(\d+\.|[•*])\s*/, '')
+    .split(/\u200E|\u200F|\s*\((?:talk|contribs|contributions|created|autopatrol|test|admin|patrol|rollback|bureaucrat|translat|import)/i)[0]
+    .replace(/^User:/i, '').trim();
+  return n.charAt(0).toUpperCase() + n.slice(1);
+}
+const userKey = value => String(value || '').replace(/_/g, ' ').trim().toLowerCase();
+
+// Decode quoted-printable HTML stored inside Chrome/Edge MHTML snapshots.
+function decodeQuotedPrintable(input) {
+  const bytes = [];
+  for (let i = 0; i < input.length; i++) {
+    if (input[i] === '=' && input[i+1] === '\r' && input[i+2] === '\n') { i += 2; continue; }
+    if (input[i] === '=' && input[i+1] === '\n') { i++; continue; }
+    if (input[i] === '=' && /^[0-9a-f]{2}$/i.test(input.slice(i+1,i+3))) {
+      bytes.push(parseInt(input.slice(i+1,i+3),16)); i += 2;
+    } else {
+      const code = input.charCodeAt(i);
+      if (code <= 255) bytes.push(code);
+      else bytes.push(...new TextEncoder().encode(input[i]));
+    }
+  }
+  return new TextDecoder('utf-8').decode(new Uint8Array(bytes));
+}
+
+// Read usernames from saved HTML or MHTML Special:ListUsers pages.
+$('file').onchange = async e => {
+  const f = e.target.files[0];
+  if (!f) return;
+  try {
+    let raw = await f.text();
+    let html = raw;
+    if (/^From:|Content-Type:\s*multipart\/related/im.test(raw.slice(0,3000))) {
+      const boundaryMatch = raw.match(/boundary="?([^"\r\n;]+)"?/i);
+      const htmlHeaderAt = raw.search(/Content-Type:\s*text\/html/i);
+      if (!boundaryMatch || htmlHeaderAt < 0) throw new Error('Could not locate the HTML page inside this MHTML file.');
+      const bodyAt = raw.indexOf('\r\n\r\n', htmlHeaderAt);
+      const bodyAtLf = bodyAt < 0 ? raw.indexOf('\n\n', htmlHeaderAt) : -1;
+      const start = bodyAt >= 0 ? bodyAt + 4 : bodyAtLf >= 0 ? bodyAtLf + 2 : -1;
+      const boundaryAt = start >= 0 ? raw.indexOf('\r\n--' + boundaryMatch[1], start) : -1;
+      if (start < 0 || boundaryAt < 0) throw new Error('The MHTML HTML section is incomplete or malformed.');
+      html = decodeQuotedPrintable(raw.slice(start, boundaryAt));
+    }
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const links = [...doc.querySelectorAll('#mw-content-text a.mw-userlink, .mw-body-content a.mw-userlink, a.mw-userlink')];
+    const names = links.map(a => {
+      const href = a.getAttribute('href') || '';
+      const match = href.match(/[?&]title=User:([^&#]+)/i);
+      if (match) {
+        try { return decodeURIComponent(match[1]).replace(/ /g, '_'); } catch (_) { return match[1]; }
+      }
+      return (a.textContent || '').trim().replace(/ /g, '_');
+    }).filter(Boolean);
+    if (!names.length) throw new Error('No volunteer usernames were found in this file. Please save the Special:ListUsers page, or paste usernames into the text box.');
+    addUsers(names);
+    $('status').textContent = `Successfully loaded ${names.length} usernames from ${f.name}.`;
+  } catch (err) {
+    $('status').textContent = `Could not read ${f.name}: ${err.message}`;
+  } finally {
+    e.target.value = '';
+  }
+};
+
+// Call a MediaWiki API, following "continue" until every result is fetched
+async function query(api, params, list) {
+  let cont = {}, out = [];
+  do {
+    const url = api + '?' + new URLSearchParams({action: 'query', format: 'json', formatversion: 2, origin: '*', list, ...params, ...cont});
+    const host = new URL(api).host;
+    let res;
+    for (let attempt = 1; ; attempt++) {
+      // fetch only throws when the browser cannot reach the server or blocks the request
+      try { res = await fetch(url); }
+      catch (e) { throw new Error(`the browser could not reach ${host} (${e.message})`); }
+      if (res.status !== 429 || attempt === 4) break;
+      // Too many requests: wait a little longer each time
+      await new Promise(done => setTimeout(done, attempt * 5000));
+    }
+    if (!res.ok) throw new Error(`${host} returned HTTP ${res.status}`);
+    const data = await res.json();
+    if (data.error) throw new Error(`${host}: ${data.error.info}`);
+    out = out.concat(data.query[list]);
+    cont = data.continue;
+  } while (cont);
+  return out;
+}
+
+// Summarise only edits belonging to the Wp/wlx test wiki.
+function summarise(user, contributions, projectCode) {
+  const code = String(projectCode || 'Wp/wlx').trim();
+  const escaped = code.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const prefix = new RegExp('(^|:)' + escaped + '(?:/|$)', 'i');
+  const edits = (Array.isArray(contributions) ? contributions : [])
+    .filter(c => c && typeof c.title === 'string' && prefix.test(c.title) && typeof c.timestamp === 'string');
+  const byMonth = Object.fromEntries(months.map(m => [m, 0]));
+  edits.forEach(c => byMonth[c.timestamp.slice(0, 7)]++);
+  return {
+    user,
+    edits: edits.length,
+    created: edits.filter(c => c.new).length,
+    pages: new Set(edits.map(c => c.title.replace(new RegExp('^' + escaped + '/', 'i'), ''))).size,
+    bytes: edits.reduce((s, c) => s + Math.max(c.sizediff || 0, 0), 0),
+    days: new Set(edits.map(c => c.timestamp.slice(0, 10))).size,
+    last: edits.map(c => c.timestamp.slice(0, 10)).sort().pop() || '',
+    byMonth
+  };
+}
+
+// Draw the sortable table
+const cols = [['user', 'Editor'], ['edits', 'Edits'], ['created', 'New pages'], ['pages', 'Pages edited'], ['bytes', 'Bytes added'], ['days', 'Active days'], ['last', 'Last edit']];
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;'}[c]));
+function draw() {
+  rows.sort((a, b) => (a[sortKey] > b[sortKey] ? 1 : a[sortKey] < b[sortKey] ? -1 : 0) * (asc ? 1 : -1));
+  const max = Math.max(1, ...rows.flatMap(r => Object.values(r.byMonth)));
+  $('table').innerHTML = '<tr><th>#</th>' + cols.map(c => `<th aria-sort="${c[0] === sortKey ? (asc ? 'ascending' : 'descending') : 'none'}"><button data-k="${c[0]}" title="Sort by ${c[1]}">${c[1]} ${c[0] === sortKey ? (asc ? '▲' : '▼') : '↕'}</button></th>`).join('') + '<th>Monthly activity</th></tr>' +
+    rows.map((r, i) => `<tr><td>${i + 1}</td><td><a target="_blank" href="https://meta.wikimedia.org/wiki/Special:CentralAuth/${encodeURIComponent(r.user)}">${esc(r.user)}</a></td>` +
+      cols.slice(1).map(c => `<td>${r[c[0]] || (c[0] === 'last' ? 'none' : 0)}</td>`).join('') +
+      `<td><span class="spark">${months.map(m => `<i title="${m}: ${r.byMonth[m]}" style="height:${r.byMonth[m] / max * 100}%"></i>`).join('')}</span></td></tr>`).join('');
+}
+
+// Click a column heading to sort by it
+$('table').onclick = e => {
+  const k = e.target.dataset.k;
+  if (!k) return;
+  asc = k === sortKey ? !asc : k === 'user';
+  sortKey = k;
+  draw();
+};
+
+
+// Charts and report summary
+let chartInstances = {};
+function renderReport() {
+  if (!rows.length) return;
+  const active = rows.filter(r => r.edits > 0).length;
+  const total = rows.reduce((s,r) => s + r.edits, 0);
+  const pages = rows.reduce((s,r) => s + r.pages, 0);
+  $('report').hidden = false;
+  $('kpiEditors').textContent = rows.length;
+  $('kpiActive').textContent = active;
+  $('kpiEdits').textContent = total.toLocaleString();
+  $('kpiPages').textContent = pages.toLocaleString();
+
+  const monthly = months.map(m => rows.reduce((s,r) => s + (r.byMonth[m] || 0), 0));
+  const top = [...rows].sort((a,b) => b.edits-a.edits).slice(0,10);
+  Object.values(chartInstances).forEach(c => c.destroy());
+  if (typeof Chart === 'undefined') {
+    $('status').textContent += ' Chart library unavailable; exports remain available when their libraries load.';
+    return;
+  }
+  chartInstances.monthly = new Chart($('monthlyChart'), {
+    type:'bar', data:{labels:months,datasets:[{label:'Edits',data:monthly,backgroundColor:'#5366c8'}]},
+    options:{responsive:true,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true}}}
+  });
+  chartInstances.top = new Chart($('topChart'), {
+    type:'bar', data:{labels:top.map(r=>r.user),datasets:[{label:'Edits',data:top.map(r=>r.edits),backgroundColor:'#c4820e'}]},
+    options:{indexAxis:'y',responsive:true,plugins:{legend:{display:false}},scales:{x:{beginAtZero:true}}}
+  });
+  chartInstances.activity = new Chart($('activityChart'), {
+    type:'doughnut', data:{labels:['Active','No edits'],datasets:[{data:[active,rows.length-active],backgroundColor:['#39866a','#aeb4c8']}]},
+    options:{responsive:true}
+  });
+}
+
+function reportRows() {
+  return rows.map((r,i)=>({
+    Rank:i+1, Editor:r.user, Edits:r.edits, 'New pages':r.created,
+    'Pages edited':r.pages, 'Bytes added':r.bytes, 'Active days':r.days,
+    'Last edit':r.last || 'None', ...Object.fromEntries(months.map(m=>[m,r.byMonth[m]||0]))
+  }));
+}
+
+$('xlsx').onclick = () => {
+  if (!rows.length) return;
+  if (typeof XLSX === 'undefined') { alert('Excel export library could not load. Check your internet connection and try again.'); return; }
+  const detail = reportRows();
+  const monthly = months.map(m=>({Month:m,Edits:rows.reduce((s,r)=>s+(r.byMonth[m]||0),0)}));
+  const active=rows.filter(r=>r.edits>0).length;
+  const summary=[{Metric:'Brand',Value:'Wikis Lazy Coders'},{Metric:'Prepared by',Value:'Suyash Dwivedi'},{Metric:'Wiki scope',Value:`Wikimedia Incubator – ${selectedProjectCode()}`},
+    {Metric:'From',Value:$('from').value},{Metric:'To',Value:$('to').value},
+    {Metric:'Editors checked',Value:rows.length},{Metric:'Active editors',Value:active},
+    {Metric:'Inactive editors',Value:rows.length-active},
+    {Metric:'Total edits',Value:rows.reduce((s,r)=>s+r.edits,0)},
+    {Metric:'Distinct pages (sum per editor)',Value:rows.reduce((s,r)=>s+r.pages,0)}];
+  const wb=XLSX.utils.book_new();
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(summary),'Summary');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(detail),'Editors');
+  XLSX.utils.book_append_sheet(wb,XLSX.utils.json_to_sheet(monthly),'Monthly activity');
+  XLSX.writeFile(wb,`incubator-${selectedProjectCode().replace(/[^A-Za-z0-9_-]/g,'-')}-contributions_${$('from').value}_${$('to').value}.xlsx`);
+};
+
+$('pdf').onclick = () => {
+  if (!rows.length) return;
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    alert('PDF export library could not load. Check your internet connection and try again.');
+    return;
+  }
+
+  const {jsPDF} = window.jspdf;
+  const doc = new jsPDF({orientation:'landscape',unit:'pt',format:'a4'});
+  const active = rows.filter(r => r.edits > 0).length;
+  const total = rows.reduce((sum,r) => sum + r.edits,0);
+  const pageWidth = doc.internal.pageSize.getWidth();
+
+  // Separate the heading, date range, attribution and KPI line vertically.
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(17);
+  doc.text("Wiki's Lazy Coders | Incubator Project Contribution Report",40,34);
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(9);
+  doc.text(`Wikimedia Incubator – ${selectedProjectCode()} | ${$('from').value} to ${$('to').value}`,40,52);
+  doc.text('Created by Suyash Dwivedi | Updated on: 23 December 2026',40,67);
+  doc.setFontSize(10);
+  doc.text(`Editors checked: ${rows.length}   Active: ${active}   Inactive: ${rows.length-active}   Total edits: ${total}`,40,86);
+
+  // Fit each chart inside an equal-sized box without distorting its aspect ratio.
+  // In particular, the activity doughnut remains circular rather than elliptical.
+  const chartIds = ['monthlyChart','topChart','activityChart'];
+  const chartTop = 105;
+  const boxWidth = 245;
+  const boxHeight = 135;
+  const chartGap = 24;
+  chartIds.forEach((id,index) => {
+    const canvas = $(id);
+    if (!canvas || !canvas.width || !canvas.height) return;
+    const dataUrl = canvas.toDataURL('image/png',1);
+    const scale = Math.min(boxWidth/canvas.width,boxHeight/canvas.height);
+    const drawWidth = canvas.width * scale;
+    const drawHeight = canvas.height * scale;
+    const x = 40 + index * (boxWidth + chartGap) + (boxWidth-drawWidth)/2;
+    const y = chartTop + (boxHeight-drawHeight)/2;
+    doc.addImage(dataUrl,'PNG',x,y,drawWidth,drawHeight);
+  });
+
+  doc.autoTable({
+    startY:258,
+    head:[['#','Editor','Edits','New pages','Pages edited','Bytes added','Active days','Last edit']],
+    body:[...rows].sort((a,b)=>b.edits-a.edits).map((r,i)=>[
+      i+1,r.user,r.edits,r.created,r.pages,r.bytes,r.days,r.last||'None'
+    ]),
+    styles:{fontSize:7,cellPadding:3,overflow:'linebreak',valign:'middle'},
+    headStyles:{fillColor:[47,63,158]},
+    columnStyles:{0:{cellWidth:24},1:{cellWidth:150}},
+    margin:{left:40,right:40,top:28,bottom:28},
+    tableWidth:'auto'
+  });
+  doc.save(`incubator-${selectedProjectCode().replace(/[^A-Za-z0-9_-]/g,'-')}-contributions_${$('from').value}_${$('to').value}.pdf`);
+};
+
+// Fetch everyone, three at a time to be gentle on the servers
+$('run').onclick = async () => {
+  const queue = [...new Set($('users').value.split('\n').map(clean).filter(Boolean))];
+  updateEndDate();
+  const projectCode = selectedProjectCode();
+  if (!/^[A-Za-z][A-Za-z0-9_-]*\/[A-Za-z0-9_-]+$/.test(projectCode)) {
+    $('status').textContent = 'Enter a valid Incubator project code, for example Wp/wlx.';
+    return;
+  }
+  const from = $('from').value, to = $('to').value;
+  if (!queue.length || !from || !to || from > to) {
+    $('status').textContent = !queue.length
+      ? 'Please paste usernames (one per line) or upload the saved Incubator Wp/wlx volunteer list first.'
+      : 'Please select a valid date range.';
+    return;
+  }
+  // Build the list of months in the period
+  months = [];
+  for (let d = new Date(from.slice(0, 7) + '-01T00:00:00Z'); iso(d).slice(0, 7) <= to.slice(0, 7); d.setUTCMonth(d.getUTCMonth() + 1)) months.push(iso(d).slice(0, 7));
+  rows = [];
+  const errors = [];
+  let loaded = 0;
+  $('run').disabled = $('csv').disabled = $('xlsx').disabled = $('pdf').disabled = true;
+  draw();
+  // MediaWiki list=usercontribs accepts one ucuser per request (not a
+  // pipe-separated list). Use a small worker pool and match normalized names.
+  let nextIndex = 0;
+  const worker = async () => {
+    while (true) {
+      const index = nextIndex++;
+      if (index >= queue.length) return;
+      const username = queue[index];
+      $('status').textContent = `Loading editor ${index + 1} of ${queue.length}: ${username}...`;
+      const params = {
+        ucuser: username,
+        ucstart: from + 'T00:00:00Z',
+        ucend: to + 'T23:59:59Z',
+        ucdir: 'newer',
+        uclimit: 'max',
+        ucprop: 'title|timestamp|sizediff|flags'
+      };
+      try {
+        const contributions = await query(INC, params, 'usercontribs');
+        const own = contributions.filter(c => userKey(c.user) === userKey(username));
+        rows.push(summarise(username, own, projectCode));
+        loaded++;
+      } catch (e) {
+        errors.push(`${username}: ${e.message}`);
+      }
+      $('status').textContent = `Loaded ${loaded} of ${queue.length} editors; ${errors.length} request errors.`;
+    }
+  };
+  await Promise.all(Array.from({length: Math.min(4, queue.length)}, worker));
+  // Keep the original volunteer-list order in the table.
+  const order = new Map(queue.map((u,i) => [userKey(u), i]));
+  rows.sort((a,b) => (order.get(userKey(a.user)) ?? 999999) - (order.get(userKey(b.user)) ?? 999999));
+  draw();
+  renderReport();
+  const active = rows.filter(r => r.edits).length;
+  const sum = rows.reduce((s, r) => s + r.edits, 0);
+  $('status').textContent = errors.length
+    ? `Loaded ${loaded} of ${queue.length} editors from Incubator. Reason for the failure: ${[...new Set(errors)].join('; ')}.`
+    : `${active} of ${rows.length} editors were active on Incubator ${projectCode}, with ${sum} edits.`;
+  $('run').disabled = false;
+  $('csv').disabled = $('xlsx').disabled = $('pdf').disabled = !rows.length;
+};
+
+// Export the table with one column per month
+$('csv').onclick = () => {
+  // Quote each cell and block spreadsheet formulas
+  const q = v => '"' + String(v).replace(/^[=+\-@]/, "'$&").replace(/"/g, '""') + '"';
+  const lines = [cols.map(c => c[1]).concat(months)].concat(rows.map(r => cols.map(c => r[c[0]]).concat(months.map(m => r.byMonth[m]))));
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(new Blob(['\ufeff' + lines.map(l => l.map(q).join(',')).join('\n')], {type: 'text/csv'}));
+  a.download = `incubator-${selectedProjectCode().replace(/[^A-Za-z0-9_-]/g,'-')}-contributions_${$('from').value}_${$('to').value}.csv`;
+  a.click();
+};
+</script>
+<footer class="brand-footer">
+  <strong>Wiki's Lazy Coders</strong> · Incubator Project Tracker<br>
+  Created by <a href="https://meta.wikimedia.org/wiki/User:Suyash.dwivedi" target="_blank" rel="noopener">Suyash Dwivedi</a> | Updated on: 23 December 2026
+</footer>
+</body>
+</html>
