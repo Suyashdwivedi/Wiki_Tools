@@ -63,8 +63,8 @@ a{color:var(--acc)}
 <p>Counts contributions made only in the Wali test wiki (Wp/wlx) on Wikimedia Incubator. Usernames are taken from the Incubator test-wiki volunteer list.</p>
 
 <!-- Step 1: who to track -->
-<p>Open the <a target="_blank" href="https://incubator.wikimedia.org/w/index.php?title=Special:ListUsers&testwiki=Wp%2Fwlx&offset=&limit=500">Incubator Wp/wlx volunteer list</a>, save the page (Ctrl+S) and upload it here, or type one username per line.</p>
-<div class="row"><input type="file" id="file" accept=".html,.htm" aria-label="Upload saved Incubator volunteer list"></div>
+<p>Paste usernames below, or upload a saved volunteer-list page in <strong>.mhtml, .mht, .html or .htm</strong> format. Open the <a target="_blank" rel="noopener" href="https://incubator.wikimedia.org/w/index.php?title=Special:ListUsers&amp;testwiki=Wp%2Fwlx&amp;offset=&amp;limit=500">Incubator Wp/wlx volunteer list</a> and save it with Ctrl+S.</p>
+<div class="row"><input type="file" id="file" accept=".mhtml,.mht,.html,.htm" aria-label="Upload saved Incubator volunteer list"></div>
 <textarea id="users" aria-label="Usernames, one per line" placeholder="One username per line"></textarea>
 
 <!-- Step 2: period and scope -->
@@ -149,14 +149,59 @@ function clean(line) {
 }
 const userKey = value => String(value || '').replace(/_/g, ' ').trim().toLowerCase();
 
-// Read usernames from the saved Special:ListUsers page
+// Decode quoted-printable HTML stored inside Chrome/Edge MHTML snapshots.
+function decodeQuotedPrintable(input) {
+  const bytes = [];
+  for (let i = 0; i < input.length; i++) {
+    if (input[i] === '=' && input[i+1] === '\r' && input[i+2] === '\n') { i += 2; continue; }
+    if (input[i] === '=' && input[i+1] === '\n') { i++; continue; }
+    if (input[i] === '=' && /^[0-9a-f]{2}$/i.test(input.slice(i+1,i+3))) {
+      bytes.push(parseInt(input.slice(i+1,i+3),16)); i += 2;
+    } else {
+      const code = input.charCodeAt(i);
+      if (code <= 255) bytes.push(code);
+      else bytes.push(...new TextEncoder().encode(input[i]));
+    }
+  }
+  return new TextDecoder('utf-8').decode(new Uint8Array(bytes));
+}
+
+// Read usernames from saved HTML or MHTML Special:ListUsers pages.
 $('file').onchange = async e => {
   const f = e.target.files[0];
   if (!f) return;
-  const doc = new DOMParser().parseFromString(await f.text(), 'text/html');
-  const names = [...doc.querySelectorAll('#mw-content-text li a.mw-userlink')].map(a => a.textContent);
-  addUsers(names);
-  $('status').textContent = names.length ? `Loaded ${names.length} usernames.` : 'No usernames found. Save the list page as HTML and try again.';
+  try {
+    let raw = await f.text();
+    let html = raw;
+    if (/^From:|Content-Type:\s*multipart\/related/im.test(raw.slice(0,3000))) {
+      const boundaryMatch = raw.match(/boundary="?([^"\r\n;]+)"?/i);
+      const htmlHeaderAt = raw.search(/Content-Type:\s*text\/html/i);
+      if (!boundaryMatch || htmlHeaderAt < 0) throw new Error('Could not locate the HTML page inside this MHTML file.');
+      const bodyAt = raw.indexOf('\r\n\r\n', htmlHeaderAt);
+      const bodyAtLf = bodyAt < 0 ? raw.indexOf('\n\n', htmlHeaderAt) : -1;
+      const start = bodyAt >= 0 ? bodyAt + 4 : bodyAtLf >= 0 ? bodyAtLf + 2 : -1;
+      const boundaryAt = start >= 0 ? raw.indexOf('\r\n--' + boundaryMatch[1], start) : -1;
+      if (start < 0 || boundaryAt < 0) throw new Error('The MHTML HTML section is incomplete or malformed.');
+      html = decodeQuotedPrintable(raw.slice(start, boundaryAt));
+    }
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const links = [...doc.querySelectorAll('#mw-content-text a.mw-userlink, .mw-body-content a.mw-userlink, a.mw-userlink')];
+    const names = links.map(a => {
+      const href = a.getAttribute('href') || '';
+      const match = href.match(/[?&]title=User:([^&#]+)/i);
+      if (match) {
+        try { return decodeURIComponent(match[1]).replace(/ /g, '_'); } catch (_) { return match[1]; }
+      }
+      return (a.textContent || '').trim().replace(/ /g, '_');
+    }).filter(Boolean);
+    if (!names.length) throw new Error('No volunteer usernames were found in this file. Please save the Special:ListUsers page, or paste usernames into the text box.');
+    addUsers(names);
+    $('status').textContent = `Successfully loaded ${names.length} usernames from ${f.name}.`;
+  } catch (err) {
+    $('status').textContent = `Could not read ${f.name}: ${err.message}`;
+  } finally {
+    e.target.value = '';
+  }
 };
 
 // Call a MediaWiki API, following "continue" until every result is fetched
@@ -286,30 +331,59 @@ $('xlsx').onclick = () => {
 
 $('pdf').onclick = () => {
   if (!rows.length) return;
-  if (!window.jspdf || !window.jspdf.jsPDF) { alert('PDF export library could not load. Check your internet connection and try again.'); return; }
-  const {jsPDF}=window.jspdf;
-  const doc=new jsPDF({orientation:'landscape',unit:'pt',format:'a4'});
-  const active=rows.filter(r=>r.edits>0).length;
-  const total=rows.reduce((s,r)=>s+r.edits,0);
-  doc.setFontSize(18); doc.text("Wiki's Lazy Coders | Waali Contribution Report",40,38);
-  doc.setFontSize(10);
-  doc.text(`Wikimedia Incubator – Wp/wlx | ${$('from').value} to ${$('to').value}`,40,56);
-  doc.text('Created by Suyash Dwivedi | Updated on: 23 December 2026',40,69);
-  doc.text(`Editors checked: ${rows.length}   Active: ${active}   Inactive: ${rows.length-active}   Total edits: ${total}`,40,73);
-  let y=92;
-  // Include chart snapshots in the PDF when charts are available.
-  for (const id of ['monthlyChart','topChart','activityChart']) {
-    const canvas=$(id);
-    if (canvas && canvas.width) {
-      const img=canvas.toDataURL('image/png',1);
-      const w=245,h=130;
-      const x=40+(['monthlyChart','topChart','activityChart'].indexOf(id))*260;
-      doc.addImage(img,'PNG',x,y,w,h);
-    }
+  if (!window.jspdf || !window.jspdf.jsPDF) {
+    alert('PDF export library could not load. Check your internet connection and try again.');
+    return;
   }
-  doc.autoTable({startY:238,head:[['#','Editor','Edits','New pages','Pages edited','Bytes added','Active days','Last edit']],
-    body:[...rows].sort((a,b)=>b.edits-a.edits).map((r,i)=>[i+1,r.user,r.edits,r.created,r.pages,r.bytes,r.days,r.last||'None']),
-    styles:{fontSize:7,cellPadding:3},headStyles:{fillColor:[47,63,158]},margin:{left:40,right:40}});
+
+  const {jsPDF} = window.jspdf;
+  const doc = new jsPDF({orientation:'landscape',unit:'pt',format:'a4'});
+  const active = rows.filter(r => r.edits > 0).length;
+  const total = rows.reduce((sum,r) => sum + r.edits,0);
+  const pageWidth = doc.internal.pageSize.getWidth();
+
+  // Separate the heading, date range, attribution and KPI line vertically.
+  doc.setFont('helvetica','bold');
+  doc.setFontSize(17);
+  doc.text("Wiki's Lazy Coders | Waali Contribution Report",40,34);
+  doc.setFont('helvetica','normal');
+  doc.setFontSize(9);
+  doc.text(`Wikimedia Incubator – Wp/wlx | ${$('from').value} to ${$('to').value}`,40,52);
+  doc.text('Created by Suyash Dwivedi | Updated on: 23 December 2026',40,67);
+  doc.setFontSize(10);
+  doc.text(`Editors checked: ${rows.length}   Active: ${active}   Inactive: ${rows.length-active}   Total edits: ${total}`,40,86);
+
+  // Fit each chart inside an equal-sized box without distorting its aspect ratio.
+  // In particular, the activity doughnut remains circular rather than elliptical.
+  const chartIds = ['monthlyChart','topChart','activityChart'];
+  const chartTop = 105;
+  const boxWidth = 245;
+  const boxHeight = 135;
+  const chartGap = 24;
+  chartIds.forEach((id,index) => {
+    const canvas = $(id);
+    if (!canvas || !canvas.width || !canvas.height) return;
+    const dataUrl = canvas.toDataURL('image/png',1);
+    const scale = Math.min(boxWidth/canvas.width,boxHeight/canvas.height);
+    const drawWidth = canvas.width * scale;
+    const drawHeight = canvas.height * scale;
+    const x = 40 + index * (boxWidth + chartGap) + (boxWidth-drawWidth)/2;
+    const y = chartTop + (boxHeight-drawHeight)/2;
+    doc.addImage(dataUrl,'PNG',x,y,drawWidth,drawHeight);
+  });
+
+  doc.autoTable({
+    startY:258,
+    head:[['#','Editor','Edits','New pages','Pages edited','Bytes added','Active days','Last edit']],
+    body:[...rows].sort((a,b)=>b.edits-a.edits).map((r,i)=>[
+      i+1,r.user,r.edits,r.created,r.pages,r.bytes,r.days,r.last||'None'
+    ]),
+    styles:{fontSize:7,cellPadding:3,overflow:'linebreak',valign:'middle'},
+    headStyles:{fillColor:[47,63,158]},
+    columnStyles:{0:{cellWidth:24},1:{cellWidth:150}},
+    margin:{left:40,right:40,top:28,bottom:28},
+    tableWidth:'auto'
+  });
   doc.save(`waali-contributions_${$('from').value}_${$('to').value}.pdf`);
 };
 
