@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="Find main-space Wikipedia articles created by Wikimedia users across language editions.">
+<title>Metadata Explorer | Lazy Coders</title>
+<link rel="icon" type="image/png" href="https://upload.wikimedia.org/wikipedia/commons/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png">
+<style>
+:root{color-scheme:light;--bg:#f4f6fa;--panel:#fff;--text:#172033;--muted:#657187;--line:#dce2eb;--accent:#315efb;--accent2:#eaf0ff;--good:#137a52;--bad:#b42318;--shadow:0 8px 28px #18243a12}
+:root[data-theme="dark"]{color-scheme:dark;--bg:#0d1320;--panel:#151e2e;--text:#e8edf7;--muted:#a2aec2;--line:#2b3850;--accent:#8ba6ff;--accent2:#202d4d;--good:#62d6a5;--bad:#ff8c83;--shadow:0 8px 28px #0005}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif}
+.wrap{max-width:1240px;margin:auto;padding:28px 20px 40px}.top{display:flex;justify-content:space-between;align-items:center;gap:16px;margin-bottom:22px}
+.brand{display:flex;align-items:center;gap:12px;font-weight:850;font-size:20px;letter-spacing:.2px}.brand img{width:62px;height:62px;object-fit:contain}.brand span{color:var(--accent)}h1{font-size:clamp(25px,4vw,36px);line-height:1.15;margin:0 0 8px}.sub{color:var(--muted);margin:0 0 22px}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:20px;box-shadow:var(--shadow);margin:16px 0}
+label{display:block;font-weight:650;margin:0 0 7px}.hint,.muted{color:var(--muted);font-size:13px}
+textarea,input,select,button{font:inherit}textarea,input,select{width:100%;background:var(--panel);color:var(--text);border:1px solid var(--line);border-radius:9px;padding:10px 12px;outline:none}
+textarea:focus,input:focus,select:focus{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 18%,transparent)}
+textarea{min-height:105px;resize:vertical}.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;align-items:end}.grid.scope-grid{grid-template-columns:1fr 1fr 1fr}
+.actions{display:flex;flex-wrap:wrap;gap:9px;margin-top:14px}button{border:1px solid var(--line);border-radius:9px;padding:10px 15px;background:var(--panel);color:var(--text);cursor:pointer;font-weight:650}
+button.primary{background:var(--accent);border-color:var(--accent);color:white}button:disabled{opacity:.55;cursor:wait}
+.stats{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}.stat{padding:14px;border:1px solid var(--line);border-radius:12px}.stat b{display:block;font-size:24px}.stat span{font-size:12px;color:var(--muted)}
+.status{margin-top:12px;color:var(--muted);font-size:13px;white-space:pre-wrap}.progress{height:7px;background:var(--line);border-radius:8px;overflow:hidden;margin-top:10px}.bar{height:100%;width:0;background:var(--accent);transition:width .2s}
+.leaderboard-table{min-width:520px}.rank{font-weight:800;color:var(--accent)}.leaderboard-table td:nth-child(3){font-weight:750}.table-head{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap;margin-bottom:12px}.table-tools{display:flex;gap:8px;align-items:center}.table-tools input{width:min(260px,60vw)}
+.table-wrap{overflow:auto;border:1px solid var(--line);border-radius:10px}table{border-collapse:collapse;width:100%;min-width:780px}th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}th{background:var(--accent2);font-size:13px;white-space:nowrap;position:sticky;top:0}th button{padding:0;border:0;background:none;font-weight:750;color:var(--text)}tbody tr:hover{background:color-mix(in srgb,var(--accent) 5%,transparent)}td a{color:var(--accent);text-decoration:none}td a:hover{text-decoration:underline}.pill{display:inline-block;border-radius:30px;background:var(--accent2);padding:2px 9px;font-size:12px}
+footer{text-align:center;color:var(--muted);font-size:13px;padding:24px 8px}footer strong{color:var(--text)}footer a{color:var(--accent);text-decoration:none}.scroll-controls{position:fixed;right:18px;bottom:18px;display:flex;flex-direction:column;gap:8px;z-index:20}.scroll-controls button{width:42px;height:42px;padding:0;border-radius:50%;background:var(--panel);box-shadow:var(--shadow);font-size:18px}.empty{text-align:center;padding:30px;color:var(--muted)}
+@media(max-width:760px){.grid,.grid.scope-grid{grid-template-columns:1fr}.stats{grid-template-columns:repeat(2,1fr)}.wrap{padding:18px 12px 30px}.panel{padding:15px}.top{align-items:flex-start}}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header class="top">
+  <a class="brand" href="https://upload.wikimedia.org/wikipedia/commons/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png" target="_blank" rel="noopener" aria-label="Lazy Coders logo"><img src="https://upload.wikimedia.org/wikipedia/commons/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png" alt="Lazy Coders logo"></a>
+  <button id="themeBtn" type="button" aria-label="Toggle dark mode">🌙 Dark mode</button>
+</header>
+<main>
+<h1>Wikipedia Article Creator Explorer</h1>
+<p class="sub">Find main-space Wikipedia pages created by one or more Wikimedia accounts, across language editions and within a date range.</p>
+<section class="panel">
+  <label for="users">Wikimedia usernames</label>
+  <textarea id="users" placeholder="User1&#10;User2&#10;User3"></textarea>
+  <div class="hint">Enter one username per line, or separate names with commas. Usernames are saved in this browser and reused until you update them.</div>
+  <div class="grid" style="margin-top:16px">
+    <div><label for="startDate">Created from</label><input id="startDate" type="date"></div>
+    <div><label for="endDate">Created until</label><input id="endDate" type="date"></div>
+    <div><label for="languageFilter">Filter displayed results</label><select id="languageFilter"><option value="all">All languages</option></select></div>
+  </div>
+  <div class="grid scope-grid" style="margin-top:14px">
+    <div><label for="contentType">What would you like to check?</label><select id="contentType"><option value="articles" selected>Wikipedia articles created</option><option value="commons">Images/files uploaded to Wikimedia Commons</option><option value="both">Both articles and Commons uploads</option></select></div>
+    <div><label for="wikiScope">Wikipedia coverage to search</label><select id="wikiScope"><option value="main">Main wiki (English Wikipedia)</option><option value="indic">Indic language Wikipedias</option><option value="code">Enter language code(s)</option><option value="all" selected>All Wikipedia editions</option></select></div>
+    <div><label for="languageCodes">Language code(s)</label><input id="languageCodes" type="text" placeholder="e.g. hi, bn, ta" disabled><div class="hint">Used when “Enter language code(s)” is selected. Separate multiple codes with commas.</div></div>
+  </div>
+  <div class="actions">
+    <button id="saveUsers" type="button">Save username list</button>
+    <button class="primary" id="fetchBtn" type="button">Fetch created articles</button>
+    <button id="clearBtn" type="button">Clear results</button>
+  </div>
+  <div id="status" class="status" role="status">Ready. Enter usernames and choose a date range.</div>
+  <div class="progress"><div class="bar" id="progressBar"></div></div>
+</section>
+<section class="panel">
+  <div class="stats">
+    <div class="stat"><b id="totalCount">0</b><span>Items found</span></div>
+    <div class="stat"><b id="userCount">0</b><span>Users searched</span></div>
+    <div class="stat"><b id="languageCount">0</b><span>Languages represented</span></div>
+    <div class="stat"><b id="wikiCount">0</b><span>User–wiki checks</span></div>
+  </div>
+</section>
+<section class="panel" id="leaderboardPanel">
+  <div class="table-head">
+    <div><strong>Creator leaderboard</strong><div class="hint" id="leaderboardSummary">Ranked by number of created articles in the current language selection.</div></div>
+  </div>
+  <div class="table-wrap">
+    <table class="leaderboard-table">
+      <thead><tr><th>Rank</th><th>Wikimedia user</th><th>Articles created</th><th>Languages</th><th>Share</th></tr></thead>
+      <tbody id="leaderboard"><tr><td colspan="5" class="empty">Leaderboard will appear after fetching results.</td></tr></tbody>
+    </table>
+  </div>
+  <p class="hint">Ranking is calculated from the article creation results returned for the selected date range and Wikipedia coverage. Users with equal totals share the same rank.</p>
+</section>
+<section class="panel">
+  <div class="table-head">
+    <div><strong>Created articles</strong><div class="hint" id="tableSummary">No results yet.</div></div>
+    <div class="table-tools"><input id="searchTable" type="search" placeholder="Filter table…"><button id="exportBtn" type="button">Export CSV</button></div>
+  </div>
+  <div class="table-wrap">
+    <table>
+      <thead><tr>
+        <th><button data-sort="title">Article / file ↕</button></th>
+        <th><button data-sort="user">Creator ↕</button></th>
+        <th><button data-sort="language">Wiki / project ↕</button></th>
+        <th><button data-sort="timestamp">Created (UTC) ↕</button></th>
+        <th>Wikipedia</th>
+      </tr></thead>
+      <tbody id="results"><tr><td colspan="5" class="empty">Your results will appear here.</td></tr></tbody>
+    </table>
+  </div>
+  <p class="hint">Wikipedia results include only logged page creations in namespace 0 (main space). Commons results include new file-upload log entries (not overwrites). Results depend on the username being the same across the selected Wikimedia projects and on each wiki's public API.</p>
+</section>
+</main>
+<footer><strong>Metadata Explorer</strong> · Created by <a href="https://meta.wikimedia.org/wiki/User:Suyash.dwivedi" target="_blank" rel="noopener"><strong>Suyash Dwivedi</strong></a> | Updated on: <span id="updatedDate"></span></footer>
+<div class="scroll-controls" aria-label="Page navigation"><button id="toTop" type="button" title="Go to top" aria-label="Go to top">↑</button><button id="toBottom" type="button" title="Go to bottom" aria-label="Go to bottom">↓</button></div>
+</div>
+<script>
+(() => {
+'use strict';
+const $ = id => document.getElementById(id);
+const today = new Date().toISOString().slice(0,10);
+$('endDate').value = today;
+$('updatedDate').textContent = new Date().toLocaleDateString(undefined,{year:'numeric',month:'long',day:'numeric'});
+$('wikiScope').addEventListener('change', () => { $('languageCodes').disabled = $('wikiScope').value !== 'code'; });
+$('toTop').addEventListener('click', () => window.scrollTo({top:0,behavior:'smooth'}));
+$('toBottom').addEventListener('click', () => window.scrollTo({top:document.documentElement.scrollHeight,behavior:'smooth'}));
+let rows = [], sortKey = 'timestamp', sortDir = 'desc', checkedWikis = 0;
+const STORAGE_USERS = 'lazycoders_wiki_creator_usernames_v1';
+const STORAGE_THEME = 'lazycoders_wiki_creator_theme_v1';
+const saved = localStorage.getItem(STORAGE_USERS);
+if (saved) $('users').value = saved;
+const storedTheme = localStorage.getItem(STORAGE_THEME);
+if (storedTheme === 'dark') setTheme('dark'); else setTheme('light');
+
+function setTheme(theme) {
+  document.documentElement.dataset.theme = theme;
+  $('themeBtn').textContent = theme === 'dark' ? '☀️ Light mode' : '🌙 Dark mode';
+  localStorage.setItem(STORAGE_THEME, theme);
+}
+$('themeBtn').addEventListener('click', () => setTheme(document.documentElement.dataset.theme === 'dark' ? 'light' : 'dark'));
+$('saveUsers').addEventListener('click', () => {
+  const names = parseUsers();
+  if (!names.length) return setStatus('Enter at least one username before saving.');
+  localStorage.setItem(STORAGE_USERS, names.join('\n'));
+  $('users').value = names.join('\n');
+  setStatus(`Saved ${names.length} username(s) in this browser.`);
+});
+$('clearBtn').addEventListener('click', () => {
+  rows = []; render(); setStatus('Results cleared. Your saved username list was kept.');
+});
+let completionAudioContext = null;
+$('fetchBtn').addEventListener('click', () => {
+  try {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (AudioContextClass) {
+      completionAudioContext = completionAudioContext || new AudioContextClass();
+      if (completionAudioContext.state === 'suspended') completionAudioContext.resume().catch(() => {});
+    }
+  } catch (_) {}
+  fetchArticles();
+});
+$('searchTable').addEventListener('input', render);
+$('exportBtn').addEventListener('click', exportCSV);
+document.querySelectorAll('th button[data-sort]').forEach(b => b.addEventListener('click', () => {
+  const key = b.dataset.sort;
+  if (sortKey === key) sortDir = sortDir === 'asc' ? 'desc' : 'asc';
+  else { sortKey = key; sortDir = key === 'timestamp' ? 'desc' : 'asc'; }
+  render();
+}));
+$('languageFilter').addEventListener('change', render);
+
+function parseUsers() {
+  return [...new Set($('users').value.split(/[\n,;]+/).map(x => x.trim()).filter(Boolean))];
+}
+function setStatus(message) { $('status').textContent = message; }
+function setProgress(done,total) { $('progressBar').style.width = total ? `${Math.round(done/total*100)}%` : '0%'; }
+function apiUrl(url, params) {
+  const u = new URL(url); Object.entries(params).forEach(([k,v]) => u.searchParams.set(k,v)); return u.toString();
+}
+async function getJSON(url) {
+  const response = await fetch(url, {headers:{'Api-User-Agent':'LazyCoders-WikipediaArticleCreatorExplorer/1.0 (browser tool)'}});
+  if (!response.ok) throw new Error(`HTTP ${response.status}`);
+  const data = await response.json();
+  if (data.error) throw new Error(data.error.info || data.error.code);
+  return data;
+}
+async function getWikipediaEditions() {
+  const endpoint = 'https://meta.wikimedia.org/w/api.php';
+  const data = await getJSON(apiUrl(endpoint, {action:'sitematrix',format:'json',origin:'*'}));
+  const matrix = data.sitematrix, sites = [];
+  for (const [key, value] of Object.entries(matrix)) {
+    if (!/^\d+$/.test(key) || !value || !Array.isArray(value.site)) continue;
+    for (const site of value.site) {
+      if (site.code === 'wiki' && typeof site.url === 'string' && site.dbname && site.dbname.endsWith('wiki')) {
+        const host = new URL(site.url).hostname;
+        sites.push({code:value.code || site.lang || site.dbname.replace(/wiki$/,''), name:value.name || value.code || site.dbname, host, api:`https://${host}/w/api.php`});
+      }
+    }
+  }
+  // The matrix may include aliases; one endpoint per database.
+  const unique = new Map(sites.map(s => [s.host,s]));
+  return [...unique.values()].sort((a,b) => a.name.localeCompare(b.name));
+}
+function dateToApi(date, endOfDay) {
+  return `${date}T${endOfDay ? '23:59:59' : '00:00:00'}Z`;
+}
+async function fetchUserWiki(user, wiki, start, end) {
+  const found = [];
+  let uccontinue;
+  for (let page = 0; page < 100; page++) {
+    const params = {action:'query',list:'usercontribs',ucuser:user,ucnamespace:'0',ucshow:'new',ucstart:dateToApi(end,true),ucend:dateToApi(start,false),ucdir:'older',uclimit:'500',format:'json',formatversion:'2',origin:'*'};
+    if (uccontinue) params.uccontinue = uccontinue;
+    const data = await getJSON(apiUrl(wiki.api, params));
+    for (const c of (data.query?.usercontribs || [])) {
+      found.push({title:c.title,user:c.user || user,language:wiki.name,code:wiki.code,host:wiki.host,timestamp:c.timestamp, type:'Wikipedia article', pageUrl:`https://${wiki.host}/wiki/${encodeURIComponent(c.title.replace(/ /g,'_')).replace(/%2F/g,'/')}`});
+    }
+    if (!data.continue?.uccontinue) break;
+    uccontinue = data.continue.uccontinue;
+  }
+  return found;
+}
+async function fetchCommonsUploads(user, start, end) {
+  const api = 'https://commons.wikimedia.org/w/api.php';
+  const found = [];
+  let lecontinue;
+  for (let page = 0; page < 100; page++) {
+    const params = {
+      action:'query', list:'logevents', letype:'upload', leaction:'upload/upload',
+      leuser:user, lestart:dateToApi(start,false), leend:dateToApi(end,true),
+      ledir:'newer', lelimit:'500', leprop:'title|timestamp|user|comment',
+      format:'json', formatversion:'2', origin:'*'
+    };
+    if (lecontinue) params.lecontinue = lecontinue;
+    const data = await getJSON(apiUrl(api, params));
+    for (const event of (data.query?.logevents || [])) {
+      const title = event.title || '';
+      found.push({
+        title, user:event.user || user, language:'Wikimedia Commons', code:'commons',
+        host:'commons.wikimedia.org', timestamp:event.timestamp,
+        pageUrl:`https://commons.wikimedia.org/wiki/${encodeURIComponent(title.replace(/ /g,'_')).replace(/%2F/g,'/')}`,
+        type:'Commons upload'
+      });
+    }
+    if (!data.continue?.lecontinue) break;
+    lecontinue = data.continue.lecontinue;
+  }
+  return found;
+}
+
+function playCompletionSound() {
+  try {
+    const ctx = completionAudioContext;
+    if (!ctx || ctx.state !== 'running') return;
+    const now = ctx.currentTime;
+    [660, 880].forEach((frequency, index) => {
+      const oscillator = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const startAt = now + index * 0.16;
+      oscillator.type = 'sine';
+      oscillator.frequency.setValueAtTime(frequency, startAt);
+      gain.gain.setValueAtTime(0.0001, startAt);
+      gain.gain.exponentialRampToValueAtTime(0.12, startAt + 0.025);
+      gain.gain.exponentialRampToValueAtTime(0.0001, startAt + 0.28);
+      oscillator.connect(gain);
+      gain.connect(ctx.destination);
+      oscillator.start(startAt);
+      oscillator.stop(startAt + 0.30);
+    });
+  } catch (_) {
+    // Audio is optional and must not interrupt successful data retrieval.
+  }
+}
+function contributionUrl(row) {
+  const userPath = encodeURIComponent(String(row.user).replace(/ /g, '_'));
+  return `https://${row.host}/wiki/Special:Contributions/${userPath}`;
+}
+
+async function fetchArticles() {
+  const users = parseUsers(), start = $('startDate').value, end = $('endDate').value;
+  if (!users.length) return setStatus('Please enter at least one Wikimedia username.');
+  if (!start || !end) return setStatus('Please choose both start and end dates.');
+  if (start > end) return setStatus('The start date must not be later than the end date.');
+  const btn = $('fetchBtn'); btn.disabled = true; rows = []; checkedWikis = 0; render(); setProgress(0,1);
+  localStorage.setItem(STORAGE_USERS, users.join('\n')); $('users').value = users.join('\n');
+  try {
+    setStatus('Discovering Wikipedia language editions from Wikimedia…');
+    const contentType = $('contentType').value;
+    const wantsArticles = contentType === 'articles' || contentType === 'both';
+    const wantsCommons = contentType === 'commons' || contentType === 'both';
+    const wikis = wantsArticles ? await getWikipediaEditions() : [];
+    const scope = $('wikiScope').value;
+    const indicCodes = new Set(['as','awa','bho','bn','gu','hi','kn','ks','mai','ml','mr','ne','or','pa','sa','sat','sd','ta','te','ur']);
+    let targets = [];
+    if (wantsArticles) {
+      if (scope === 'main') targets = wikis.filter(w => w.code === 'en');
+      else if (scope === 'indic') targets = wikis.filter(w => indicCodes.has(String(w.code).toLowerCase()));
+      else if (scope === 'code') {
+        const codes = $('languageCodes').value.split(/[\s,;]+/).map(x=>x.trim().toLowerCase()).filter(Boolean);
+        if (!codes.length) throw new Error('Enter at least one language code, such as hi or bn.');
+        targets = wikis.filter(w => codes.includes(String(w.code).toLowerCase()));
+        const missing = codes.filter(code => !wikis.some(w=>String(w.code).toLowerCase()===code));
+        if (missing.length) setStatus(`Language code(s) not found: ${missing.join(', ')}. Searching available matches…`);
+      } else targets = wikis;
+      if (!targets.length) throw new Error('No Wikipedia editions matched this coverage option. Check the language codes.');
+    }
+    const jobs = [
+      ...(wantsArticles ? users.flatMap(user => targets.map(wiki => ({kind:'wiki',user,wiki}))) : []),
+      ...(wantsCommons ? users.map(user => ({kind:'commons',user})) : [])
+    ];
+    let done = 0, next = 0, errors = 0;
+    setStatus(`Checking ${targets.length} Wikipedia editions and ${wantsCommons ? 'Wikimedia Commons uploads' : 'no Commons uploads'} for ${users.length} user(s)…`);
+    const worker = async () => {
+      while (true) {
+        const index = next++; if (index >= jobs.length) return;
+        const job = jobs[index];
+        try {
+          if (job.kind === 'wiki') rows.push(...await fetchUserWiki(job.user, job.wiki, start, end));
+          else rows.push(...await fetchCommonsUploads(job.user, start, end));
+        } catch (e) { errors++; }
+        done++; checkedWikis++;
+        setProgress(done,jobs.length);
+        if (done % 8 === 0 || done === jobs.length) {
+          setStatus(`Checked ${done} of ${jobs.length} user/project combinations. Found ${rows.length} item(s).${errors ? ` ${errors} request(s) failed or were unavailable.` : ''}`);
+          render();
+        }
+      }
+    };
+    await Promise.all(Array.from({length:6},worker));
+    rows.sort((a,b) => b.timestamp.localeCompare(a.timestamp));
+    const current = $('languageFilter').value;
+    const filterOptions = [...wikis.map(w=>({code:w.code,label:`${w.name} (${w.code})`})), ...(wantsCommons?[{code:'commons',label:'Wikimedia Commons'}]:[])];
+    $('languageFilter').innerHTML = '<option value="all">All languages / projects</option>' + filterOptions.map(w=>`<option value="${escapeHtml(w.code)}">${escapeHtml(w.label)}</option>`).join('');
+    $('languageFilter').value = filterOptions.some(w=>w.code===current) ? current : 'all';
+    render();
+    setStatus(`Finished. Found ${rows.length} item(s): ${rows.filter(r=>r.type!=='Commons upload').length} Wikipedia article creation(s) and ${rows.filter(r=>r.type==='Commons upload').length} Commons upload(s).${errors ? ` ${errors} request(s) failed or were unavailable; results may be incomplete.` : ''}`);
+    playCompletionSound();
+  } catch(e) { setStatus(`Could not complete the search: ${e.message}. Check your connection and try again.`); }
+  finally { btn.disabled = false; }
+}
+function escapeHtml(s) { return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c])); }
+function render() {
+  const query = $('searchTable').value.trim().toLowerCase(), lang = $('languageFilter').value;
+  const filtered = rows.filter(r => (lang === 'all' || r.code === lang) && (!query || `${r.title} ${r.user} ${r.language} ${r.code}`.toLowerCase().includes(query)));
+  filtered.sort((a,b) => {
+    let x = a[sortKey], y = b[sortKey];
+    const cmp = sortKey === 'timestamp' ? String(x).localeCompare(String(y)) : String(x).localeCompare(String(y),undefined,{sensitivity:'base'});
+    return sortDir === 'asc' ? cmp : -cmp;
+  });
+  $('totalCount').textContent = filtered.length;
+  $('userCount').textContent = new Set(rows.map(r=>r.user)).size;
+  $('languageCount').textContent = new Set(rows.map(r=>r.code)).size;
+  $('wikiCount').textContent = checkedWikis;
+  $('tableSummary').textContent = `${filtered.length} shown · ${rows.length} total result(s)`;
+  // Leaderboard uses all fetched rows, narrowed only by the language selector (not the free-text table search).
+  const rankedRows = rows.filter(r => lang === 'all' || r.code === lang);
+  const totals = new Map();
+  for (const r of rankedRows) {
+    const item = totals.get(r.user) || {user:r.user,count:0,languages:new Set()};
+    item.count++; item.languages.add(r.code); totals.set(r.user,item);
+  }
+  const ranking = [...totals.values()].sort((a,b)=>b.count-a.count || a.user.localeCompare(b.user,undefined,{sensitivity:'base'}));
+  $('leaderboardSummary').textContent = `${ranking.length} user(s) ranked · ${rankedRows.length} article creation(s) counted`;
+  let previousCount = null, previousRank = 0;
+  $('leaderboard').innerHTML = ranking.length ? ranking.map((item,index)=>{
+    const rank = item.count === previousCount ? previousRank : index+1; previousCount=item.count; previousRank=rank;
+    const share = rankedRows.length ? (item.count/rankedRows.length*100) : 0;
+    return `<tr><td class="rank">#${rank}</td><td>${escapeHtml(item.user)}</td><td>${item.count.toLocaleString()}</td><td>${item.languages.size}</td><td>${share.toFixed(1)}%</td></tr>`;
+  }).join('') : '<tr><td colspan="5" class="empty">Leaderboard will appear after fetching results.</td></tr>';
+  $('results').innerHTML = filtered.length ? filtered.map(r=>`<tr><td><a href="${escapeHtml(r.pageUrl)}" target="_blank" rel="noopener">${escapeHtml(r.title)}</a></td><td><a href="${escapeHtml(contributionUrl(r))}" target="_blank" rel="noopener" title="View ${escapeHtml(r.user)}'s contributions on ${escapeHtml(r.host)}">${escapeHtml(r.user)}</a></td><td><span class="pill">${escapeHtml(r.code)}</span> ${escapeHtml(r.language)}</td><td>${escapeHtml(r.timestamp.replace('T',' ').replace('Z',' UTC'))}</td><td><a href="https://${escapeHtml(r.host)}" target="_blank" rel="noopener">${escapeHtml(r.host)}</a></td></tr>`).join('') : `<tr><td colspan="5" class="empty">${rows.length ? 'No rows match your filter.' : 'Your results will appear here.'}</td></tr>`;
+}
+function exportCSV() {
+  const lang = $('languageFilter').value, q = $('searchTable').value.trim().toLowerCase();
+  const data = rows.filter(r => (lang==='all'||r.code===lang) && (!q||`${r.title} ${r.user} ${r.language} ${r.code}`.toLowerCase().includes(q)));
+  if (!data.length) return setStatus('There are no visible results to export.');
+  const fields = ['type','title','user','language','code','timestamp','pageUrl'];
+  const csv = [fields.join(','),...data.map(r=>fields.map(k=>'"'+String(r[k]??'').replace(/"/g,'""')+'"').join(','))].join('\r\n');
+  const blob = new Blob(['\ufeff'+csv],{type:'text/csv;charset=utf-8;'});
+  const a = document.createElement('a'); a.href=URL.createObjectURL(blob); a.download='lazy-coders-wikimedia-metadata-export.csv'; a.click(); URL.revokeObjectURL(a.href);
+}
+})();
+</script>
+
+<!-- Lazy Coders analytics. Provide notice/consent as required by applicable privacy laws. -->
+<script async src="https://www.googletagmanager.com/gtag/js?id=G-GC8PGC89NB"></script>
+<script>
+  window.dataLayer = window.dataLayer || [];
+  function gtag(){dataLayer.push(arguments);}
+  gtag('js', new Date());
+  gtag('config', 'G-GC8PGC89NB');
+</script>
+<script src="https://cdn.counter.dev/script.js" data-id="cc7a036d-a904-4d76-bcac-37ea4196c014" data-utcoffset="6"></script>
+</body>
+</html>
