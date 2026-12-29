@@ -13,6 +13,10 @@ This repository contains a set of tools developed to support Wikimedia-related a
 **Suyash Dwivedi**  
 [User:Suyash.dwivedi](https://meta.wikimedia.org/wiki/User:Suyash.dwivedi)
 
+<a href="https://commons.wikimedia.org/wiki/File:Suyash_Dwivedi_01(cropped).jpg"><img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/9/9c/Suyash_Dwivedi_01%28cropped%29.jpg/250px-Suyash_Dwivedi_01%28cropped%29.jpg?utm_source=commons.wikimedia.org&utm_campaign=index&utm_content=thumbnail" alt="Suyash Dwivedi" width="180" /></a>  
+
+**Project:** [Wiki's Lazy Coders](https://meta.wikimedia.org/wiki/Wikis_Lazy_Coders)
+
 **Live Demo:** https://suyashdwivedi.github.io/Wiki_Tools/
 
 **Source Code:** https://github.com/Suyashdwivedi/Wiki_Tools
