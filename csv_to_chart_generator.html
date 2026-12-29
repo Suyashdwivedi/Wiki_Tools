@@ -4,13 +4,10 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>CSV to Chart Generator | LazyCoders</title>
-<link rel="icon" type="image/png" href="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/250px-Wiki_s_Lazy_Coders_logo_small_transparent.png?utm_source=meta.wikimedia.org&amp;utm_campaign=index&amp;utm_content=thumbnail">
-<link rel="apple-touch-icon" href="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/250px-Wiki_s_Lazy_Coders_logo_small_transparent.png?utm_source=meta.wikimedia.org&amp;utm_campaign=index&amp;utm_content=thumbnail">
+<link rel="icon" type="image/png" href="https://commons.wikimedia.org/wiki/Special:FilePath/Wiki_s_Lazy_Coders_logo_small_transparent.png">
+<link rel="apple-touch-icon" href="https://commons.wikimedia.org/wiki/Special:FilePath/Wiki_s_Lazy_Coders_logo_small_transparent.png">
 
-<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
-<script src="https://cdn.jsdelivr.net/npm/hammerjs@2.0.8"></script>
-<script src="https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.2.0"></script>
-<script>if (window.Chart && window.ChartZoom) { Chart.register(ChartZoom); }</script>
+<!-- Chart.js is loaded on demand with a fallback CDN. -->
 <!-- Google Analytics 4 -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-GC8PGC89NB"></script>
 <script>
@@ -25,7 +22,7 @@
 :root{color-scheme:dark;--bg:#0b1220;--panel:#121d30;--panel2:#18263d;--text:#e8eef8;--muted:#9aabc3;--accent:#62a8ff;--border:#293a55}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 Arial,sans-serif}
 header{padding:22px clamp(16px,4vw,48px);background:linear-gradient(120deg,#132b4c,#101a2c);border-bottom:1px solid var(--border)}
-.brand{display:flex;align-items:center;gap:16px;max-width:1400px;margin:auto}.brand img{width:76px;height:76px;object-fit:contain;background:#fff;border-radius:12px;padding:5px}.brand-copy{min-width:0}.brand h1{margin:0 0 5px;font-size:clamp(24px,4vw,34px)}
+.brand{display:flex;align-items:center;gap:16px;max-width:1400px;margin:auto}.brand-logo{display:grid;place-items:center;flex:0 0 76px;width:76px;height:76px;text-decoration:none}.brand img{width:76px;height:76px;object-fit:contain;background:#fff;border-radius:12px;padding:5px}.brand-mark{width:76px;height:76px;display:grid;place-items:center;border-radius:12px;background:#fff;color:#17365d;font-size:25px;font-weight:800;letter-spacing:-2px}.brand-mark[hidden]{display:none}.brand-copy{min-width:0}.brand h1{margin:0 0 5px;font-size:clamp(24px,4vw,34px)}
 h1{margin:0 0 5px;font-size:clamp(24px,4vw,34px)}header p{margin:0;color:var(--muted)}
 main{max-width:1400px;margin:auto;padding:22px clamp(12px,3vw,32px) 50px}
 .panel{background:var(--panel);border:1px solid var(--border);border-radius:14px;padding:18px;margin-bottom:18px}
@@ -53,8 +50,9 @@ footer{text-align:center;color:var(--muted);padding:22px;border-top:1px solid va
 <body>
 <header>
  <div class="brand">
-  <a href="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/250px-Wiki_s_Lazy_Coders_logo_small_transparent.png?utm_source=meta.wikimedia.org&amp;utm_campaign=index&amp;utm_content=thumbnail" target="_blank" rel="noopener" aria-label="LazyCoders logo">
-   <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/250px-Wiki_s_Lazy_Coders_logo_small_transparent.png?utm_source=meta.wikimedia.org&amp;utm_campaign=index&amp;utm_content=thumbnail" alt="LazyCoders logo">
+  <a class="brand-logo" href="https://commons.wikimedia.org/wiki/Special:FilePath/Wiki_s_Lazy_Coders_logo_small_transparent.png" target="_blank" rel="noopener" aria-label="LazyCoders logo">
+   <img src="https://commons.wikimedia.org/wiki/Special:FilePath/Wiki_s_Lazy_Coders_logo_small_transparent.png" alt="LazyCoders logo" onerror="this.hidden=true;this.nextElementSibling.hidden=false">
+   <span class="brand-mark" hidden aria-hidden="true">LC</span>
   </a>
   <div class="brand-copy"><h1>CSV to Chart Generator</h1><p>Upload CSV data, explore your numbers, and create interactive charts and visual reports.</p></div>
  </div>
@@ -118,6 +116,45 @@ footer{text-align:center;color:var(--muted);padding:22px;border-top:1px solid va
 const $ = id => document.getElementById(id);
 let headers=[], rows=[], chart=null;
 const palette=['#60a5fa','#34d399','#fbbf24','#f472b6','#a78bfa','#fb923c','#22d3ee','#f87171','#a3e635','#c084fc'];
+let chartLibrariesPromise=null, zoomPluginReady=false;
+function loadScript(url){
+  return new Promise((resolve,reject)=>{
+    const script=document.createElement('script');
+    script.src=url; script.async=true;
+    script.onload=resolve;
+    script.onerror=()=>{script.remove();reject(new Error('Could not load '+url));};
+    document.head.appendChild(script);
+  });
+}
+async function loadWithFallback(urls){
+  let lastError;
+  for(const url of urls){try{await loadScript(url);return;}catch(err){lastError=err;}}
+  throw lastError||new Error('Unable to load a required library.');
+}
+function ensureChartLibraries(){
+  if(chartLibrariesPromise)return chartLibrariesPromise;
+  chartLibrariesPromise=(async()=>{
+    if(!window.Chart){
+      await loadWithFallback([
+        'https://cdn.jsdelivr.net/npm/chart.js@4.4.7/dist/chart.umd.min.js',
+        'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.7/chart.umd.min.js'
+      ]);
+    }
+    if(!window.Chart)throw new Error('Chart.js loaded but its Chart object is unavailable. Check your internet connection or CDN access.');
+    // Zoom is optional: chart generation must still work if this plugin is blocked.
+    try{
+      if(!window.ChartZoom){
+        await loadWithFallback([
+          'https://cdn.jsdelivr.net/npm/chartjs-plugin-zoom@2.2.0/dist/chartjs-plugin-zoom.min.js',
+          'https://unpkg.com/chartjs-plugin-zoom@2.2.0/dist/chartjs-plugin-zoom.min.js'
+        ]);
+      }
+      if(window.ChartZoom){window.Chart.register(window.ChartZoom);zoomPluginReady=true;}
+    }catch(_){zoomPluginReady=false;}
+    return window.Chart;
+  })().catch(err=>{chartLibrariesPromise=null;throw err;});
+  return chartLibrariesPromise;
+}
 
 function parseCSV(text, delimiter, hasHeader){
   text=text.replace(/^\uFEFF/,'');
@@ -184,7 +221,7 @@ function renderPreview(){
 }
 function escapeHTML(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
 function chosenY(){return [...$('yColumns').selectedOptions].map(o=>Number(o.value));}
-function generateChart(){
+async function generateChart(){
   if(!rows.length)return;
   const type=$('chartType').value,xIndex=Number($('xColumn').value),ys=chosenY();
   if(!ys.length){setStatus('Select at least one data column for the chart.');return;}
@@ -243,6 +280,10 @@ function generateChart(){
   }else if(type==='scatter'){
     datasets=ys.map((yi,j)=>({label:headers[yi],data:rows.map((r,i)=>({x:numeric(r[xIndex]),y:numeric(r[yi]),rowLabel:labels[i]})).filter(p=>p.x!==null&&p.y!==null),backgroundColor:palette[j%palette.length],borderColor:palette[j%palette.length],pointRadius:4,pointHoverRadius:8,pointHitRadius:12}));
     chartData={datasets};
+    if(!datasets.some(ds=>ds.data.length)){
+      setStatus('No numeric X/Y pairs are available for the selected columns. Choose a numeric X-axis column and at least one numeric Y-axis column.');
+      return;
+    }
     options={responsive:true,maintainAspectRatio:false,animation:{duration:250},interaction:{mode:'nearest',intersect:false},
       plugins:{legend:{labels:{color:'#dce7f7'}},title:{display:true,text:$('chartTitle').value,color:'#e8eef8',font:{size:17}},tooltip:{enabled:true,mode:'nearest',intersect:false,callbacks:{title:items=>items[0]?.raw?.rowLabel||'',label:ctx=>`${ctx.dataset.label}: ${ctx.parsed.y}`}},zoom:{zoom:{wheel:{enabled:true},pinch:{enabled:true},mode:'xy'},pan:{enabled:true,mode:'xy'}}},
       scales:{x:{type:'linear',title:{display:true,text:$('xLabel').value||headers[xIndex],color:'#aebed3'},ticks:{color:'#aebed3'},grid:{color:'#293a55'}},y:{title:{display:!!$('yLabel').value,text:$('yLabel').value,color:'#aebed3'},ticks:{color:'#aebed3'},grid:{color:'#293a55'}}}};
@@ -253,8 +294,19 @@ function generateChart(){
       plugins:{legend:{labels:{color:'#dce7f7'}},title:{display:true,text:$('chartTitle').value,color:'#e8eef8',font:{size:17}},tooltip:{enabled:true,mode:'nearest',axis:'x',intersect:false},zoom:{zoom:{wheel:{enabled:true},pinch:{enabled:true},mode:'xy'},pan:{enabled:true,mode:'xy'}}},
       scales:{x:{title:{display:true,text:$('xLabel').value||headers[xIndex],color:'#aebed3'},ticks:{color:'#aebed3',maxRotation:45},grid:{color:'#293a55'}},y:{title:{display:!!$('yLabel').value,text:$('yLabel').value,color:'#aebed3'},ticks:{color:'#aebed3'},grid:{color:'#293a55'}}}};
   }
-  if(chart)chart.destroy();
-  chart=new Chart($('chart'),{type,data:chartData,options});
+  try{
+    await ensureChartLibraries();
+    if(!zoomPluginReady && options.plugins)delete options.plugins.zoom;
+    if(chart)chart.destroy();
+    chart=new window.Chart($('chart'),{type,data:chartData,options});
+  }catch(err){
+    if(chart){chart.destroy();chart=null;}
+    $('chartInfo').textContent='Chart unavailable';
+    $('downloadPng').disabled=true;
+    ['zoomIn','zoomOut','resetZoom'].forEach(id=>$(id).disabled=true);
+    setStatus('Unable to generate chart: '+err.message+' Make sure you are connected to the internet, then try again.');
+    return;
+  }
   $('downloadPng').disabled=false;
   ['zoomIn','zoomOut','resetZoom'].forEach(id=>$(id).disabled=false);
   $('chartInfo').textContent=isCircular
