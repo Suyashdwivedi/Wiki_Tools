@@ -10,12 +10,12 @@
 <link rel="canonical" href="https://suyashdwivedi.github.io/Wiki_Tools/webm-forge.html">
 <meta property="og:title" content="WebM Forge — MP4 to WebM Converter">
 <meta property="og:description" content="Convert MP4 to Wikimedia Commons-compatible WebM locally. VP9/Opus, no upload, no server needed.">
-<meta property="og:image" content="https://upload.wikimedia.org/wikipedia/commons/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png">
+<meta property="og:image" content="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/500px-Wiki_s_Lazy_Coders_logo_small_transparent.png?utm_source=meta.wikimedia.org&amp;utm_campaign=index&amp;utm_content=thumbnail">
 <meta property="og:url" content="https://suyashdwivedi.github.io/Wiki_Tools/webm-forge.html">
 <meta name="twitter:card" content="summary_large_image">
 <meta name="twitter:title" content="WebM Forge — MP4 to WebM Converter">
-<meta name="twitter:image" content="https://upload.wikimedia.org/wikipedia/commons/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png">
-<link rel="icon" type="image/png" href="https://upload.wikimedia.org/wikipedia/commons/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png">
+<meta name="twitter:image" content="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/500px-Wiki_s_Lazy_Coders_logo_small_transparent.png?utm_source=meta.wikimedia.org&amp;utm_campaign=index&amp;utm_content=thumbnail">
+<link rel="icon" type="image/png" href="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/500px-Wiki_s_Lazy_Coders_logo_small_transparent.png?utm_source=meta.wikimedia.org&amp;utm_campaign=index&amp;utm_content=thumbnail">
 <!-- Google Analytics -->
 <script async src="https://www.googletagmanager.com/gtag/js?id=G-GC8PGC89NB"></script>
 <script>window.dataLayer=window.dataLayer||[];function gtag(){dataLayer.push(arguments);}gtag('js',new Date());gtag('config','G-GC8PGC89NB');</script>
@@ -23,6 +23,12 @@
 <script src="https://cdn.counter.dev/script.js" data-id="cc7a036d-a904-4d76-bcac-37ea4196c014" data-utcoffset="6"></script>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<script>
+// Use the saved choice, otherwise follow the device setting
+(function(){var t;try{t=localStorage.getItem('theme')}catch(e){}
+if(!t)t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';
+document.documentElement.dataset.theme=t})();
+</script>
 <style>
 *,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
 :root{
@@ -31,7 +37,7 @@
   --accent:#00e5a0;--accent2:#00b87a;--accent-dim:#003d2a;
   --amber:#f5a623;--amber-dim:#3d2800;--red:#ff4d6a;
   --wiki:#3366cc;--wiki-dim:#0a1a40;--wiki-light:#6699ff;
-  --text:#e8ecf4;--text-dim:#7a8299;--text-muted:#3d4560;
+  --text:#e8ecf4;--text-dim:#7a8299;--text-muted:#8089a8;
   --mono:'Space Mono',monospace;--sans:'Syne',sans-serif;
 }
 html,body{min-height:100vh;background:var(--bg);color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.6;overflow-x:hidden}
@@ -40,7 +46,10 @@ body::before{content:'';position:fixed;inset:0;background-image:linear-gradient(
 
 /* Brand bar */
 .brand-bar{display:flex;align-items:center;gap:12px;padding:14px 0;border-bottom:1px solid var(--border);margin-bottom:30px}
-.brand-bar img{width:36px;height:36px;border-radius:6px}
+/* Logo tile: white background for contrast, never shrinks on small screens */
+.brand-bar img{width:48px;height:48px;flex-shrink:0;border-radius:8px;background:#fff;padding:3px;object-fit:contain}
+/* Let the badges wrap below the title on narrow screens */
+.brand-bar{flex-wrap:wrap}
 .bb-text .bb-title{font-weight:700;font-size:14px}
 .bb-text .bb-sub{font-family:var(--mono);font-size:10px;color:var(--text-muted);letter-spacing:1px}
 .bb-spacer{flex:1}
@@ -95,7 +104,7 @@ code{font-family:var(--mono);font-size:12px;background:var(--surface2);padding:1
 .preview-body video{max-width:100%;max-height:360px;width:100%;display:block;transition:transform .25s ease}
 .preview-controls{display:flex;align-items:center;gap:10px;padding:10px 14px;background:var(--surface2);border-top:1px solid var(--border)}
 .btn-play{background:var(--accent-dim);border:1px solid var(--accent2);border-radius:6px;width:32px;height:32px;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--accent);transition:all .15s;flex-shrink:0}
-.btn-play:hover{background:var(--accent);color:#07080d}
+.btn-play:hover{background:var(--accent);color:var(--on-accent)}
 .preview-seek{flex:1;height:4px;-webkit-appearance:none;appearance:none;background:var(--border2);border-radius:99px;outline:none;cursor:pointer}
 .preview-seek::-webkit-slider-thumb{-webkit-appearance:none;width:14px;height:14px;border-radius:50%;background:var(--accent);cursor:pointer;border:2px solid #07080d}
 .preview-seek::-moz-range-thumb{width:14px;height:14px;border-radius:50%;background:var(--accent);cursor:pointer;border:2px solid #07080d}
@@ -158,12 +167,12 @@ code{font-family:var(--mono);font-size:12px;background:var(--surface2);padding:1
 .qi-status{font-family:var(--mono);font-size:10px;padding:2px 8px;border-radius:3px;letter-spacing:.5px}
 .qi-status.s-queued{color:var(--text-muted);background:var(--surface2);border:1px solid var(--border2)}
 .qi-status.s-converting{color:var(--accent);background:var(--accent-dim);border:1px solid var(--accent2);animation:pulse 1.5s infinite}
-.qi-status.s-done{color:#07080d;background:var(--accent);border:1px solid var(--accent2)}
+.qi-status.s-done{color:var(--on-accent);background:var(--accent);border:1px solid var(--accent2)}
 .qi-status.s-error{color:var(--red);background:rgba(255,77,106,.1);border:1px solid rgba(255,77,106,.3)}
 .qi-remove{background:none;border:none;color:var(--text-muted);cursor:pointer;font-size:14px;line-height:1;padding:2px 4px;transition:color .12s}
 .qi-remove:hover{color:var(--red)}
-.qi-dl{background:var(--accent);color:#07080d;border:none;border-radius:5px;padding:4px 10px;font-family:var(--mono);font-size:10px;cursor:pointer;transition:all .15s;font-weight:700}
-.qi-dl:hover{background:#00ffb0}
+.qi-dl{background:var(--accent);color:var(--on-accent);border:none;border-radius:5px;padding:4px 10px;font-family:var(--mono);font-size:10px;cursor:pointer;transition:all .15s;font-weight:700}
+.qi-dl:hover{background:var(--accent-hover)}
 .qi-bar-wrap{height:3px;background:var(--border2);border-radius:99px;overflow:hidden;margin-top:6px}
 .qi-bar{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:99px;width:0%;transition:width .3s}
 
@@ -240,8 +249,8 @@ code{font-family:var(--mono);font-size:12px;background:var(--surface2);padding:1
 
 /* Actions */
 .actions{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
-.btn-convert{flex:1;min-width:200px;background:var(--accent);color:#07080d;border:none;border-radius:8px;padding:14px 28px;font-family:var(--sans);font-size:15px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.5px;display:flex;align-items:center;justify-content:center;gap:10px}
-.btn-convert:hover:not(:disabled){background:#00ffb0;box-shadow:0 0 30px rgba(0,229,160,.4);transform:translateY(-1px)}
+.btn-convert{flex:1;min-width:200px;background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:14px 28px;font-family:var(--sans);font-size:15px;font-weight:700;cursor:pointer;transition:all .2s;letter-spacing:.5px;display:flex;align-items:center;justify-content:center;gap:10px}
+.btn-convert:hover:not(:disabled){background:var(--accent-hover);box-shadow:0 0 30px rgba(0,229,160,.4);transform:translateY(-1px)}
 .btn-convert:disabled{background:var(--surface2);color:var(--text-muted);cursor:not-allowed;transform:none;box-shadow:none}
 .btn-save-loc{background:var(--surface);border:1px solid var(--border2);border-radius:8px;padding:14px 15px;color:var(--text-dim);font-family:var(--mono);font-size:12px;cursor:pointer;transition:all .15s;white-space:nowrap;display:flex;align-items:center;gap:7px}
 .btn-save-loc:hover{border-color:var(--accent2);color:var(--text)}
@@ -258,7 +267,7 @@ code{font-family:var(--mono);font-size:12px;background:var(--surface2);padding:1
 .progress-eta{font-family:var(--mono);font-size:11px;color:var(--text-muted)}
 .progress-bar-bg{height:7px;background:var(--surface2);border-radius:99px;overflow:hidden;margin-bottom:10px}
 .progress-bar-fill{height:100%;background:linear-gradient(90deg,var(--accent2),var(--accent));border-radius:99px;transition:width .3s linear;width:0%}
-.progress-bar-fill.complete{background:linear-gradient(90deg,var(--accent),#00ffb0);transition:width .2s}
+.progress-bar-fill.complete{background:linear-gradient(90deg,var(--accent),var(--accent-hover));transition:width .2s}
 .progress-stats{display:flex;gap:16px;flex-wrap:wrap;margin-bottom:4px}
 .pstat{font-family:var(--mono);font-size:11px;color:var(--text-muted)}.pstat strong{color:var(--text-dim)}
 .progress-log{font-family:var(--mono);font-size:10px;color:var(--text-muted);height:52px;overflow-y:auto;line-height:1.8;border-top:1px solid var(--border);padding-top:8px;margin-top:6px}
@@ -272,13 +281,13 @@ code{font-family:var(--mono);font-size:12px;background:var(--surface2);padding:1
 .output-block.visible{display:block;animation:fadeIn .4s ease}
 @keyframes fadeIn{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .output-header{display:flex;align-items:center;gap:10px;margin-bottom:13px}
-.output-check{width:28px;height:28px;background:var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;color:#07080d;flex-shrink:0}
+.output-check{width:28px;height:28px;background:var(--accent);border-radius:50%;display:flex;align-items:center;justify-content:center;color:var(--on-accent);flex-shrink:0}
 .output-title{font-size:16px;font-weight:700}
 .output-meta{display:flex;gap:13px;flex-wrap:wrap;margin-bottom:13px}
 .meta-item{font-family:var(--mono);font-size:12px;color:var(--text-dim)}.meta-item strong{color:var(--accent)}
 .output-actions{display:flex;flex-wrap:wrap;gap:8px}
-.btn-dl{background:var(--accent);color:#07080d;border:none;border-radius:8px;padding:11px 20px;font-family:var(--sans);font-size:14px;font-weight:700;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:7px}
-.btn-dl:hover{background:#00ffb0;box-shadow:0 0 20px rgba(0,229,160,.3)}
+.btn-dl{background:var(--accent);color:var(--on-accent);border:none;border-radius:8px;padding:11px 20px;font-family:var(--sans);font-size:14px;font-weight:700;cursor:pointer;transition:all .2s;display:inline-flex;align-items:center;gap:7px}
+.btn-dl:hover{background:var(--accent-hover);box-shadow:0 0 20px rgba(0,229,160,.3)}
 .btn-save-fs{background:var(--surface2);border:1px solid var(--accent2);color:var(--accent);border-radius:8px;padding:11px 20px;font-family:var(--sans);font-size:14px;font-weight:600;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:7px}
 .btn-save-fs:hover{background:var(--accent-dim)}
 .btn-reconvert{background:var(--surface2);border:1px solid var(--border2);color:var(--text-dim);border-radius:8px;padding:11px 20px;font-family:var(--sans);font-size:14px;font-weight:600;cursor:pointer;transition:all .15s;display:inline-flex;align-items:center;gap:7px}
@@ -312,9 +321,24 @@ code{font-family:var(--mono);font-size:12px;background:var(--surface2);padding:1
 .scroll-btn:hover{background:var(--accent-dim);border-color:var(--accent);color:var(--accent);transform:translateY(-2px);box-shadow:0 4px 20px rgba(0,229,160,.2)}
 /* Spinner */
 @keyframes spin{to{transform:rotate(360deg)}}
-.spinner{width:16px;height:16px;border:2px solid rgba(0,0,0,.3);border-top-color:#07080d;border-radius:50%;animation:spin .6s linear infinite;display:none}
+.spinner{width:16px;height:16px;border:2px solid rgba(0,0,0,.3);border-top-color:var(--on-accent);border-radius:50%;animation:spin .6s linear infinite;display:none}
 .btn-convert.loading .spinner{display:block}.btn-convert.loading .btn-text{opacity:.7}
 svg{display:block}
+
+/* Night (default) values for text on accent buttons */
+:root{--on-accent:#07080d;--accent-hover:#00ffb0;color-scheme:dark}
+/* Day palette: dark text and deeper accents on light surfaces */
+:root[data-theme="light"]{color-scheme:light;
+  --bg:#f5f7fa;--surface:#ffffff;--surface2:#eceff5;--border:#d5d9e4;--border2:#8b93a8;
+  --accent:#006b4a;--accent2:#00875d;--accent-dim:#dcf5eb;--accent-hover:#00543a;
+  --amber:#804c00;--amber-dim:#fff1d6;--red:#b3002d;
+  --wiki:#3366cc;--wiki-dim:#e8eefc;--wiki-light:#254a96;
+  --text:#14171f;--text-dim:#434a60;--text-muted:#565e76;--on-accent:#ffffff}
+/* Theme switch button in the brand bar */
+.theme-btn{font-family:var(--mono);font-size:12px;padding:6px 12px;border-radius:6px;cursor:pointer;background:var(--surface);color:var(--text);border:1px solid var(--border2)}
+/* Clearer go to top / bottom buttons, and a visible keyboard focus ring */
+.scroll-btn{color:var(--text);border-color:var(--accent)}
+.theme-btn:focus-visible,.scroll-btn:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
 </style>
 </head>
 <body>
@@ -325,12 +349,15 @@ svg{display:block}
 
 <!-- Brand bar -->
 <div class="brand-bar">
-  <img src="https://upload.wikimedia.org/wikipedia/commons/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png" alt="Wiki's Lazy Coders Logo">
+  <!-- Header logo -->
+  <img src="https://thumb.wikimedia.org/wikipedia/commons/thumb/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png/500px-Wiki_s_Lazy_Coders_logo_small_transparent.png?utm_source=meta.wikimedia.org&amp;utm_campaign=index&amp;utm_content=thumbnail" alt="Wiki's Lazy Coders Logo" width="48" height="48" referrerpolicy="no-referrer">
   <div class="bb-text">
     <div class="bb-title">Wiki's Lazy Coders</div>
     <div class="bb-sub">TOOLS · SUYASH DWIVEDI</div>
   </div>
   <div class="bb-spacer"></div>
+  <!-- Day / night switch -->
+  <button type="button" class="theme-btn" id="themeBtn"></button>
   <div class="bb-badges">
     <div class="badge badge-wiki">🌐 Commons Ready</div>
     <div class="badge badge-amber">100% Local · No Upload</div>
@@ -583,12 +610,12 @@ svg{display:block}
 <div class="save-loc-display" id="saveLocDisplay">Output folder: <span>Browser default downloads</span></div>
 <div id="folderReauthBar" style="display:none;margin-top:6px;padding:8px 14px;background:rgba(245,166,35,.08);border:1px solid rgba(245,166,35,.3);border-radius:7px;font-family:var(--mono);font-size:11px;color:var(--amber);align-items:center;gap:10px;flex-wrap:wrap">
   <span>&#9888; Folder access needs re-authorisation (browser restarted)</span>
-  <button onclick="regrantFolderAccess()" style="background:var(--amber);color:#07080d;border:none;border-radius:5px;padding:4px 12px;font-family:var(--mono);font-size:10px;font-weight:700;cursor:pointer">Re-grant &#8599;</button>
+  <button onclick="regrantFolderAccess()" style="background:var(--amber);color:var(--on-accent);border:none;border-radius:5px;padding:4px 12px;font-family:var(--mono);font-size:10px;font-weight:700;cursor:pointer">Re-grant &#8599;</button>
   <button onclick="clearFolderChoice()" style="background:none;border:1px solid rgba(245,166,35,.4);border-radius:5px;padding:4px 10px;font-family:var(--mono);font-size:10px;color:var(--amber);cursor:pointer">Clear folder</button>
 </div>
 <div id="folderReauthBar" style="display:none;margin-top:6px;padding:8px 14px;background:rgba(245,166,35,.08);border:1px solid rgba(245,166,35,.3);border-radius:7px;font-family:var(--mono);font-size:11px;color:var(--amber);display:none;align-items:center;gap:10px">
   <span>⚠ Folder access needs re-authorisation (browser restarted)</span>
-  <button onclick="regrantFolderAccess()" style="background:var(--amber);color:#07080d;border:none;border-radius:5px;padding:4px 12px;font-family:var(--mono);font-size:10px;font-weight:700;cursor:pointer">Re-grant ↗</button>
+  <button onclick="regrantFolderAccess()" style="background:var(--amber);color:var(--on-accent);border:none;border-radius:5px;padding:4px 12px;font-family:var(--mono);font-size:10px;font-weight:700;cursor:pointer">Re-grant ↗</button>
   <button onclick="clearFolderChoice()" style="background:none;border:1px solid rgba(245,166,35,.4);border-radius:5px;padding:4px 10px;font-family:var(--mono);font-size:10px;color:var(--amber);cursor:pointer">Clear</button>
 </div>
 <div class="batch-overall" id="batchOverall" style="display:none">
@@ -677,7 +704,9 @@ svg{display:block}
 <div class="footer">
   Created by <a href="https://meta.wikimedia.org/wiki/User:Suyash.dwivedi" target="_blank">Suyash Dwivedi</a> |
   Project: <a href="https://meta.wikimedia.org/wiki/Wikis_Lazy_Coders" target="_blank">Wiki's Lazy Coders</a> |
-  Created: 6 March 2026
+  Created: 6 March 2026 |
+  <!-- Change this date whenever the tool is edited -->
+  Updated: <time datetime="2026-12-29">29 December 2026</time>
 </div>
 
 </div>
@@ -1660,6 +1689,15 @@ document.getElementById('metaDate').value=new Date().toISOString().slice(0,10);
 if(!('showSaveFilePicker'in window))document.getElementById('saveToFSBtn').style.display='none';
 // Load persisted settings (async — runs after DOM is ready)
 loadPrefs();
+</script>
+<script>
+// Day / night switch: label shows the mode a click will change to
+(function(){var b=document.getElementById('themeBtn'),r=document.documentElement;
+function label(){b.textContent=r.dataset.theme==='light'?'🌙 Night mode':'☀️ Day mode'}
+b.onclick=function(){r.dataset.theme=r.dataset.theme==='light'?'dark':'light';
+  try{localStorage.setItem('theme',r.dataset.theme)}catch(e){}   // remember the choice
+  label()};
+label()})();
 </script>
 </body>
 </html>
