@@ -147,6 +147,19 @@
       display: inline-block;
       transition: transform 0.16s ease, opacity 0.16s ease;
     }
+
+    /* Any clicked button turns orange for a moment */
+    button:active, button.clicked {
+      background-color: #f59e0b !important;
+      color: #111111 !important;
+    }
+    /* Fetch button stays green while the fetch is running */
+    #btnRunSparql:disabled {
+      background-color: #16a34a !important;
+      color: #ffffff !important;
+      cursor: wait;
+    }
+    #progressBox progress { width: 100%; height: 14px; accent-color: #16a34a; }
   </style>
 </head>
 <body id="topOfPage" class="min-h-screen flex flex-col">
@@ -215,6 +228,12 @@
   <!-- Main Workspace -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6">
 
+    <!-- Fetch progress -->
+    <div id="progressBox" class="hidden rounded-2xl border p-4 theme-card">
+      <p id="progressText" class="text-sm font-medium mb-2" aria-live="polite"></p>
+      <progress id="progressBar" value="0" max="100" aria-label="Fetch progress"></progress>
+    </div>
+
     <!-- Status / Notification Banner -->
     <div
       id="statusBanner"
@@ -248,7 +267,7 @@
         </div>
         <div class="flex items-center gap-2 text-xs theme-muted">
           <span id="dataSourceBadge" class="px-2.5 py-1 rounded-full border theme-subtle font-medium">
-            Waiting for live data
+            Click Fetch to load data
           </span>
         </div>
       </div>
@@ -554,9 +573,9 @@
 
       <!-- Empty State -->
       <div id="emptyState" class="hidden py-14 px-6 text-center space-y-3">
-        <p class="text-base font-semibold">No matching Food of Asia items found</p>
+        <p class="text-base font-semibold">No articles to show</p>
         <p class="text-xs sm:text-sm theme-muted max-w-md mx-auto">
-          Try adjusting your search query, country filter, culinary category, or fetch a fresh live SPARQL batch.
+          Click "Fetch Live Wikidata SPARQL" to start. If you already did, try clearing your filters.
         </p>
         <button
           id="btnEmptyReset"
@@ -791,29 +810,61 @@
         return `https://${langCode}.wikipedia.org/wiki/${slug}`;
       }
 
-      // Asian countries, queried one at a time so no single query is heavy
-      const COUNTRIES = {
-        Q668: 'India', Q148: "People's Republic of China", Q17: 'Japan', Q884: 'South Korea',
-        Q869: 'Thailand', Q881: 'Vietnam', Q252: 'Indonesia', Q833: 'Malaysia',
-        Q928: 'Philippines', Q796: 'Iraq', Q794: 'Iran', Q43: 'Turkey', Q858: 'Syria',
-        Q822: 'Lebanon', Q851: 'Saudi Arabia', Q265: 'Uzbekistan', Q232: 'Kazakhstan',
-        Q902: 'Bangladesh', Q843: 'Pakistan', Q854: 'Sri Lanka', Q837: 'Nepal', Q711: 'Mongolia'
-      };
-
-      // Builds the query for one country: food items with an English article but none in the target wiki
-      function buildSparqlQuery(langCode, countryQid = 'Q668') {
+      // Builds the single query. Random mode orders by a hash of the item and a seed
+      function buildSparqlQuery(langCode, countryQid) {
         const lang = normalizeLangCode(langCode);
-        return `SELECT DISTINCT ?item ?enArticle WHERE {
-  ?item wdt:P495 wd:${countryQid} ;
-        (wdt:P31|wdt:P279)/wdt:P279* wd:Q2095 .   # instance or subclass of food
+        const order = state.prefs.randomize
+          ? `ORDER BY MD5(CONCAT(STR(?item), "-${state.prefs.shuffleSeed}"))`
+          : 'ORDER BY ?countryLabel ?itemLabel';
+        const query = `SELECT DISTINCT ?item ?itemLabel ?countryLabel ?enArticle WHERE {
+  VALUES ?country {
+    wd:Q148  # China
+    wd:Q17   # Japan
+    wd:Q884  # South Korea
+    wd:Q869  # Thailand
+    wd:Q881  # Vietnam
+    wd:Q252  # Indonesia
+    wd:Q833  # Malaysia
+    wd:Q928  # Philippines
+    wd:Q796  # Iraq
+    wd:Q794  # Iran
+    wd:Q858  # Syria
+    wd:Q822  # Lebanon
+    wd:Q851  # Saudi Arabia
+    wd:Q265  # Uzbekistan
+    wd:Q232  # Kazakhstan
+    wd:Q902  # Bangladesh
+    wd:Q843  # Pakistan
+    wd:Q854  # Sri Lanka
+    wd:Q837  # Nepal
+    wd:Q711  # Mongolia
+  }
+
+  ?item wdt:P495 ?country ;
+        wdt:P31/wdt:P279* wd:Q2095 .
+
   ?enArticle schema:about ?item ;
              schema:isPartOf <https://en.wikipedia.org/> .
-  FILTER NOT EXISTS {
-    ?target schema:about ?item ;
-            schema:isPartOf <https://${lang}.wikipedia.org/> .
+
+  MINUS {
+    ?targetArticle schema:about ?item ;
+                   schema:isPartOf <https://${lang}.wikipedia.org/> .
   }
-}`;
+
+  SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
+}
+${order}
+LIMIT ${state.prefs.pageLimit}`;
+        // Replace the whole country list with the one requested
+        if (!countryQid) return query;
+        return query
+          .replace(/VALUES \?country \{[\s\S]*?\n  \}/, `VALUES ?country { wd:${countryQid} }`)
+          .replace('?itemLabel ?countryLabel', '?country')
+          .replace(/\n\s*SERVICE wikibase:label.*\n/, '\n')
+          .replace(/ORDER BY.*\n/, '');
       }
+
+      const orderKeys = new Map();   // qid -> random position
 
       // Picks up to `limit` unique articles (random if enabled), keeping all country rows of each
       function applyLimitAndRandomize(rows, limit, randomize) {
@@ -824,11 +875,10 @@
         });
         const groups = Array.from(byItem.values());
         if (randomize) {
-          // Fisher-Yates shuffle
-          for (let i = groups.length - 1; i > 0; i--) {
-            const j = Math.floor(Math.random() * (i + 1));
-            [groups[i], groups[j]] = [groups[j], groups[i]];
-          }
+          groups.forEach(g => {
+            if (!orderKeys.has(g[0].qid)) orderKeys.set(g[0].qid, Math.random());
+          });
+          groups.sort((a, b) => orderKeys.get(a[0].qid) - orderKeys.get(b[0].qid));
         }
         return groups.slice(0, limit).flat();
       }
@@ -838,6 +888,7 @@
 
       // Removes shown items that already have an article in the target language
       async function verifyRows() {
+        if (state.isFetching) return;
         const lang = normalizeLangCode(state.prefs.langCode);
         const site = lang.replace(/-/g, '_') + 'wiki';
         const ids = [...new Set(state.activeRows.map(r => r.qid))]
@@ -986,6 +1037,7 @@
        * Populates the Country dropdown from activeRows.
        */
       function populateCountryDropdown() {
+        if (!state.activeRows.length) return;   // do not overwrite the saved choice
         const counts = new Map();
         state.activeRows.forEach(r => {
           counts.set(r.country, (counts.get(r.country) || 0) + 1);
@@ -1004,7 +1056,8 @@
         });
 
         const exists = Array.from(els.countrySelect.options).some(o => o.value === prev);
-        state.prefs.selectedCountry = exists ? prev : '__ALL__';
+        if (!exists && state.isFetching) els.countrySelect.add(new Option(`${prev} (0)`, prev));
+        state.prefs.selectedCountry = exists || state.isFetching ? prev : '__ALL__';
         els.countrySelect.value = state.prefs.selectedCountry;
       }
 
@@ -1111,7 +1164,7 @@
         // Source badge
         els.dataSourceBadge.textContent = state.isLiveData
           ? `Live Wikidata SPARQL (${lang})`
-          : 'Waiting for live data';
+          : state.isFetching ? 'Fetching data...' : 'Click Fetch to load data';
 
         // Stats
         const uniqueCountries = new Set(state.activeRows.map(r => r.country)).size;
@@ -1360,84 +1413,92 @@
         showBanner(`Downloaded CSV for ${items.length} item(s) missing from ${lang}.wikipedia.org.`);
       }
 
-      // Runs one country query; retries once if the server is busy or slow
-      async function queryCountry(lang, qid, attempt = 1) {
+      // Sends one query (65 s time limit) and converts the answer into rows
+      async function runQuery(query, countryName) {
         const controller = new AbortController();
-        const timer = setTimeout(() => controller.abort(), 65000);
+        const timeout = setTimeout(() => controller.abort(), 65000);
         try {
-          const url = 'https://query.wikidata.org/sparql?format=json&query=' +
-            encodeURIComponent(buildSparqlQuery(lang, qid));
-          const res = await fetch(url, { signal: controller.signal });
+          const res = await fetch('https://query.wikidata.org/sparql?format=json&query=' +
+            encodeURIComponent(query), { signal: controller.signal });
           if (!res.ok) throw new Error(`HTTP ${res.status}`);
           const data = await res.json();
           return data.results.bindings.map(b => {
             const itemUri = b.item.value;
             const enArticle = b.enArticle.value;
-            // The English article title is used as the label (no slow label service needed)
+            const qid = extractQid(itemUri);
             const label = decodeURIComponent(enArticle.split('/wiki/')[1]).replace(/_/g, ' ');
-            return {
-              itemUri, enArticle, label,
-              qid: extractQid(itemUri),
-              country: COUNTRIES[qid],
-              countries: [COUNTRIES[qid]],
-              category: classifyCulinaryCategory(label, enArticle)
-            };
+            const country = countryName;
+            return { itemUri, enArticle, qid, label, country, countries: [country],
+                     category: classifyCulinaryCategory(label, enArticle) };
           });
-        } catch (err) {
-          if (attempt >= 2) throw err;
-          await new Promise(r => setTimeout(r, 3000));   // short pause before retrying
-          return queryCountry(lang, qid, attempt + 1);
         } finally {
-          clearTimeout(timer);
+          clearTimeout(timeout);
         }
       }
 
-      // Fetches all countries (3 at a time), then picks a random sample from the results
+      // Goes through the countries one by one, updating the list after each
       async function fetchLiveSparql() {
         if (state.isFetching) return;
         state.isFetching = true;
         const lang = normalizeLangCode(state.prefs.langCode);
-        const ids = Object.keys(COUNTRIES);
+        // Read the country IDs from the full query so there is only one list to edit
+        const ids = [...buildSparqlQuery(lang).matchAll(/wd:(Q\d+)\s+# (.+)/g)]
+          .map(m => [m[1], m[2].trim() === 'China' ? "People's Republic of China" : m[2].trim()]);
+        const box = document.getElementById('progressBox');
+        const bar = document.getElementById('progressBar');
+        const text = document.getElementById('progressText');
         const rows = [];
-        const failed = [];
-        let next = 0, done = 0;
-        els.btnRunSparql.disabled = true;
+        let failed = 0, lastError = '', done = 0;
 
+        state.pool = [];
+        orderKeys.clear();
+        resample();                       // clear the old list
+        box.classList.remove('hidden');
+        bar.value = 0;
+        text.textContent = `Fetching ${ids.length} countries...`;
+        els.btnRunSparql.disabled = true;
+        els.btnRunSparql.textContent = 'Fetching...';
+
+        let next = 0;
         async function worker() {
-          while (next < ids.length) {
-            const qid = ids[next++];
-            try { rows.push(...await queryCountry(lang, qid)); }
-            catch (_) { failed.push(COUNTRIES[qid]); }
-            els.btnRunSparql.textContent = `Fetching ${++done}/${ids.length}`;
-            showBanner(`Fetched ${done} of ${ids.length} countries (${rows.length} rows so far)...`);
+          while (next < ids.length && lang === state.prefs.langCode) {
+            const [id, name] = ids[next++];
+          try {
+            rows.push(...await runQuery(buildSparqlQuery(lang, id), name));
+          } catch (err) {
+            failed++;
+            lastError = err.name === 'AbortError' ? 'timed out' : err.message;
+          }
+          if (lang !== state.prefs.langCode) return;   // language changed: stop
+          bar.value = Math.round((++done / ids.length) * 100);
+          text.textContent = `${done} of ${ids.length} countries done, ${rows.length} rows found` +
+            (failed ? `, ${failed} failed (${lastError})` : '');
+          if (rows.length) {              // show what we have straight away
+            state.pool = rows;
+            state.poolLang = lang;
+            state.isLiveData = true;
+            resample();
           }
         }
+        }
+        // Wikidata allows up to 5 parallel queries per user, so use 4
+        await Promise.all([worker(), worker(), worker(), worker()]);
 
-        await Promise.all([worker(), worker(), worker()]);
         state.isFetching = false;
         els.btnRunSparql.disabled = false;
         els.btnRunSparql.textContent = 'Fetch Live Wikidata SPARQL';
-
-        // Ignore the result if the user changed language while waiting
-        if (lang !== state.prefs.langCode) return fetchLiveSparql();
-        if (!rows.length) {
-          showBanner('No data received from Wikidata. Please wait a minute and click "Fetch Live Wikidata SPARQL".');
-          return;
-        }
-        state.pool = rows;
-        state.poolLang = lang;
-        state.isLiveData = true;
-        resample();
-        showBanner(`Showing ${state.groupedItems.length} of ${new Set(rows.map(r => r.qid)).size} live articles missing on ${lang}.wikipedia.org.` +
-          (failed.length ? ` Failed: ${failed.join(', ')}.` : ''));
+        if (lang !== state.prefs.langCode) { box.classList.add('hidden'); renderAll(); return; }
+        resample();                       // final redraw and target wiki check
+        if (!rows.length) showBanner(`No data received${lastError ? ' (' + lastError + ')' : ''}. Please try again in a minute.`);
       }
 
       // Changing language: clear old results and fetch fresh ones
       function changeLanguage(value) {
         state.prefs.langCode = normalizeLangCode(value);
         state.pool = [];
+        state.isLiveData = false;
         resample();
-        fetchLiveSparql();
+        showBanner('Click "Fetch Live Wikidata SPARQL" to load articles for this language.');
       }
 
       /**
@@ -1488,6 +1549,7 @@
       els.btnShuffleNow.addEventListener('click', () => {
         state.prefs.randomize = true;
         state.prefs.sortField = 'none';
+        orderKeys.clear();
         resample();
       });
 
@@ -1616,11 +1678,33 @@
         els.translationCreditsBox.classList.toggle('hidden', expanded);
       });
 
+      // Briefly colour whichever button was clicked
+      document.addEventListener('click', e => {
+        const btn = e.target.closest('button');
+        if (!btn) return;
+        btn.classList.add('clicked');
+        setTimeout(() => btn.classList.remove('clicked'), 600);
+      });
+
+      // Saves or reads one small on/off setting (ignored if storage is blocked)
+      function panelSetting(key, value) {
+        try {
+          if (value === undefined) return localStorage.getItem(key) === '1';
+          localStorage.setItem(key, value ? '1' : '0');
+        } catch (_) {}
+        return false;
+      }
+      const details = document.getElementById('sparqlDetails');
+      details.open = panelSetting('foa_query_open');
+      details.addEventListener('toggle', () => panelSetting('foa_query_open', details.open));
+      els.btnToggleCredits.addEventListener('click', () =>
+        panelSetting('foa_credits_open', els.btnToggleCredits.getAttribute('aria-expanded') === 'true'));
+      if (panelSetting('foa_credits_open')) els.btnToggleCredits.click();
+
       // Initialization
       loadPrefs();
       applyTheme(state.prefs.theme);
-      renderAll();         // draw the empty page first
-      fetchLiveSparql();   // then fetch fresh data
+      renderAll();   // draw the empty page; fetching starts only from the button
     })();
   </script>
 </body>
