@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Food of Asia: Missing Wiki Articles Finder — Wiki's Lazy Coders</title>
+  <title>Food of Asia: Missing Wiki Articles Finder - Wiki's Lazy Coders</title>
 
   <!-- Favicon -->
   <link rel="icon" type="image/png" href="https://upload.wikimedia.org/wikipedia/commons/5/53/Wiki_s_Lazy_Coders_logo_small_transparent.png" />
@@ -292,6 +292,8 @@
             <option value="100" selected>100 pages</option>
             <option value="200">200 pages</option>
             <option value="500">500 pages</option>
+            <option value="1000">1000 pages</option>
+            <option value="2000">2000 pages</option>
           </select>
           <p class="text-[11px] theme-muted mt-1.5">Controls result cap &amp; sample size</p>
         </div>
@@ -611,7 +613,7 @@
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-5 flex flex-col sm:flex-row items-center justify-between gap-3 text-xs sm:text-sm">
       <div>
         Created by <a href="https://meta.wikimedia.org/wiki/User:Suyash.dwivedi" target="_blank" rel="noopener" class="underline theme-accent-text">Suyash Dwivedi</a>
-        | Updated on: 8 October 2026
+        | Updated on: 30 December 2026
       </div>
       <div class="flex items-center gap-3">
         <button
@@ -641,7 +643,7 @@
     (function () {
       'use strict';
 
-      const STORAGE_KEY = 'food_of_asia_gap_explorer_v1';
+      const STORAGE_KEY = 'food_of_asia_gap_explorer_v2';
 
       const LABEL_OVERRIDES = {
         Q11128412: 'Mao xue wang'
@@ -650,7 +652,7 @@
       const DEFAULT_PREFS = {
         langCode: 'awa',
         pageLimit: 100,
-        randomize: false,
+        randomize: true,
         shuffleSeed: 1,
         theme: 'light',
         viewMode: 'table',
@@ -658,7 +660,7 @@
         searchQuery: '',
         selectedCountry: '__ALL__',
         selectedCategory: '__ALL__',
-        sortField: 'label',
+        sortField: 'none',
         sortDirection: 'asc'
       };
 
@@ -668,7 +670,9 @@
         activeRows: [],
         groupedItems: [],
         isLiveData: false,
-        isFetching: false
+        isFetching: false,
+        pool: [],     // every live match, before sampling
+        poolLang: ''  // language the pool belongs to
       };
 
       const els = {
@@ -800,57 +804,28 @@
         return `https://${langCode}.wikipedia.org/wiki/${slug}`;
       }
 
-      /**
-       * Generates the live Wikidata SPARQL query for the chosen target language code and limit.
-       */
-      function buildSparqlQuery(langCode, limit, randomize, seed) {
-        const safeLang = normalizeLangCode(langCode);
-        const safeLimit = Math.max(1, Math.min(500, parseInt(limit, 10) || 100));
-        const orderClause = randomize
-          ? `ORDER BY MD5(CONCAT(STR(?item), "-${seed}"))`
-          : `ORDER BY ?countryLabel ?itemLabel`;
+      // Asian countries, queried one at a time so no single query is heavy
+      const COUNTRIES = {
+        Q668: 'India', Q148: "People's Republic of China", Q17: 'Japan', Q884: 'South Korea',
+        Q869: 'Thailand', Q881: 'Vietnam', Q252: 'Indonesia', Q833: 'Malaysia',
+        Q928: 'Philippines', Q796: 'Iraq', Q794: 'Iran', Q43: 'Turkey', Q858: 'Syria',
+        Q822: 'Lebanon', Q851: 'Saudi Arabia', Q265: 'Uzbekistan', Q232: 'Kazakhstan',
+        Q902: 'Bangladesh', Q843: 'Pakistan', Q854: 'Sri Lanka', Q837: 'Nepal', Q711: 'Mongolia'
+      };
 
-        return `SELECT DISTINCT ?item ?itemLabel ?countryLabel ?enArticle WHERE {
-  VALUES ?country {
-    wd:Q668  # India
-    wd:Q148  # China
-    wd:Q17   # Japan
-    wd:Q884  # South Korea
-    wd:Q869  # Thailand
-    wd:Q881  # Vietnam
-    wd:Q252  # Indonesia
-    wd:Q833  # Malaysia
-    wd:Q928  # Philippines
-    wd:Q796  # Iraq
-    wd:Q794  # Iran
-    wd:Q43   # Turkey
-    wd:Q858  # Syria
-    wd:Q822  # Lebanon
-    wd:Q851  # Saudi Arabia
-    wd:Q265  # Uzbekistan
-    wd:Q232  # Kazakhstan
-    wd:Q902  # Bangladesh
-    wd:Q843  # Pakistan
-    wd:Q854  # Sri Lanka
-    wd:Q837  # Nepal
-    wd:Q711  # Mongolia
-  }
-
-  ?item wdt:P495 ?country ;
-        wdt:P31/wdt:P279* wd:Q2095 .
-
+      // Builds the query for one country: food items with an English article but none in the target wiki
+      function buildSparqlQuery(langCode, countryQid = 'Q668') {
+        const lang = normalizeLangCode(langCode);
+        return `SELECT DISTINCT ?item ?enArticle WHERE {
+  ?item wdt:P495 wd:${countryQid} ;
+        (wdt:P31|wdt:P279)/wdt:P279* wd:Q2095 .   # instance or subclass of food
   ?enArticle schema:about ?item ;
              schema:isPartOf <https://en.wikipedia.org/> .
-
-  MINUS {
-    ?targetArticle schema:about ?item ;
-                   schema:isPartOf <https://${safeLang}.wikipedia.org/> .
+  FILTER NOT EXISTS {
+    ?target schema:about ?item ;
+            schema:isPartOf <https://${lang}.wikipedia.org/> .
   }
-
-  SERVICE wikibase:label { bd:serviceParam wikibase:language "en". }
-}
-${orderClause}
-LIMIT ${safeLimit}`;
+}`;
       }
 
       /**
@@ -883,26 +858,32 @@ LIMIT ${safeLimit}`;
         });
       }
 
-      /**
-       * Applies limit and optional deterministic/seeded shuffle to a list of rows.
-       */
-      function applyLimitAndRandomize(rows, limit, randomize, seed) {
-        const cloned = rows.map(r => ({ ...r }));
+      // Picks up to `limit` unique articles (random if enabled), keeping all country rows of each
+      function applyLimitAndRandomize(rows, limit, randomize) {
+        const byItem = new Map();
+        rows.forEach(r => {
+          if (!byItem.has(r.qid)) byItem.set(r.qid, []);
+          byItem.get(r.qid).push(r);
+        });
+        const groups = Array.from(byItem.values());
         if (randomize) {
-          // Mulberry32 PRNG keyed by shuffleSeed
-          let t = (parseInt(seed, 10) || 1) >>> 0;
-          function rand() {
-            t += 0x6D2B79F5;
-            let r = Math.imul(t ^ (t >>> 15), 1 | t);
-            r ^= r + Math.imul(r ^ (r >>> 7), 61 | r);
-            return ((r ^ (r >>> 14)) >>> 0) / 4294967296;
-          }
-          for (let i = cloned.length - 1; i > 0; i--) {
-            const j = Math.floor(rand() * (i + 1));
-            [cloned[i], cloned[j]] = [cloned[j], cloned[i]];
+          // Fisher-Yates shuffle
+          for (let i = groups.length - 1; i > 0; i--) {
+            const j = Math.floor(Math.random() * (i + 1));
+            [groups[i], groups[j]] = [groups[j], groups[i]];
           }
         }
-        return cloned.slice(0, Math.max(1, parseInt(limit, 10) || 100));
+        return groups.slice(0, limit).flat();
+      }
+
+      // Re-samples from whichever source is active (live pool or bundled data) and redraws
+      function resample() {
+        const source = state.isLiveData ? state.pool : state.bundledRows;
+        const picked = applyLimitAndRandomize(source, state.prefs.pageLimit, state.prefs.randomize);
+        state.activeRows = rebindTargetWikiLinks(picked);
+        state.groupedItems = buildGroupedItems(state.activeRows);
+        populateCountryDropdown();
+        renderAll();
       }
 
       /**
@@ -1061,6 +1042,7 @@ LIMIT ${safeLimit}`;
 
         const dir = state.prefs.sortDirection === 'desc' ? -1 : 1;
         filtered.sort((a, b) => {
+          if (state.prefs.sortField === 'none') return 0; // keep the random order
           if (state.prefs.sortField === 'qid') {
             const na = parseInt(a.qid.replace(/\D+/g, ''), 10) || 0;
             const nb = parseInt(b.qid.replace(/\D+/g, ''), 10) || 0;
@@ -1093,7 +1075,7 @@ LIMIT ${safeLimit}`;
         els.btnRandomizeToggle.textContent = state.prefs.randomize ? 'Random Order: ON' : 'Random Order: OFF';
         els.btnRandomizeToggle.setAttribute('aria-pressed', String(state.prefs.randomize));
         els.seedInfo.textContent = state.prefs.randomize
-          ? `Random sample active (seed #${state.prefs.shuffleSeed})`
+          ? 'Random selection active'
           : 'Deterministic order';
 
         els.searchInput.value = state.prefs.searchQuery;
@@ -1124,13 +1106,8 @@ LIMIT ${safeLimit}`;
           ? 'px-3 py-1.5 rounded-lg text-xs font-medium transition-all theme-accent-bg shadow-2xs'
           : 'px-3 py-1.5 rounded-lg text-xs font-medium transition-all theme-muted hover:opacity-100';
 
-        // Update SPARQL query inspector
-        els.sparqlQueryCode.textContent = buildSparqlQuery(
-          lang,
-          state.prefs.pageLimit,
-          state.prefs.randomize,
-          state.prefs.shuffleSeed
-        );
+        // Query inspector (shows the India query as the example)
+        els.sparqlQueryCode.textContent = buildSparqlQuery(lang);
 
         // Source badge
         els.dataSourceBadge.textContent = state.isLiveData
@@ -1167,8 +1144,8 @@ LIMIT ${safeLimit}`;
         els.cardsGrid.classList.toggle('hidden', isEmpty);
 
         if (!isEmpty) {
-          renderTableRows(filtered, lang);
-          renderCardItems(filtered, lang);
+          if (isCards) renderCardItems(filtered, lang);
+          else renderTableRows(filtered, lang);
         }
 
         savePrefs();
@@ -1352,7 +1329,7 @@ LIMIT ${safeLimit}`;
         return items
           .map(item => {
             const countries = (item.countries || [item.country]).join(', ');
-            return `- [${item.label}](${item.enArticle}) (${countries}, *${item.category}*) — [Wikidata](${item.itemUri}) | [Search ${lang}.wiki](${item.targetSearchUrl})`;
+            return `- [${item.label}](${item.enArticle}) (${countries}, *${item.category}*) - [Wikidata](${item.itemUri}) | [Search ${lang}.wiki](${item.targetSearchUrl})`;
           })
           .join('\n');
       }
@@ -1384,103 +1361,94 @@ LIMIT ${safeLimit}`;
         showBanner(`Downloaded CSV for ${items.length} item(s) missing from ${lang}.wikipedia.org.`);
       }
 
-      /**
-       * Executes live Wikidata SPARQL query with graceful fallback to bundled dataset.
-       */
+      // Runs one country query; retries once if the server is busy or slow
+      async function queryCountry(lang, qid, attempt = 1) {
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 65000);
+        try {
+          const url = 'https://query.wikidata.org/sparql?format=json&query=' +
+            encodeURIComponent(buildSparqlQuery(lang, qid));
+          const res = await fetch(url, { signal: controller.signal });
+          if (!res.ok) throw new Error(`HTTP ${res.status}`);
+          const data = await res.json();
+          return data.results.bindings.map(b => {
+            const itemUri = b.item.value;
+            const enArticle = b.enArticle.value;
+            // The English article title is used as the label (no slow label service needed)
+            const label = decodeURIComponent(enArticle.split('/wiki/')[1]).replace(/_/g, ' ');
+            return {
+              itemUri, enArticle, label,
+              qid: extractQid(itemUri),
+              country: COUNTRIES[qid],
+              countries: [COUNTRIES[qid]],
+              category: classifyCulinaryCategory(label, enArticle)
+            };
+          });
+        } catch (err) {
+          if (attempt >= 2) throw err;
+          await new Promise(r => setTimeout(r, 3000));   // short pause before retrying
+          return queryCountry(lang, qid, attempt + 1);
+        } finally {
+          clearTimeout(timer);
+        }
+      }
+
+      // Fetches all countries (3 at a time), then picks a random sample from the results
       async function fetchLiveSparql() {
         if (state.isFetching) return;
         state.isFetching = true;
         const lang = normalizeLangCode(state.prefs.langCode);
-        state.prefs.langCode = lang;
-        const limit = parseInt(state.prefs.pageLimit, 10) || 100;
-        const query = buildSparqlQuery(lang, limit, state.prefs.randomize, state.prefs.shuffleSeed);
-
+        const ids = Object.keys(COUNTRIES);
+        const rows = [];
+        const failed = [];
+        let next = 0, done = 0;
         els.btnRunSparql.disabled = true;
-        els.btnRunSparql.textContent = 'Querying Wikidata...';
-        showBanner(`Running live SPARQL query for items on en.wikipedia.org missing from ${lang}.wikipedia.org...`);
 
-        const controller = new AbortController();
-        const timeoutId = setTimeout(() => controller.abort(), 18000);
-
-        try {
-          const endpoint = `https://query.wikidata.org/sparql?format=json&query=${encodeURIComponent(query)}`;
-          const res = await fetch(endpoint, {
-            signal: controller.signal,
-            headers: {
-              Accept: 'application/sparql-results+json'
-            }
-          });
-          clearTimeout(timeoutId);
-
-          if (!res.ok) {
-            throw new Error(`HTTP ${res.status}`);
+        async function worker() {
+          while (next < ids.length) {
+            const qid = ids[next++];
+            try { rows.push(...await queryCountry(lang, qid)); }
+            catch (_) { failed.push(COUNTRIES[qid]); }
+            els.btnRunSparql.textContent = `Fetching ${++done}/${ids.length}`;
+            showBanner(`Fetched ${done} of ${ids.length} countries (${rows.length} rows so far)...`);
           }
-
-          const data = await res.json();
-          const bindings = data?.results?.bindings || [];
-
-          const parsed = bindings.map((b, i) => {
-            const itemUri = b.item?.value || '';
-            const qid = extractQid(itemUri);
-            const rawLabel = b.itemLabel?.value || qid;
-            const label = /^Q\d+$/i.test(rawLabel) && LABEL_OVERRIDES[qid] ? LABEL_OVERRIDES[qid] : rawLabel;
-            const country = b.countryLabel?.value || 'Asia';
-            const enArticle = b.enArticle?.value || '';
-            return {
-              index: i + 1,
-              itemUri,
-              qid,
-              label,
-              country,
-              countries: [country],
-              category: classifyCulinaryCategory(label, enArticle),
-              enArticle,
-              targetSearchUrl: buildTargetWikiSearchUrl(lang, label),
-              targetPageUrl: buildTargetWikiPageUrl(lang, label)
-            };
-          }).filter(r => r.label && r.enArticle);
-
-          if (!parsed.length) {
-            throw new Error('Empty result set returned');
-          }
-
-          state.isLiveData = true;
-          state.activeRows = parsed;
-          state.groupedItems = buildGroupedItems(state.activeRows);
-          populateCountryDropdown();
-          renderAll();
-          showBanner(`Loaded ${state.activeRows.length} live Wikidata items present on EN Wikipedia and missing on ${lang}.wikipedia.org.`);
-        } catch (err) {
-          clearTimeout(timeoutId);
-          loadBundledDataset(
-            `Live SPARQL unavailable (${err.message || 'timeout/network'}). Switched to bundled Asian foods dataset filtered for ${lang}.wikipedia.org.`
-          );
-        } finally {
-          state.isFetching = false;
-          els.btnRunSparql.disabled = false;
-          els.btnRunSparql.textContent = 'Fetch Live Wikidata SPARQL';
         }
+
+        await Promise.all([worker(), worker(), worker()]);
+        state.isFetching = false;
+        els.btnRunSparql.disabled = false;
+        els.btnRunSparql.textContent = 'Fetch Live Wikidata SPARQL';
+
+        // Ignore the result if the user changed language while waiting
+        if (lang !== state.prefs.langCode) return;
+        if (!rows.length) {
+          loadBundledDataset('Live query returned nothing. Showing the bundled dataset instead.');
+          return;
+        }
+        state.pool = rows;
+        state.poolLang = lang;
+        state.isLiveData = true;
+        resample();
+        showBanner(`Showing ${state.groupedItems.length} of ${new Set(rows.map(r => r.qid)).size} live articles missing on ${lang}.wikipedia.org.` +
+          (failed.length ? ` Failed: ${failed.join(', ')}.` : ''));
       }
 
-      /**
-       * Loads bundled dataset with current limit, randomization, and target language links.
-       */
-      function loadBundledDataset(customMessage) {
+      // Switches to the built-in dataset
+      function loadBundledDataset(message) {
         state.isLiveData = false;
-        const lang = normalizeLangCode(state.prefs.langCode);
-        state.prefs.langCode = lang;
-        const sampled = applyLimitAndRandomize(
-          state.bundledRows,
-          state.prefs.pageLimit,
-          state.prefs.randomize,
-          state.prefs.shuffleSeed
-        );
-        state.activeRows = rebindTargetWikiLinks(sampled);
-        state.groupedItems = buildGroupedItems(state.activeRows);
-        populateCountryDropdown();
-        renderAll();
-        if (customMessage) {
-          showBanner(customMessage);
+        resample();
+        if (message) showBanner(message);
+      }
+
+      // Changing language: live results are language specific, so fetch again
+      function changeLanguage(value) {
+        state.prefs.langCode = normalizeLangCode(value);
+        if (state.isLiveData && state.poolLang !== state.prefs.langCode) {
+          loadBundledDataset('Language changed. Click "Fetch Live Wikidata SPARQL" for live results.');
+        } else {
+          state.activeRows = rebindTargetWikiLinks(state.activeRows);
+          state.groupedItems = buildGroupedItems(state.activeRows);
+          renderAll();
         }
       }
 
@@ -1510,53 +1478,29 @@ LIMIT ${safeLimit}`;
         renderAll();
       });
 
-      els.langCodeInput.addEventListener('change', e => {
-        state.prefs.langCode = normalizeLangCode(e.target.value);
-        state.activeRows = rebindTargetWikiLinks(state.activeRows);
-        state.groupedItems = buildGroupedItems(state.activeRows);
-        renderAll();
-      });
+      els.langCodeInput.addEventListener('change', e => changeLanguage(e.target.value));
 
       document.querySelectorAll('.quick-lang').forEach(btn => {
-        btn.addEventListener('click', () => {
-          state.prefs.langCode = normalizeLangCode(btn.dataset.quickLang);
-          state.activeRows = rebindTargetWikiLinks(state.activeRows);
-          state.groupedItems = buildGroupedItems(state.activeRows);
-          renderAll();
-          showBanner(`Target language switched to "${state.prefs.langCode}" (${state.prefs.langCode}.wikipedia.org).`);
-        });
+        btn.addEventListener('click', () => changeLanguage(btn.dataset.quickLang));
       });
 
+      // New limit: take a new sample from the current source
       els.pageLimitSelect.addEventListener('change', e => {
         state.prefs.pageLimit = parseInt(e.target.value, 10) || 100;
-        if (!state.isLiveData) {
-          loadBundledDataset();
-        } else {
-          renderAll();
-        }
+        resample();
       });
 
       els.btnRandomizeToggle.addEventListener('click', () => {
         state.prefs.randomize = !state.prefs.randomize;
-        if (state.prefs.randomize && !state.prefs.shuffleSeed) {
-          state.prefs.shuffleSeed = Math.floor(Math.random() * 899999) + 100000;
-        }
-        if (!state.isLiveData) {
-          loadBundledDataset();
-        } else {
-          renderAll();
-        }
+        state.prefs.sortField = state.prefs.randomize ? 'none' : 'label';
+        resample();
       });
 
+      // Shuffle: fresh random selection, shown in random order
       els.btnShuffleNow.addEventListener('click', () => {
         state.prefs.randomize = true;
-        state.prefs.shuffleSeed = Math.floor(Math.random() * 899999) + 100000;
-        if (!state.isLiveData) {
-          loadBundledDataset(`Shuffled bundled dataset with random seed #${state.prefs.shuffleSeed}.`);
-        } else {
-          renderAll();
-          showBanner(`Updated random seed to #${state.prefs.shuffleSeed}. Click "Fetch Live Wikidata SPARQL" to run with this seed.`);
-        }
+        state.prefs.sortField = 'none';
+        resample();
       });
 
       els.btnRunSparql.addEventListener('click', fetchLiveSparql);
@@ -1641,12 +1585,7 @@ LIMIT ${safeLimit}`;
       });
 
       els.btnCopySparql.addEventListener('click', () => {
-        const query = buildSparqlQuery(
-          state.prefs.langCode,
-          state.prefs.pageLimit,
-          state.prefs.randomize,
-          state.prefs.shuffleSeed
-        );
+        const query = buildSparqlQuery(state.prefs.langCode);
         copyText(query, `Copied SPARQL query for target wiki "${state.prefs.langCode}".`);
       });
 
