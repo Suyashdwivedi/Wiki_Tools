@@ -818,27 +818,61 @@
           : 'ORDER BY ?countryLabel ?itemLabel';
         const query = `SELECT DISTINCT ?item ?itemLabel ?countryLabel ?enArticle WHERE {
   VALUES ?country {
-    wd:Q668  # India
-    wd:Q148  # China
-    wd:Q17   # Japan
-    wd:Q884  # South Korea
-    wd:Q869  # Thailand
-    wd:Q881  # Vietnam
-    wd:Q252  # Indonesia
-    wd:Q833  # Malaysia
-    wd:Q928  # Philippines
-    wd:Q796  # Iraq
-    wd:Q794  # Iran
-    wd:Q858  # Syria
-    wd:Q822  # Lebanon
-    wd:Q851  # Saudi Arabia
-    wd:Q265  # Uzbekistan
+    # Central Asia
     wd:Q232  # Kazakhstan
+    wd:Q813  # Kyrgyzstan
+    wd:Q863  # Tajikistan
+    wd:Q874  # Turkmenistan
+    wd:Q265  # Uzbekistan
+    # Eastern Asia
+    wd:Q148  # China
+    wd:Q8646  # China, Hong Kong SAR
+    wd:Q14773  # China, Macao SAR
+    wd:Q423  # Democratic People's Republic of Korea
+    wd:Q17  # Japan
+    wd:Q711  # Mongolia
+    wd:Q884  # Republic of Korea
+    # Southern Asia
+    wd:Q889  # Afghanistan
     wd:Q902  # Bangladesh
+    wd:Q917  # Bhutan
+    wd:Q668  # India
+    wd:Q794  # Iran
+    wd:Q826  # Maldives
+    wd:Q837  # Nepal
     wd:Q843  # Pakistan
     wd:Q854  # Sri Lanka
-    wd:Q837  # Nepal
-    wd:Q711  # Mongolia
+    # South-eastern Asia
+    wd:Q921  # Brunei Darussalam
+    wd:Q424  # Cambodia
+    wd:Q252  # Indonesia
+    wd:Q819  # Lao People's Democratic Republic
+    wd:Q833  # Malaysia
+    wd:Q836  # Myanmar
+    wd:Q928  # Philippines
+    wd:Q334  # Singapore
+    wd:Q869  # Thailand
+    wd:Q574  # Timor-Leste
+    wd:Q881  # Viet Nam
+    # Western Asia
+    wd:Q399  # Armenia
+    wd:Q227  # Azerbaijan
+    wd:Q398  # Bahrain
+    wd:Q229  # Cyprus
+    wd:Q230  # Georgia
+    wd:Q796  # Iraq
+    wd:Q801  # Israel
+    wd:Q810  # Jordan
+    wd:Q817  # Kuwait
+    wd:Q822  # Lebanon
+    wd:Q842  # Oman
+    wd:Q846  # Qatar
+    wd:Q851  # Saudi Arabia
+    wd:Q219060  # State of Palestine
+    wd:Q858  # Syrian Arab Republic
+    wd:Q43  # Türkiye
+    wd:Q878  # United Arab Emirates
+    wd:Q805  # Yemen
   }
 
   ?item wdt:P495 ?country ;
@@ -1438,7 +1472,7 @@ LIMIT ${state.prefs.pageLimit}`;
       }
 
       // Saved results are kept per language: rows plus the countries already finished
-      const dataKey = lang => `foa_data_v1_${lang}`;
+      const dataKey = lang => `foa_data_v2_${lang}`;
       let done = {};   // country ID -> { limit used, rows returned }
 
       function saveData(lang) {
@@ -1518,7 +1552,7 @@ LIMIT ${state.prefs.pageLimit}`;
         const lang = normalizeLangCode(state.prefs.langCode);
         const limit = state.prefs.pageLimit;
         const all = [...buildSparqlQuery(lang).matchAll(/wd:(Q\d+)\s+# (.+)/g)]
-          .map(m => [m[1], m[2].trim() === 'China' ? "People's Republic of China" : m[2].trim()]);
+          .map(m => [m[1], m[2].trim()]);
         // A country is finished if it returned everything, or was asked for at least this many
         const finished = id => done[id] && (done[id].n < done[id].limit || done[id].limit >= limit);
         let ids = all.filter(([id]) => !finished(id));
